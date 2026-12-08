@@ -43,6 +43,18 @@ function carregarCom(url) {
   return mod;
 }
 
+// As datas dos encontros são contadas a partir de hoje, e não escritas
+// à mão: encontro com data fixa envelhece, e a suíte passava a cobrar
+// do catálogo um "começa" que não existe mais porque o encontro já
+// aconteceu. O que se quer provar é a relação — um encontro adiante
+// aparece com a data em que começa —, não o dia 20 de novembro.
+function emDias(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  const p2 = (x) => (x < 10 ? "0" : "") + x;
+  return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+}
+
 (async () => {
   const { T, fim } = P.placar();
   const erros = [];
@@ -66,8 +78,8 @@ function carregarCom(url) {
         link: "https://meet.example.com/sala-secreta",
         local: "Rua de Casa, 100 — apto 42",
         pagos: { p1: "2026-10-01" },
-        encontros: [{ data: "2026-11-20", tema: "Cinema Paradiso" },
-          { data: "2026-11-27", tema: "Central do Brasil" }] },
+        encontros: [{ data: emDias(7), tema: "Cinema Paradiso" },
+          { data: emDias(14), tema: "Central do Brasil" }] },
       { id: "cl2", nome: "Chef Traditions", status: "rascunho",
         descricao: "Ainda não foi publicado.", vagas: 6, membros: [] },
       { id: "cl3", nome: "Book Club", status: "publicado",

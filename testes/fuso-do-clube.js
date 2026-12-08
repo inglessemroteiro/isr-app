@@ -126,12 +126,32 @@ const P = require("./preparar.js");
     const i = l.findIndex((x) => /movie lovers/i.test(x));
     return i < 0 ? "" : l.slice(Math.max(0, i - 1), i + 2).join(" | ");
   };
-  T("São Paulo · o encontro é sábado 16:30", /S[áa]b 21\/11 · 16:30/.test(sp), linhaDe(sp));
-  T("Jacarta · o encontro é domingo 02:30", /Dom 22\/11 · 02:30/.test(jk), linhaDe(jk));
+  // As datas dos encontros semeados andam com o calendário — fixá-las
+  // aqui fazia a suíte quebrar sozinha ao virar o mês. O que se
+  // verifica é a RELAÇÃO: a mesma hora em dois relógios, e o dia de
+  // Jacarta um à frente do de São Paulo.
+  const encontroDe = (txt) => {
+    const l = txt.split("\n").map((x) => x.trim()).filter(Boolean);
+    const i = l.findIndex((x) => /movie lovers/i.test(x));
+    for (let k = i + 1; k >= 0 && k < i + 4 && k < l.length; k++) {
+      const m = /(\d{2})\/(\d{2}) · (\d{2}:\d{2})/.exec(l[k] || "");
+      if (m) return { dia: +m[1], mes: +m[2], hora: m[3], linha: l[k] };
+    }
+    return null;
+  };
+  const eSp = encontroDe(sp), eJk = encontroDe(jk);
+  T("São Paulo · o encontro aparece com dia e hora", !!eSp, linhaDe(sp));
+  T("Jacarta · o encontro aparece com dia e hora", !!eJk, linhaDe(jk));
+  T("São Paulo · a hora é 16:30", !!eSp && eSp.hora === "16:30", eSp);
+  T("Jacarta · a hora é 02:30", !!eJk && eJk.hora === "02:30", eJk);
+  T("Jacarta · a data é o dia seguinte ao de São Paulo",
+    !!eSp && !!eJk && (eJk.dia === eSp.dia + 1
+      || (eJk.dia === 1 && eSp.mes !== eJk.mes)), { sp: eSp, jk: eJk });
   T("Jacarta · nenhum '(+1)' sobrou na tela da aluna", jk.indexOf("(+1)") < 0,
     linhaDe(jk));
   T("Jacarta · a data de quem conduz não aparece com a hora dela",
-    !/S[áa]b 21\/11 · 02:30/.test(jk), linhaDe(jk));
+    !!eSp && !!eJk && !(new RegExp(String(eSp.dia).padStart(2, "0") + "\\/"
+      + String(eSp.mes).padStart(2, "0") + " · 02:30").test(jk)), linhaDe(jk));
 
   // ── A HORA ESCRITA À MÃO ──────────────────────────────────────
   //

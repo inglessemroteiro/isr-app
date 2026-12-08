@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.11.17-b",
-  data: "17/11/2026",
-  nota: "A Érika é avisada de quem está sem clube, uma vez só"
+  numero: "2026.12.08-a",
+  data: "08/12/2026",
+  nota: "A edição feita num aparelho chega aos outros, e a gravação da aula chega à aluna"
 };
