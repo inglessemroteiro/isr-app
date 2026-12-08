@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-c",
+  numero: "2026.12.08-d",
   data: "08/12/2026",
-  nota: "Leitura recusada não grava por cima, e o aviso diz onde a chave se configura"
+  nota: "A aula toca na página da turma, e a tarefa entregue volta corrigida"
 };

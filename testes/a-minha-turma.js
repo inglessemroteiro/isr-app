@@ -1,0 +1,435 @@
+// A página da turma: a aula toca aqui, e a tarefa volta para a escola.
+//
+// O QUE A ESCOLA PEDIU, E O QUE ESTA SUÍTE GUARDA
+//
+// "Meu caderno" e "Review" eram duas portas em "estudar", e a aluna
+// tinha de saber de antemão em qual delas estava o que ela queria. No
+// lugar das duas entra UMA página, com o nome da turma no título:
+//
+//   — a lista de aulas, e a estrela de marcar a aula a que ela quer
+//     voltar. Favorito que só existe num aparelho não é favorito, então
+//     ele viaja no pacote que vai ao banco;
+//   — a GRAVAÇÃO TOCANDO na página. O link abria numa aba do Drive, e
+//     sair da página para assistir era perder o lugar. Serviço que não
+//     sabemos tocar aqui mostra o link, e não um quadro preto;
+//   — a tarefa de casa, que é campo PRÓPRIO do plano — não o roteiro da
+//     aula repetido —, e a entrega: o que ela escreve volta para a
+//     professora, e a resposta da professora volta para ela;
+//   — o que ela escreveu no caderno, em leitura. O caderno ao vivo saiu
+//     da tela por decisão da escola; o texto dela não sai com ele.
+//
+// E guarda a regra que já custou caro duas vezes: o registro é
+// REMENDADO, nunca trocado. A aluna reescrever o texto não apaga a
+// correção da professora, e a professora corrigir não apaga o texto da
+// aluna.
+const { chromium } = require("playwright");
+const P = require("./preparar.js");
+
+(async () => {
+  const { T, fim } = P.placar();
+  const b = await chromium.launch({ executablePath: P.acharChromium() });
+
+  // ── a parte de dados, sem tela ───────────────────────────────
+  const ctxD = await P.novoContexto(b, {
+    gestao: { nome: "Gabi", perfil: "gestora", papeis: ["gestora"] }
+  });
+  const pd = await ctxD.newPage();
+  const errosD = []; pd.on("pageerror", (e) => errosD.push(String(e).slice(0, 220)));
+  await pd.goto(P.endereco("ISR - Painel v3.dc.html"));
+  await pd.waitForTimeout(2800);
+
+  console.log("— o endereço que toca na página —");
+  const emb = await pd.evaluate(() => {
+    const C = window.ISRCRM;
+    const f = (u) => { const r = C.videoIncorporado(u); return r ? r.src : ""; };
+    return {
+      driveView: f("https://drive.google.com/file/d/1AbCdEfGhIjKlMnO/view?usp=sharing"),
+      driveOpen: f("https://drive.google.com/open?id=1AbCdEfGhIjKlMnO"),
+      youtube: f("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s"),
+      youtuBe: f("https://youtu.be/dQw4w9WgXcQ"),
+      vimeo: f("https://vimeo.com/123456789"),
+      loom: f("https://www.loom.com/share/abcdef123456"),
+      zip: f("https://exemplo.invalido/aula.zip"),
+      vazio: f(""),
+      precisaAberto: (C.videoIncorporado(
+        "https://drive.google.com/file/d/1AbCdEfGhIjKlMnO/view") || {}).precisaAberto
+    };
+  });
+  T("o link do Drive vira o endereço que toca embutido",
+    emb.driveView === "https://drive.google.com/file/d/1AbCdEfGhIjKlMnO/preview", emb);
+  T("e a outra forma do mesmo link também",
+    emb.driveOpen === "https://drive.google.com/file/d/1AbCdEfGhIjKlMnO/preview", emb);
+  T("o YouTube vai pelo domínio que não rastreia quem assistiu",
+    /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ$/.test(emb.youtube), emb);
+  T("e a forma curta dele também",
+    /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ$/.test(emb.youtuBe), emb);
+  T("o Vimeo e o Loom também têm endereço próprio",
+    /player\.vimeo\.com\/video\/123456789$/.test(emb.vimeo)
+    && /loom\.com\/embed\/abcdef123456$/.test(emb.loom), emb);
+  // serviço desconhecido NÃO inventa um quadro: a tela mostra o link
+  T("o que não sabemos tocar não devolve endereço", emb.zip === "", emb);
+  T("e link vazio também não", emb.vazio === "", emb);
+  T("o Drive avisa que o arquivo precisa estar aberto", emb.precisaAberto === true, emb);
+
+  console.log("\n— a aula marcada é dela, e viaja —");
+  const fav = await pd.evaluate(() => {
+    const C = window.ISRCRM;
+    const a = C.getPessoas().filter((x) => x.status === "aluna" && x.turma)[0];
+    const antes = C.ehFavorita(a.id, a.turma, "2031-05-05");
+    const marcou = C.favoritarAula(a.id, a.turma, "2031-05-05");
+    C.favoritarAula(a.id, a.turma, "2031-05-12");
+    const duas = Object.keys(C.favoritosDaAluna(a.id)).length;
+    const desmarcou = C.favoritarAula(a.id, a.turma, "2031-05-05");
+    const sobrou = Object.keys(C.favoritosDaAluna(a.id)).length;
+    const d = C.payloadLocal();
+    return { antes, marcou, duas, desmarcou,
+      sobrou, viaja: !!(d.favoritos && d.favoritos[a.id]),
+      aId: a.id, turma: a.turma };
+  });
+  T("a aula nasce sem estrela", fav.antes === false, fav);
+  T("a estrela marca", fav.marcou === true, fav);
+  T("marcar uma segunda aula não apaga a primeira", fav.duas === 2, fav);
+  T("a mesma estrela desmarca", fav.desmarcou === false && fav.sobrou === 1, fav);
+  T("e o que ela marcou vai no pacote que vai ao banco", fav.viaja, fav);
+
+  console.log("\n— a entrega e a correção não se apagam —");
+  const ent = await pd.evaluate((c) => {
+    const C = window.ISRCRM;
+    const r1 = C.entregarTarefa(c.aId, c.turma, "2031-05-05", { texto: "Minha tarefa" });
+    C.comentarEntrega(c.aId, c.turma, "2031-05-05", "Troque went por gone", "Gabi");
+    // ela reescreve: a correção tem de ficar
+    const r2 = C.entregarTarefa(c.aId, c.turma, "2031-05-05", { texto: "Minha tarefa corrigida" });
+    // a professora escreve de novo: o texto dela tem de ficar
+    const r3 = C.comentarEntrega(c.aId, c.turma, "2031-05-05", "Agora sim", "Gabi");
+    const daTurma = C.entregasDaAula(c.turma, "2031-05-05");
+    const d = C.payloadLocal();
+    return {
+      primeira: r1 ? r1.texto : "",
+      depoisDeReescrever: { texto: r2 ? r2.texto : "", correcoes: r2 ? r2.comentarios.length : -1 },
+      depoisDeCorrigir: { texto: r3 ? r3.texto : "", correcoes: r3 ? r3.comentarios.length : -1 },
+      naTurma: daTurma.length, corrigida: (daTurma[0] || {}).corrigida,
+      nome: (daTurma[0] || {}).nome || "",
+      viaja: !!(d.entregasHw && Object.keys(d.entregasHw).length)
+    };
+  }, { aId: fav.aId, turma: fav.turma });
+  T("a entrega guarda o que ela escreveu",
+    ent.primeira === "Minha tarefa", ent);
+  T("ela reescrever não apaga a correção da professora",
+    ent.depoisDeReescrever.texto === "Minha tarefa corrigida"
+    && ent.depoisDeReescrever.correcoes === 1, ent);
+  T("a professora corrigir não apaga o texto da aluna",
+    ent.depoisDeCorrigir.texto === "Minha tarefa corrigida"
+    && ent.depoisDeCorrigir.correcoes === 2, ent);
+  T("a professora vê a entrega pelo nome da aluna",
+    ent.naTurma === 1 && !!ent.nome && ent.nome !== "—", ent);
+  T("e sabe que já respondeu", ent.corrigida === true, ent);
+  T("a entrega vai no pacote que vai ao banco", ent.viaja, ent);
+
+  const vazia = await pd.evaluate((c) => {
+    const C = window.ISRCRM;
+    C.entregarTarefa(c.aId, c.turma, "2031-06-06", { texto: "para apagar" });
+    const r = C.entregarTarefa(c.aId, c.turma, "2031-06-06", { texto: "" });
+    return { sumiu: r === null };
+  }, { aId: fav.aId, turma: fav.turma });
+  T("apagar o texto sem correção tira a entrega", vazia.sumiu, vazia);
+
+  T("nenhum erro de JavaScript na parte de dados", errosD.length === 0, errosD.slice(0, 2));
+  await pd.close();
+
+  // ── a tela da aluna ─────────────────────────────────────────
+  console.log("\n— a página da turma, na tela —");
+  const ctx = await P.novoContexto(b, {
+    contexto: { viewport: { width: 1280, height: 1400 } }
+  });
+  const p = await ctx.newPage();
+  const erros = []; p.on("pageerror", (e) => erros.push(String(e).slice(0, 220)));
+  await p.goto(P.endereco("ISR - Aluna v4.dc.html"));
+  await p.waitForTimeout(2500);
+
+  // a aluna, e uma gravação na aula em que ela esteve
+  const semeou = await p.evaluate(() => {
+    const C = window.ISRCRM;
+    const a = C.getPessoas().filter((x) => x.status === "aluna" && x.turma)[0];
+    localStorage.setItem("isr_aluna_id", a.id);
+    // a aula dela: a que tem chamada com ela dentro
+    const cham = C.chamadasAll();
+    const minhas = Object.keys(cham).map((k) => cham[k])
+      .filter((ch) => ch && ch.presencas && (a.id in ch.presencas) && ch.turma === a.turma)
+      .sort((x, y) => (x.data < y.data ? 1 : -1));
+    const ch = minhas[0] || null;
+    if (ch) {
+      C.setGravacaoDaAula(a.turma, ch.data,
+        "https://drive.google.com/file/d/1AulaDeTeste999/view?usp=sharing", "Aula Teste");
+    }
+    return { aId: a.id, turma: a.turma, data: ch ? ch.data : "" };
+  });
+  T("há uma aula em que a aluna esteve", !!semeou.data, semeou);
+  await p.reload();
+  await p.waitForTimeout(3200);
+
+  const tocar = (rotulo) => p.evaluate((r) => {
+    const e = [...document.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && x.textContent.trim() === r)[0];
+    if (e) { e.click(); return true; }
+    return false;
+  }, rotulo);
+
+  const menu = await p.evaluate(() => {
+    const t = document.body.innerText.replace(/\s+/g, " ");
+    return { texto: t,
+      temCaderno: /Meu caderno/.test(t), temReview: /\bReview\b/.test(t),
+      temTurma: /A minha turma/.test(t) };
+  });
+  T("o menu tem uma porta só em estudar: a turma", menu.temTurma, menu.texto.slice(0, 300));
+  T("e \"Meu caderno\" saiu do menu", !menu.temCaderno, menu.texto.slice(0, 300));
+
+  const abriu = await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  T("a página da turma abre", abriu, { abriu });
+
+  const tela = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    return {
+      titulo: (document.querySelector("h1") || {}).textContent || "",
+      iframes: [...document.querySelectorAll("iframe")].map((f) => f.getAttribute("src")),
+      estrelas: [...main.querySelectorAll("*")]
+        .filter((x) => x.children.length === 0 && /^[★☆]$/.test(x.textContent.trim())).length,
+      texto: main.innerText.replace(/\s+/g, " ")
+    };
+  });
+  // o título é o nome da turma, com a hora no relógio DELA
+  T("o título da página é o nome da turma",
+    /\(A\d\)|Essentials|Basics|Speaking|Advanced|First Steps/.test(tela.titulo), tela.titulo);
+  T("a gravação toca na própria página",
+    tela.iframes.some((s) => /drive\.google\.com\/file\/d\/1AulaDeTeste999\/preview/.test(s || "")),
+    tela.iframes);
+  T("cada aula tem a sua estrela", tela.estrelas >= 2, { estrelas: tela.estrelas });
+  T("a tarefa de casa tem lugar próprio na página",
+    /tarefa de casa/i.test(tela.texto), tela.texto.slice(0, 600));
+  T("e o campo de entregar está ali, embaixo da aula",
+    /O que eu estou entregando/.test(tela.texto)
+    && /Enviar para a professora/.test(tela.texto), tela.texto.slice(0, 900));
+  T("os clubes dela aparecem na mesma página",
+    /os meus clubes/i.test(tela.texto), tela.texto.slice(0, 1200));
+  T("e o review continua alcançável",
+    /review/i.test(tela.texto), tela.texto.slice(0, 1200));
+
+  // ── a entrega, pela tela ─────────────────────────────────────
+  const enviou = await p.evaluate(() => {
+    const ta = [...document.querySelectorAll("textarea")].filter((x) =>
+      /tarefa aqui/.test(x.placeholder || ""))[0];
+    if (!ta) return { ok: false };
+    ta.value = "Fiz a receita e gravei um áudio";
+    const bt = [...document.querySelectorAll("button")].filter((x) =>
+      /Enviar para a professora/.test((x.textContent || "").trim()))[0];
+    if (bt) bt.click();
+    return { ok: !!bt };
+  });
+  await p.waitForTimeout(900);
+  const chegou = await p.evaluate((s) => {
+    const C = window.ISRCRM;
+    const e = C.entregaDaTarefa(s.aId, s.turma, s.data);
+    return { texto: e ? e.texto : "", recado: document.body.innerText.replace(/\s+/g, " ") };
+  }, semeou);
+  T("o campo de entrega estava na tela", enviou.ok, enviou);
+  T("o que ela escreve chega como entrega",
+    /gravei um áudio/.test(chegou.texto), chegou);
+  T("e a tela confirma que a professora consegue ver",
+    /Enviado/.test(chegou.recado), chegou.recado.slice(0, 400));
+
+  // ── a correção volta para a tela dela ───────────────────────
+  await p.evaluate((s) => {
+    window.ISRCRM.comentarEntrega(s.aId, s.turma, s.data,
+      "Muito bom. Troque \"I have did\" por \"I have done\".", "Gabi");
+  }, semeou);
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  const comCorrecao = await p.evaluate(() => ({
+    texto: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ")
+  }));
+  T("a correção da professora aparece na aula",
+    /I have done/.test(comCorrecao.texto), comCorrecao.texto.slice(0, 900));
+  T("dizendo que foi a professora que escreveu",
+    /O que a professora escreveu/.test(comCorrecao.texto), comCorrecao.texto.slice(0, 900));
+
+  // O CAMPO VOLTA COM O QUE ELA JÁ ENTREGOU
+  //
+  // Ele nascia vazio com "Entregue em …" ao lado: para trocar uma
+  // palavra ela teria de digitar tudo de novo, e enviar o campo vazio
+  // apagaria a entrega.
+  const campoVolta = await p.evaluate(() => {
+    const ta = [...document.querySelectorAll("textarea")].filter((x) =>
+      /tarefa aqui/.test(x.placeholder || ""))[0];
+    return { valor: ta ? ta.value : null };
+  });
+  T("o campo volta com o que ela já entregou",
+    /gravei um áudio/.test(campoVolta.valor || ""), campoVolta);
+
+  // ── a estrela, pela tela ────────────────────────────────────
+  const estrelou = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    const e = [...main.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && x.textContent.trim() === "☆")[0];
+    if (!e) return { ok: false };
+    e.click();
+    return { ok: true };
+  });
+  await p.waitForTimeout(900);
+  const marcadas = await p.evaluate((s) => {
+    const n = Object.keys(window.ISRCRM.favoritosDaAluna(s.aId)).length;
+    const main = document.querySelector("main") || document.body;
+    return { n, cheias: [...main.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && x.textContent.trim() === "★").length };
+  }, semeou);
+  T("a estrela da tela marca a aula", estrelou.ok && marcadas.n >= 1, marcadas);
+  T("e a estrela marcada aparece cheia", marcadas.cheias >= 1, marcadas);
+
+  const filtrou = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    const f = [...main.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && /^marcadas$/.test(x.textContent.trim()))[0];
+    if (!f) return { ok: false };
+    f.click();
+    return { ok: true };
+  });
+  await p.waitForTimeout(900);
+  const soMarcadas = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    return { cheias: [...main.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && x.textContent.trim() === "★").length,
+      vazias: [...main.querySelectorAll("*")]
+        .filter((x) => x.children.length === 0 && x.textContent.trim() === "☆").length };
+  });
+  T("o filtro das marcadas existe", filtrou.ok, filtrou);
+  T("e deixa só as marcadas",
+    soMarcadas.cheias >= 1 && soMarcadas.vazias === 0, soMarcadas);
+
+  // ── no telefone, "Estudar" leva à mesma página ──────────────
+  // A barra de baixo apontava para o caderno, que saiu do menu: a
+  // aluna estuda no telefone, e a porta principal dela não pode levar
+  // a uma tela que a lateral já não oferece.
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.reload();
+  await p.waitForTimeout(3200);
+  const noCelular = await p.evaluate(() => {
+    const e = [...document.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && x.textContent.trim() === "Estudar")[0];
+    if (e) e.click();
+    return !!e;
+  });
+  await p.waitForTimeout(1600);
+  const telaCel = await p.evaluate(() => ({
+    texto: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " "),
+    iframes: document.querySelectorAll("iframe").length
+  }));
+  T("no telefone existe a aba Estudar", noCelular, { noCelular });
+  T("e ela leva à página da turma, não ao caderno antigo",
+    /O que eu estou entregando/.test(telaCel.texto)
+    && !/meu caderno/i.test(telaCel.texto), telaCel.texto.slice(0, 500));
+  T("com a aula tocando também no telefone", telaCel.iframes >= 1, telaCel);
+
+  T("nenhum erro de JavaScript no app da aluna", erros.length === 0, erros.slice(0, 2));
+  await p.close();
+
+  // ── a professora vê a entrega ───────────────────────────────
+  console.log("\n— a professora vê a entrega e responde —");
+  const ctxP = await P.novoContexto(b, {
+    contexto: { viewport: { width: 1280, height: 1600 } },
+    gestao: { nome: "Gabi", perfil: "gestora", papeis: ["gestora"] }
+  });
+  const pt = await ctxP.newPage();
+  const errosP = []; pt.on("pageerror", (e) => errosP.push(String(e).slice(0, 220)));
+  await pt.goto(P.endereco("ISR - Turma v3.dc.html"));
+  await pt.waitForTimeout(3000);
+
+  // O contexto da professora tem o armazenamento dele: a entrega
+  // semeada na parte de dados não está aqui. Então semeia-se aqui — e
+  // não na primeira turma da lista, porque o syllabus dela pode não ter
+  // sessão nenhuma. Procura-se uma turma com sessão COM DATA e aluna.
+  const semeouProf = await pt.evaluate(() => {
+    const C = window.ISRCRM;
+    const turmas = C.ocupacaoTurmas() || [];
+    for (let i = 0; i < turmas.length; i++) {
+      const u = turmas[i];
+      const label = u.nivel + " · " + u.turma;
+      const sess = (C.planoSessoes ? C.planoSessoes(u.id) : []) || [];
+      const datas = (C.datasDasSessoes ? C.datasDasSessoes(u.id) : {}) || {};
+      const aluna = (C.alunasDaTurma ? C.alunasDaTurma(label) : [])[0] || null;
+      if (!aluna || !sess.length) continue;
+      for (let j = 0; j < sess.length; j++) {
+        const n = sess[j].n;
+        const d = ((datas[n] || datas[String(n)]) || {}).data || "";
+        if (!d) continue;
+        C.entregarTarefa(aluna.id, label, d, { texto: "Entreguei a minha receita" });
+        return { ok: true, turmaId: u.id, label, data: d,
+          aluna: aluna.nome, alunaId: aluna.id, n };
+      }
+    }
+    return { ok: false, turmas: turmas.length };
+  });
+  T("há turma, sessão com data e aluna para semear", semeouProf.ok, semeouProf);
+  if (!semeouProf.ok) { await b.close(); fim(); return; }
+
+  // a turma certa, já na aba do plano, e na sessão semeada
+  await pt.goto(P.endereco("ISR - Turma v3.dc.html")
+    + "?id=" + semeouProf.turmaId + "&sub=plano");
+  await pt.waitForTimeout(3200);
+  const noPlano = await pt.evaluate((s) => {
+    // a faixa abre na primeira sessão: a semeada pode ser outra
+    const alvo = [...document.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0
+        && new RegExp("^S" + s.n + "\\b").test(x.textContent.trim()))[0];
+    if (alvo) alvo.click();
+    return { abriu: true, achouSessao: !!alvo };
+  }, semeouProf);
+  await pt.waitForTimeout(1800);
+  const entregaNaTela = await pt.evaluate(() => {
+    const t = (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ");
+    const campo = [...document.querySelectorAll("input")]
+      .filter((x) => /Escreva para ela/.test(x.placeholder || ""))[0];
+    return { texto: t, temCampo: !!campo };
+  });
+  T("a sessão semeada abre na faixa", noPlano.achouSessao, noPlano);
+  T("a professora vê a tarefa entregue",
+    /Entreguei a minha receita/.test(entregaNaTela.texto),
+    entregaNaTela.texto.slice(0, 900));
+  T("com o nome de quem entregou",
+    new RegExp(String(semeouProf.aluna || "—").split(" ")[0]).test(entregaNaTela.texto),
+    entregaNaTela.texto.slice(0, 900));
+  T("e dizendo que ainda não respondeu",
+    /por responder/.test(entregaNaTela.texto), entregaNaTela.texto.slice(0, 900));
+  T("e tem onde responder, ali mesmo", entregaNaTela.temCampo, entregaNaTela);
+
+  const respondeu = await pt.evaluate(() => {
+    const campo = [...document.querySelectorAll("input")]
+      .filter((x) => /Escreva para ela/.test(x.placeholder || ""))[0];
+    if (!campo) return { ok: false };
+    campo.value = "Faltou o passado de to be";
+    const bt = [...document.querySelectorAll("button")]
+      .filter((x) => /^Enviar$/.test((x.textContent || "").trim()))[0];
+    if (bt) bt.click();
+    return { ok: !!bt };
+  });
+  await pt.waitForTimeout(1200);
+  const correcaoGravada = await pt.evaluate((s) => {
+    const e = window.ISRCRM.entregaDaTarefa(s.alunaId, s.label, s.data);
+    return { correcoes: e ? e.comentarios.length : 0,
+      texto: e ? e.texto : "",
+      ultima: e && e.comentarios.length ? e.comentarios[e.comentarios.length - 1].texto : "",
+      tela: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ") };
+  }, semeouProf);
+  T("o botão de responder estava na tela", respondeu.ok, respondeu);
+  T("a resposta da professora é gravada",
+    /Faltou o passado/.test(correcaoGravada.ultima), correcaoGravada);
+  T("e não apaga o que a aluna escreveu",
+    correcaoGravada.texto === "Entreguei a minha receita", correcaoGravada);
+  T("a tela passa a dizer que foi respondida",
+    /respondida/.test(correcaoGravada.tela), correcaoGravada.tela.slice(0, 900));
+
+  T("nenhum erro de JavaScript na tela da turma", errosP.length === 0, errosP.slice(0, 2));
+
+  await b.close();
+  fim();
+})();

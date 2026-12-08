@@ -573,6 +573,172 @@
     </sc-if>
 
     <!-- CADERNO -->
+    <sc-if value="{{ isAula }}">
+      <!-- ══ A MINHA TURMA ═══════════════════════════════════════
+           Uma página, no lugar de "Meu caderno" e "Review". O desenho
+           da escola é o de uma plataforma de curso: a lista de aulas,
+           a gravação TOCANDO no meio da página, e logo embaixo o que
+           entregar. Sair para outra aba para assistir era perder o
+           lugar.
+
+           O caderno ao vivo saiu por decisão da escola. O que a aluna
+           já escreveu continua aqui, em leitura — tirar da tela não é
+           motivo para o texto dela desaparecer. -->
+
+      <!-- A FAIXA DE AULAS, COM A ESTRELA -->
+      <sc-if value="{{ aulaTemAulas }}">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <sc-for list="{{ aulaFiltros }}" as="fl" hint-placeholder-count="2">
+            <div onclick="{{ fl.go }}" style="border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;cursor:pointer;background:{{ fl.bg }};color:{{ fl.fg }}">{{ fl.label }}</div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+          <sc-for list="{{ aulaLista }}" as="ss" hint-placeholder-count="10">
+            <div style="flex:none;min-width:104px;white-space:nowrap;border-radius:16px;padding:10px 12px;background:{{ ss.bg }};color:{{ ss.fg }};border:2px solid {{ ss.borda }}">
+              <div onclick="{{ ss.go }}" style="cursor:pointer">
+                <div style="font-size:11px;font-weight:700;opacity:.75">{{ ss.rotulo }} · {{ ss.quando }}</div>
+                <div style="font-size:13px;font-weight:800;margin-top:2px">{{ ss.estado }}</div>
+              </div>
+              <div onclick="{{ ss.onEstrela }}" title="{{ ss.estrelaTitulo }}" role="button" aria-label="{{ ss.estrelaTitulo }}" style="margin-top:6px;font-size:14px;cursor:pointer;line-height:1">{{ ss.estrela }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ aulaSemAulas }}">
+        <div style="background:var(--color-neutral-0);border-radius:20px;padding:18px 20px;font-size:14px;line-height:1.55;color:var(--color-primary-800)">{{ L.aulaSemAulas }}</div>
+      </sc-if>
+      <sc-if value="{{ aulaSemFavorita }}">
+        <div style="background:var(--color-neutral-0);border-radius:20px;padding:18px 20px;font-size:14px;line-height:1.55;color:var(--color-primary-800)">{{ L.aulaSemFavorita }}</div>
+      </sc-if>
+
+      <sc-if value="{{ aulaSel }}">
+        <!-- ▷ A GRAVAÇÃO, NO CENTRO DA PÁGINA -->
+        <!-- A aula é o centro da página, não a página inteira: a 16/9
+             numa tela de 1280 o quadro passava de 600px de altura e
+             empurrava a tarefa para fora da primeira olhada. -->
+        <section style="max-width:820px;background:var(--color-primary-900);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0 6px">
+            <div style="min-width:0">
+              <div style="font-size:12px;font-weight:700;color:var(--color-button-primary)">{{ aulaQuando }}</div>
+              <div style="font-size:18px;font-weight:800;letter-spacing:-0.03em;line-height:1.25;color:var(--color-neutral-0)">{{ aulaTitulo }}</div>
+            </div>
+            <sc-if value="{{ aulaTemPresenca }}">
+              <span style="flex:none;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:800;background:{{ aulaPresencaBg }};color:{{ aulaPresencaFg }}">{{ aulaPresenca }}</span>
+            </sc-if>
+          </div>
+          <sc-if value="{{ aulaTemPlayer }}">
+            <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000">
+              <iframe src="{{ aulaPlayerSrc }}" title="{{ L.gravacaoDaAula }}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+            </div>
+            <a href="{{ aulaLink }}" target="_blank" rel="noopener" style="align-self:flex-start;padding:0 6px;font-size:12.5px;font-weight:700;color:var(--color-button-primary);text-decoration:none">{{ L.abrirNoServico }} →</a>
+          </sc-if>
+          <!-- serviço que não sabemos tocar aqui: o link honesto, e não
+               um quadro preto -->
+          <sc-if value="{{ aulaSoLink }}">
+            <a href="{{ aulaLink }}" target="_blank" rel="noopener" style="display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.08);border-radius:16px;padding:16px 18px;text-decoration:none">
+              <span style="font-size:24px">▷</span>
+              <div>
+                <div style="font-size:15px;font-weight:800;color:var(--color-neutral-0)">{{ L.gravacaoDaAula }}</div>
+                <div style="font-size:12.5px;font-weight:600;color:var(--color-button-primary)">{{ L.abrirNoServico }} →</div>
+              </div>
+            </a>
+          </sc-if>
+          <sc-if value="{{ aulaSemGravacao }}">
+            <div style="background:rgba(255,255,255,.08);border-radius:16px;padding:16px 18px;font-size:14px;line-height:1.55;color:var(--color-neutral-0);opacity:.85">{{ aulaSemGravacaoTexto }}</div>
+          </sc-if>
+        </section>
+
+        <!-- A TAREFA DE CASA, E O QUE ENTREGAR -->
+        <!-- O homework é campo próprio do plano, escrito pela
+             professora: não é o roteiro da aula repetido. -->
+        <section style="background:var(--color-neutral-0);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.tarefaDeCasa }}</div>
+          <sc-if value="{{ aulaTemHw }}">
+            <div style="font-size:16px;line-height:1.55;color:var(--color-primary-900);white-space:pre-wrap">{{ aulaHw }}</div>
+          </sc-if>
+          <sc-if value="{{ aulaSemHw }}">
+            <div style="font-size:14px;line-height:1.55;color:var(--color-primary-800)">{{ L.aulaSemHw }}</div>
+          </sc-if>
+
+          <div style="border-top:1px solid var(--color-button-secondary);padding-top:12px;display:flex;flex-direction:column;gap:9px">
+            <div style="font-size:13.5px;font-weight:700;color:var(--color-primary-900)">{{ L.minhaEntrega }}</div>
+            <textarea ref="{{ aulaEntregaRef }}" rows="4" maxlength="{{ aulaEntregaMax }}" placeholder="{{ L.entregaPh }}" style="width:100%;box-sizing:border-box;background:var(--color-bg-default);border:1px solid var(--color-tertiary-100);border-radius:14px;padding:14px 16px;font-size:16px;font-family:inherit;line-height:1.5;color:var(--color-primary-900);resize:vertical;outline:none"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button onclick="{{ onEntregaEnviar }}" style="flex:none;border:none;background:var(--color-primary-900);color:var(--color-neutral-0);border-radius:999px;padding:12px 20px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.entregaBotao }}</button>
+              <sc-if value="{{ aulaTemEntrega }}">
+                <span style="font-size:12.5px;color:var(--color-tertiary-700)">{{ aulaEntregaEm }}</span>
+              </sc-if>
+            </div>
+            <sc-if value="{{ aulaTemRecado }}">
+              <span style="font-size:12.5px;font-weight:700;line-height:1.5;color:{{ aulaRecadoCor }}">{{ aulaRecado }}</span>
+            </sc-if>
+          </div>
+
+          <!-- A CORREÇÃO DA PROFESSORA -->
+          <sc-if value="{{ aulaTemCorrecao }}">
+            <div style="border-top:1px solid var(--color-button-secondary);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+              <div style="font-size:13.5px;font-weight:700;color:var(--color-primary-900)">{{ L.correcao }}</div>
+              <sc-for list="{{ aulaCorrecoes }}" as="co" hint-placeholder-count="2">
+                <div style="background:var(--color-secondary-100);border-radius:14px;padding:12px 14px">
+                  <div style="font-size:14.5px;line-height:1.55;color:var(--color-primary-900);white-space:pre-wrap">{{ co.texto }}</div>
+                  <div style="font-size:11.5px;color:var(--color-tertiary-700);margin-top:4px">{{ co.quem }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </section>
+
+        <!-- O QUE ELA JÁ ESCREVEU NESTA AULA, EM LEITURA -->
+        <sc-if value="{{ aulaTemRespostas }}">
+          <section style="background:var(--color-neutral-0);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+            <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.oQueEscrevi }}</div>
+            <sc-for list="{{ aulaRespostas }}" as="rs" hint-placeholder-count="2">
+              <div>
+                <div style="font-size:14.5px;font-weight:700;line-height:1.4;color:var(--color-primary-900)">{{ rs.pergunta }}</div>
+                <div style="font-size:15px;line-height:1.6;color:var(--color-primary-800);margin-top:4px;white-space:pre-wrap">{{ rs.resposta }}</div>
+                <sc-for list="{{ rs.comentarios }}" as="cm" hint-placeholder-count="1">
+                  <div style="background:var(--color-secondary-100);border-radius:12px;padding:9px 12px;margin-top:6px">
+                    <div style="font-size:14px;line-height:1.5;color:var(--color-primary-900)">{{ cm.texto }}</div>
+                    <div style="font-size:11.5px;color:var(--color-tertiary-700);margin-top:3px">{{ cm.quem }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </section>
+        </sc-if>
+
+        <!-- O OBJETIVO E O ROTEIRO, PARA REFERÊNCIA -->
+        <sc-if value="{{ aulaTemObjetivo }}">
+          <section style="background:var(--color-neutral-0);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.objetivoDaAula }}</div>
+            <div style="font-size:16px;line-height:1.55;font-weight:600;color:var(--color-primary-900)">{{ aulaObjetivo }}</div>
+            <sc-for list="{{ aulaRoteiro }}" as="et" hint-placeholder-count="3">
+              <div style="display:flex;gap:9px;font-size:14px;line-height:1.55;color:var(--color-primary-800)"><span style="flex:none;color:var(--color-tertiary-700)">{{ et.n }}</span><span>{{ et.texto }}</span></div>
+            </sc-for>
+          </section>
+        </sc-if>
+      </sc-if>
+
+      <!-- OS MEUS CLUBES E O REVIEW, NA MESMA PÁGINA -->
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <section style="flex:1 1 280px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.meusClubes }}</div>
+          <sc-for list="{{ aulaClubes }}" as="cb" hint-placeholder-count="2">
+            <div style="font-size:14.5px;line-height:1.5;color:var(--color-primary-900)"><b>{{ cb.nome }}</b><br><span style="font-size:12.5px;color:var(--color-tertiary-700)">{{ cb.quando }}</span></div>
+          </sc-for>
+          <sc-if value="{{ aulaSemClubes }}">
+            <div style="font-size:14px;line-height:1.55;color:var(--color-primary-800)">{{ L.aulaSemClubes }}</div>
+          </sc-if>
+          <div onclick="{{ onIrClubes }}" style="font-size:13px;font-weight:800;color:var(--color-text-light);cursor:pointer">{{ L.verClubes }} →</div>
+        </section>
+        <section style="flex:1 1 280px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.semFila }}</div>
+          <div style="font-size:14.5px;line-height:1.55;color:var(--color-primary-900)">{{ aulaReviewLinha }}</div>
+          <div onclick="{{ onIrReview }}" style="font-size:13px;font-weight:800;color:var(--color-text-light);cursor:pointer">{{ L.revComecar }} →</div>
+        </section>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ isNotebook }}">
       <!-- ══ CADERNO · arquivo 02 ═══════════════════════════════
            O desenho tem DUAS telas, não uma: a sessão aberta (objetivo,
@@ -1332,9 +1498,30 @@ class Component extends DCLogic {
             // aconteceu, e se foi bom ou ruim
             senhaAviso: "", senhaAvisoBom: true,
             // o erro reportado por ela: o que aconteceu, e se foi bom
-            repAviso: "", repAvisoBom: true };
+            repAviso: "", repAvisoBom: true,
+            // a página da turma: qual aula está aberta, o filtro das
+            // marcadas, e o recado da entrega
+            aulaN: 0, aulaFiltro: "todas", entregaAviso: "", entregaAvisoBom: true };
   notaRef = React.createRef(); senhaRef = React.createRef();
-  repRef = React.createRef();
+  repRef = React.createRef(); entregaRef = React.createRef();
+
+  // ── O QUE ELA JÁ ENTREGOU VOLTA PARA O CAMPO ──────────────────
+  //
+  // O campo nascia vazio com "Entregue em 08/12" ao lado: para trocar
+  // uma palavra ela teria de digitar tudo de novo, e enviar o campo
+  // vazio apagaria a entrega. O texto volta quando a AULA ABERTA muda
+  // — e não a cada desenho, senão apagaria o que ela está digitando.
+  //
+  // Guardado em campo da instância, e não no estado: escrever no
+  // estado durante o desenho chamaria outro desenho, sem fim.
+  entregaCarregada = null;
+  carregarEntrega(chave, texto) {
+    if (this.entregaCarregada === chave) return;
+    this.entregaCarregada = chave;
+    setTimeout(() => {
+      if (this.entregaRef.current) this.entregaRef.current.value = texto || "";
+    }, 0);
+  }
   pvPalavraRef = React.createRef(); pvTraducaoRef = React.createRef();
   pvExemploRef = React.createRef();
   bioRef = React.createRef(); fotoRef = React.createRef(); aniRef = React.createRef();
@@ -1549,7 +1736,7 @@ class Component extends DCLogic {
       semBio: T("You have not written your bio yet.", "Você ainda não escreveu a sua bio."),
 
       buscar: T("Search people / clubs…", "Buscar alunas / clubes…"),
-      abrirCaderno: T("Open my notebook", "Abrir o meu caderno"),
+      abrirCaderno: T("Open my class", "Abrir a minha turma"),
       entrarSala: T("Join live room", "Entrar na sala"),
       estaSemana: T("This week", "Esta semana"),
       semSemana: T("No class with a date this week.", "Nenhuma aula marcada para esta semana."),
@@ -1634,6 +1821,33 @@ class Component extends DCLogic {
       senhaBotao: T("Save", "Salvar"),
       senhaOk: T("Password saved. You can sign in with it from now on.",
                  "Senha salva. A partir de agora você pode entrar com ela."),
+      // ── a minha turma: a página que substituiu caderno e review ──
+      aulaSemAulas: T("No classes in this cycle yet. They appear here as the school publishes the plan.",
+                      "Nenhuma aula neste ciclo ainda. Elas aparecem aqui conforme a escola publica o plano."),
+      aulaSemFavorita: T("No class marked yet. Use the star on a class to find it here later.",
+                         "Nenhuma aula marcada ainda. Use a estrela de uma aula para encontrá-la aqui depois."),
+      abrirNoServico: T("Open where it is stored", "Abrir onde está guardada"),
+      tarefaDeCasa: T("homework", "tarefa de casa"),
+      aulaSemHw: T("No homework in this class.", "Sem tarefa de casa nesta aula."),
+      minhaEntrega: T("What I am sending", "O que eu estou entregando"),
+      entregaPh: T("Write your homework here, or say what you are sending.",
+                   "Escreva a sua tarefa aqui, ou diga o que você está enviando."),
+      entregaBotao: T("Send to the teacher", "Enviar para a professora"),
+      entregaOk: T("Sent. The teacher can see it.", "Enviado. A professora consegue ver."),
+      entregaVazia: T("Write something before sending.", "Escreva algo antes de enviar."),
+      entregaGuardada: T("Sent on ", "Entregue em "),
+      correcao: T("What the teacher wrote", "O que a professora escreveu"),
+      oQueEscrevi: T("what I wrote in this class", "o que eu escrevi nesta aula"),
+      meusClubes: T("my clubs", "os meus clubes"),
+      aulaSemClubes: T("You are not in a club yet.", "Você ainda não está em um clube."),
+      verClubes: T("See the clubs", "Ver os clubes"),
+      estrelaMarcar: T("Mark this class", "Marcar esta aula"),
+      estrelaDesmarcar: T("Unmark this class", "Desmarcar esta aula"),
+      filtroTodas: T("all classes", "todas as aulas"),
+      filtroFavoritas: T("marked", "marcadas"),
+      // "hoje você vai…" é o rótulo da aula de hoje; aqui a aluna
+      // está relendo uma aula que já aconteceu
+      objetivoDaAula: T("what this class was about", "o objetivo desta aula"),
       // ── reportar um erro ──
       reportar: T("Report a problem", "Reportar um erro"),
       reportarTexto: T("Write what you were doing. The rest goes in automatically: which screen, which version, and whether the app was able to sync.",
@@ -1727,6 +1941,22 @@ class Component extends DCLogic {
       semAvisos: true, L,
       isHome: true, isProgress: false, isClubs: false, isAccount: false,
       isShop: false, isProfile: false, isNotebook: false, isReview: false,
+      // ── a minha turma ──
+      isAula: false, aulaTemAulas: false, aulaSemAulas: true, aulaSemFavorita: false,
+      aulaLista: [], aulaFiltros: [], aulaSel: false,
+      aulaTitulo: "", aulaQuando: "", aulaTemPresenca: false, aulaPresenca: "",
+      aulaPresencaBg: "", aulaPresencaFg: "",
+      aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#",
+      aulaSemGravacao: true, aulaSemGravacaoTexto: "",
+      aulaTemHw: false, aulaHw: "", aulaSemHw: true,
+      aulaEntregaRef: this.entregaRef, aulaEntregaMax: 4000,
+      onEntregaEnviar: () => {}, aulaTemEntrega: false, aulaEntregaEm: "",
+      aulaTemRecado: false, aulaRecado: "", aulaRecadoCor: "var(--color-primary-800)",
+      aulaTemCorrecao: false, aulaCorrecoes: [],
+      aulaTemRespostas: false, aulaRespostas: [],
+      aulaTemObjetivo: false, aulaObjetivo: "", aulaRoteiro: [],
+      aulaClubes: [], aulaSemClubes: true, onIrClubes: () => {},
+      aulaReviewLinha: "", onIrReview: () => {},
       emObra: false, emObraTexto: "", emObraTitulo: "",
       busca: "", onBusca: () => {}, goNotebook: () => {},
       classEyebrow: "", classTitulo: "", classLinha: "", temSala: false, salaLink: "#",
@@ -2335,6 +2565,24 @@ class Component extends DCLogic {
     const perfil = (CRM.perfilDaAluna && CRM.perfilDaAluna(p.id))
       || { foto: "", bio: "", aniversario: "", links: [] };
 
+    const nivel = g ? (g.nivel || "—") : "—";
+    // "Basics (A1) · QUA 14:00": o nível e o horário da turma numa
+    // linha só, com a hora no relógio dela. Nasce aqui porque a barra
+    // lateral, o perfil e o título da página da turma mostram a mesma
+    // coisa — e escrevê-la duas vezes foi como o perfil acabou com o
+    // nível repetido. Fica ANTES de PAGINAS porque o título da página
+    // da turma é ela.
+    const subNomeCurto = (() => {
+      const base = nivel !== "—" ? nivel : p.nivel;
+      const t = turmaRaw;
+      if (!t || !t.turma) return base || "";
+      if (!t.fuso || !CRM.horaDaTurmaLabel) return [base, t.turma].filter(Boolean).join(" · ");
+      const dia = String(t.turma).match(/^([A-Z]{3})/);
+      const hojeIsoT = CRM.iso ? CRM.iso(new Date()) : new Date().toISOString().slice(0, 10);
+      return [base, [dia ? dia[1] : "", CRM.horaDaTurmaLabel(t, hojeIsoT)]
+        .filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+    })();
+
     const PAGINAS = {
       home: { label: T("Home", "Início"), icon: "⌂", eyebrow: dataLonga,
         title: T("Hello, ", "Olá, ") + CRM.firstName(p.nome) + "!" },
@@ -2353,6 +2601,14 @@ class Component extends DCLogic {
       },
       review: { label: T("Review", "Review"), icon: "↻", eyebrow: T("study", "estudar"),
         title: T("Review", "Review") },
+      // ── A MINHA TURMA ──
+      // Uma página no lugar de "Meu caderno" e "Review". O título é o
+      // nome da turma, com a hora no relógio dela — e não as duas
+      // horas escritas à mão, que só servem a quem está nesses dois
+      // países.
+      aula: { label: T("My class", "A minha turma"), icon: "▷",
+        eyebrow: T("study", "estudar"),
+        title: subNomeCurto || T("My class", "A minha turma") },
       clubs: { label: T("Clubs", "Clubes"), icon: "◎", eyebrow: T("community", "comunidade"),
         title: T("Clubs", "Clubes") },
       profile: { label: T("My Profile", "Meu perfil"), icon: "☺", eyebrow: T("community", "comunidade"),
@@ -2366,7 +2622,12 @@ class Component extends DCLogic {
     };
     const GRUPOS = [
       { h: "", ids: ["home"] },
-      { h: T("study", "estudar"), ids: ["notebook", "review"] },
+      // Uma porta só em "estudar". "Meu caderno" e "Review" eram duas,
+      // e a aluna tinha de saber de antemão em qual delas estava o que
+      // ela queria. As duas páginas continuam existindo — a da turma
+      // leva para o review, e o que foi escrito no caderno está na
+      // aula, em leitura.
+      { h: T("study", "estudar"), ids: ["aula"] },
       { h: T("community", "comunidade"), ids: ["clubs", "profile"] },
       { h: T("me", "eu"), ids: ["progress", "shop", "account"] }
     ];
@@ -2387,22 +2648,6 @@ class Component extends DCLogic {
       op: page === id ? 1 : 0.82,
       go: () => { this.setState({ page: id, notif: false, recado: "" }); try { window.scrollTo(0, 0); } catch (e) {} }
     });
-
-    const nivel = g ? (g.nivel || "—") : "—";
-    // "Basics (A1) · QUA 14:00": o nível e o horário da turma numa
-    // linha só, com a hora no relógio dela. Nasce aqui porque a barra
-    // lateral e o perfil mostram a mesma coisa — e escrevê-la duas
-    // vezes foi como o perfil acabou com o nível repetido.
-    const subNomeCurto = (() => {
-      const base = nivel !== "—" ? nivel : p.nivel;
-      const t = turmaRaw;
-      if (!t || !t.turma) return base || "";
-      if (!t.fuso || !CRM.horaDaTurmaLabel) return [base, t.turma].filter(Boolean).join(" · ");
-      const dia = String(t.turma).match(/^([A-Z]{3})/);
-      const hojeIsoT = CRM.iso ? CRM.iso(new Date()) : new Date().toISOString().slice(0, 10);
-      return [base, [dia ? dia[1] : "", CRM.horaDaTurmaLabel(t, hojeIsoT)]
-        .filter(Boolean).join(" ")].filter(Boolean).join(" · ");
-    })();
 
     return {
       wide, narrow: !wide,
@@ -2428,7 +2673,7 @@ class Component extends DCLogic {
       // Caderno e o Review — que são o centro do produto — não tinham
       // como ser abertos no telefone, que é onde a aluna estuda.
       tabs: [["home", T("Home", "Início"), "⌂"],
-             ["notebook", T("Study", "Estudar"), "✎"],
+             ["aula", T("Study", "Estudar"), "▷"],
              ["clubs", T("Community", "Comunidade"), "◎"],
              ["progress", T("Me", "Eu"), "◉"]].map(([id, label, icon]) => {
         const grupo = GRUPOS.filter(g => g.ids.indexOf(id) >= 0)[0];
@@ -3044,12 +3289,214 @@ class Component extends DCLogic {
       emObra: !!EM_OBRA[page], emObraTexto: EM_OBRA[page] || "",
       emObraTitulo: T("Not here yet", "Ainda não está aqui"),
 
+      // ══ A MINHA TURMA ═══════════════════════════════════════════
+      //
+      // A página que substituiu "Meu caderno" e "Review": a lista de
+      // aulas, a gravação tocando no meio, e a tarefa logo embaixo.
+      //
+      // As aulas vêm da mesma fonte do caderno — as sessões do plano
+      // cruzadas com as datas reais —, então as duas páginas contam a
+      // mesma coisa enquanto as duas existirem.
+      isAula: page === "aula",
+      ...(() => {
+        const hojeIsoA = CRM.iso ? CRM.iso(new Date()) : new Date().toISOString().slice(0, 10);
+        const porDataA = {};
+        (cadLista || []).forEach(c => { if (c.data) porDataA[c.data] = c; });
+        const todas = (cadSessoes || []).map(s => {
+          const d = (cadDatas || {})[s.n] || (cadDatas || {})[String(s.n)] || null;
+          const data = d ? d.data : "";
+          return { n: s.n, titulo: s.titulo || "", objetivo: s.objetivo || "",
+            data, dada: !!(d && d.dada), aula: (data && porDataA[data]) || null,
+            favorita: !!(data && CRM.ehFavorita && CRM.ehFavorita(p.id, p.turma, data)) };
+        });
+        const filtro = this.state.aulaFiltro === "favoritas" ? "favoritas" : "todas";
+        const visiveis = filtro === "favoritas" ? todas.filter(x => x.favorita) : todas;
+        // qual abre: a escolhida, senão a última já dada (é a que tem
+        // gravação e tarefa), senão a primeira da lista
+        const escolhida = this.state.aulaN || 0;
+        const sel = visiveis.filter(x => x.n === escolhida)[0]
+          || visiveis.filter(x => x.dada).pop()
+          || visiveis[0] || null;
+        const planoA = sel ? CRM.planoPublicadoDaAula(p.turma, sel.n) : null;
+
+        // a gravação: a mesma consulta que o resto do app usa, para a
+        // aula só aparecer se ela esteve nela
+        const linkGrav = (sel && sel.aula && sel.aula.gravacao) || "";
+        const emb = linkGrav && CRM.videoIncorporado ? CRM.videoIncorporado(linkGrav) : null;
+
+        const entrega = (sel && sel.data && CRM.entregaDaTarefa)
+          ? CRM.entregaDaTarefa(p.id, p.turma, sel.data) : null;
+        // o que ela já entregou volta para o campo quando a aula aberta
+        // muda: sem isso, trocar uma palavra era digitar tudo de novo
+        if (page === "aula" && sel) {
+          this.carregarEntrega(p.turma + "|" + (sel.data || sel.n),
+            entrega ? entrega.texto : "");
+        }
+
+        const PRES_A = {
+          presente: [T("present", "presente"), "var(--color-secondary-100)", "var(--color-secondary-900)"],
+          atraso: [T("late", "cheguei atrasada"), "var(--color-warning-light)", "var(--color-warning-dark)"],
+          falta: [T("missed", "faltei"), "var(--color-error-light)", "var(--color-error-dark)"],
+          justificada: [T("excused", "falta justificada)"), "var(--color-button-secondary)", "var(--color-tertiary-700)"]
+        };
+        const presA = (sel && sel.aula && PRES_A[sel.aula.presenca]) || null;
+        const EST_A = {
+          dada: [T("done", "dada"), "var(--color-secondary-100)", "var(--color-secondary-900)"],
+          avir: [T("to come", "a vir"), "var(--color-neutral-0)", "var(--color-tertiary-700)"]
+        };
+
+        // o que ela escreveu na aula, em leitura. O caderno ao vivo
+        // saiu da tela por decisão da escola; o texto dela não sai com
+        // ele — perder o que ela escreveu não foi o que se pediu.
+        const minhasA = (sel && sel.data && CRM.respostasDaAluna)
+          ? CRM.respostasDaAluna(p.id, p.turma, sel.data)
+          : { respostas: {}, comentarios: {} };
+        const perguntas = ((planoA && planoA.atividades) || [])
+          .filter(a2 => a2 && String(a2.pergunta || "").trim());
+        const respostas = perguntas.map((a2, i) => {
+          const r = minhasA.respostas[String(i)] || null;
+          const txt = r ? String(r.t || "") : "";
+          const cms = (minhasA.comentarios[String(i)] || []).map(c => ({
+            texto: c.texto,
+            quem: [c.por ? CRM.firstName(c.por) : "",
+              c.em ? CRM.ddmm(String(c.em).slice(0, 10)) : ""].filter(Boolean).join(" · ")
+          }));
+          return { pergunta: a2.pergunta, resposta: txt, comentarios: cms,
+            temAlgo: !!txt || cms.length > 0 };
+        }).filter(x => x.temAlgo);
+
+        const revDia = (CRM.revisaoDeHoje && CRM.revisaoDeHoje(p.id)) || null;
+
+        return {
+          aulaTemAulas: todas.length > 0,
+          aulaSemAulas: todas.length === 0,
+          aulaSemFavorita: todas.length > 0 && filtro === "favoritas" && visiveis.length === 0,
+          aulaFiltros: [["todas", L.filtroTodas], ["favoritas", L.filtroFavoritas]].map(([id, label]) => ({
+            label,
+            bg: filtro === id ? "var(--color-primary-900)" : "var(--color-neutral-0)",
+            fg: filtro === id ? "var(--color-neutral-0)" : "var(--color-tertiary-700)",
+            go: () => this.setState({ aulaFiltro: id, aulaN: 0 })
+          })),
+          aulaLista: visiveis.map(x => {
+            const e = EST_A[x.dada ? "dada" : "avir"];
+            return {
+              rotulo: "S" + x.n,
+              quando: x.data ? CRM.ddmm(x.data) : T("no date", "sem data"),
+              estado: e[0], bg: e[1], fg: e[2],
+              borda: sel && x.n === sel.n ? "var(--color-primary-900)" : e[1],
+              estrela: x.favorita ? "★" : "☆",
+              estrelaTitulo: x.favorita ? L.estrelaDesmarcar : L.estrelaMarcar,
+              go: () => this.setState({ aulaN: x.n, entregaAviso: "" }),
+              onEstrela: () => {
+                if (!x.data || !CRM.favoritarAula) return;
+                CRM.favoritarAula(p.id, p.turma, x.data);
+                this.bump();
+              }
+            };
+          }),
+
+          aulaSel: !!sel,
+          aulaTitulo: sel
+            ? (T("Session ", "Sessão ") + sel.n + (sel.titulo ? " · " + sel.titulo : ""))
+            : "",
+          aulaQuando: sel
+            ? (sel.data
+                ? (sel.dada ? CRM.ddmm(sel.data)
+                            : T("class on ", "aula em ") + CRM.ddmm(sel.data))
+                : T("no date yet", "sem data ainda"))
+            : "",
+          aulaTemPresenca: !!presA,
+          aulaPresenca: presA ? presA[0] : "",
+          aulaPresencaBg: presA ? presA[1] : "",
+          aulaPresencaFg: presA ? presA[2] : "",
+
+          aulaTemPlayer: !!emb,
+          aulaPlayerSrc: emb ? emb.src : "",
+          aulaSoLink: !!linkGrav && !emb,
+          aulaLink: linkGrav || "#",
+          aulaSemGravacao: !linkGrav,
+          aulaSemGravacaoTexto: !sel ? ""
+            : sel.dada
+              ? T("The school has not published the recording of this class yet.",
+                  "A escola ainda não publicou a gravação desta aula.")
+              : T("The recording appears here after the class.",
+                  "A gravação aparece aqui depois da aula."),
+
+          // o homework é campo próprio do plano, escrito pela
+          // professora: não é o roteiro da aula repetido
+          aulaTemHw: !!(planoA && String(planoA.homework || "").trim()),
+          aulaHw: (planoA && planoA.homework) || "",
+          aulaSemHw: !(planoA && String(planoA.homework || "").trim()),
+
+          aulaEntregaRef: this.entregaRef,
+          aulaEntregaMax: (CRM.ENTREGA_LIMITES && CRM.ENTREGA_LIMITES.texto) || 4000,
+          aulaTemEntrega: !!(entrega && entrega.em),
+          aulaEntregaEm: entrega && entrega.em
+            ? L.entregaGuardada + CRM.ddmm(String(entrega.em).slice(0, 10)) : "",
+          aulaTemRecado: !!this.state.entregaAviso,
+          aulaRecado: this.state.entregaAviso || "",
+          aulaRecadoCor: this.state.entregaAvisoBom
+            ? "var(--color-success-dark)" : "var(--color-error-dark)",
+          onEntregaEnviar: () => {
+            const campo = this.entregaRef.current;
+            const txt = ((campo && campo.value) || "").trim();
+            if (!txt) {
+              this.setState({ entregaAvisoBom: false, entregaAviso: L.entregaVazia });
+              return;
+            }
+            if (!sel || !sel.data || !CRM.entregarTarefa) return;
+            CRM.entregarTarefa(p.id, p.turma, sel.data, { texto: txt });
+            this.setState({ entregaAvisoBom: true, entregaAviso: L.entregaOk });
+            this.bump();
+          },
+          aulaTemCorrecao: !!(entrega && (entrega.comentarios || []).length),
+          aulaCorrecoes: ((entrega && entrega.comentarios) || []).map(c => ({
+            texto: c.texto,
+            quem: [c.por ? CRM.firstName(c.por) : "",
+              c.em ? CRM.ddmm(String(c.em).slice(0, 10)) : ""].filter(Boolean).join(" · ")
+          })),
+
+          aulaTemRespostas: respostas.length > 0,
+          aulaRespostas: respostas,
+
+          aulaTemObjetivo: !!(sel && (sel.objetivo || (planoA && planoA.objetivo))),
+          aulaObjetivo: (CRM.objetivoSemFormula && planoA
+            ? CRM.objetivoSemFormula(planoA.objetivo) : (planoA && planoA.objetivo))
+            || (sel && sel.objetivo) || "",
+          aulaRoteiro: ((planoA && planoA.etapas) || [])
+            .map(x => String(x || "").trim()).filter(Boolean)
+            .map((t2, i) => ({ n: (i + 1) + ".", texto: t2 })),
+
+          aulaClubes: (cl.meus || []).map(c => ({
+            nome: c.nome,
+            // a hora do clube no relógio DELA: um clube de quinta
+            // 20:30 em Amsterdã é sexta de madrugada em Jacarta
+            quando: (CRM.quandoDoClubeNoRelogio
+              && CRM.quandoDoClubeNoRelogio(c, fusoDaAluna, this.state.lang === "en"))
+              || [c.dia, c.hora].filter(Boolean).join(" · ")
+          })),
+          aulaSemClubes: (cl.meus || []).length === 0,
+          onIrClubes: () => { this.setState({ page: "clubs" }); try { window.scrollTo(0, 0); } catch (e) {} },
+          aulaReviewLinha: revDia && revDia.total
+            ? ((revDia.devidas || []).length
+                ? ((revDia.devidas || []).length
+                    + T(" words to review today", " palavras para revisar hoje"))
+                : (revDia.total + T(" words in your vault", " palavras no seu cofre")))
+            : T("Your vault is empty. Words are added from each class.",
+                "O seu cofre está vazio. As palavras entram a cada aula."),
+          onIrReview: () => { this.setState({ page: "review" }); try { window.scrollTo(0, 0); } catch (e) {} },
+          aulaFiltro: filtro
+        };
+      })(),
+
       // ── início ──
       classEyebrow: !aula ? T("your class", "a sua aula")
         : minutosAte !== null
           ? T("next class · today in " + minutosAte + " min", "próxima aula · hoje em " + minutosAte + " min")
           : dAula.hoje ? T("next class · today", "próxima aula · hoje") : T("next class", "próxima aula"),
-      goNotebook: () => this.setState({ page: "notebook", notif: false }),
+      // a porta do início leva à página da turma, que é a que
+      // substituiu o caderno
+      goNotebook: () => this.setState({ page: "aula", notif: false }),
       classTitulo, classLinha,
       // A SALA SÓ ABRE NO DIA DA AULA.
       //

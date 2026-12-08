@@ -6676,6 +6676,9 @@
     // o erro reportado é o histórico de o que deu errado e quando: é
     // ele que diz se um defeito voltou
     "isr_reportes_v1",
+    // a tarefa que a aluna entregou e a correção da professora não
+    // existem em nenhuma outra chave
+    "isr_favoritos_v1", "isr_entregas_hw_v1",
     // o syllabus é o trabalho pedagógico do ciclo e o plano é o que a
     // professora ajustou nele: perder isso é perder o planejamento
     "isr_syllabus_v1", "isr_planos_v1", "isr_materiais_v1"];
@@ -7102,6 +7105,10 @@
       // o erro reportado por uma professora tem de chegar a quem
       // conserta, e quem conserta está em outro aparelho
       reportes: reportesRaw(),
+      // a aula marcada pela aluna é dela, e tem de ir com ela para o
+      // outro aparelho; a tarefa entregue é o trabalho dela e a
+      // correção é o da professora — os dois lados precisam chegar
+      favoritos: favoritosAll(), entregasHw: entregasAll(),
       atualizadoEm: new Date().toISOString(), por: (gestaoUser() || {}).email || ""
     };
   }
@@ -7133,6 +7140,7 @@
     grava(MARCAS_KEY, d.marcasFila);
     grava(GRAVACOES_KEY, d.gravacoes); grava(METAS_PERIODO_KEY, d.metasPeriodo);
     grava(REPORTES_KEY, d.reportes);
+    grava(FAVORITOS_KEY, d.favoritos); grava(ENTREGAS_HW_KEY, d.entregasHw);
     if (d.ciclos) { try { localStorage.setItem(CICLOS_KEY, JSON.stringify(d.ciclos)); } catch (e) {} janelasCache = null; }
     if (d.assinaturaCfg) { try { localStorage.setItem(ASSIN_CFG_KEY, JSON.stringify(d.assinaturaCfg)); } catch (e) {} }
     if (d.bookclub) { try { localStorage.setItem(BOOKCLUB_KEY, String(d.bookclub)); } catch (e) {} }
@@ -7210,6 +7218,11 @@
       gravacoes: lista("gravacoes"),
       metasPeriodo: lista("metasPeriodo"),
       reportes: lista("reportes"),
+      // mapas com carimbo por registro: a aula que ela marcou no
+      // celular e a correção que a professora escreveu no computador
+      // são registros diferentes, e os dois têm de sobreviver
+      favoritos: mesclarMapa(local.favoritos, remoto.favoritos),
+      entregasHw: mesclarMapa(local.entregasHw, remoto.entregasHw),
       planos: mesclarMapa(local.planos, remoto.planos),
       materiais: mesclarMapa(local.materiais, remoto.materiais),
       assinaturaCfg: local.assinaturaCfg, bookclub: local.bookclub, bookclubAula: local.bookclubAula,
@@ -12864,6 +12877,176 @@
   // Então é isto: uma linha por aula dela, com o que foi dado, se ela
   // estava, se entregou a tarefa, a gravação, e a nota dela. Quando o
   // plano chegar, cada linha ganha as atividades — a estrutura cabe.
+  // ── A GRAVAÇÃO TOCA NA PÁGINA ─────────────────────────────────
+  //
+  // O link abria numa aba do Drive. A escola quer a aula assistida
+  // dentro do app, como numa plataforma de curso: a aula é o centro da
+  // página, e sair dela para outra aba é perder o lugar.
+  //
+  // Cada serviço tem um endereço próprio para tocar embutido, e o
+  // endereço que a pessoa COPIA nunca é esse. Aqui se traduz um no
+  // outro. Serviço que não sabemos embutir devolve nada — e a tela
+  // mostra o link, em vez de um quadro preto.
+  //
+  // O que isto exige do lado do Drive: o arquivo precisa estar
+  // compartilhado com "qualquer pessoa com o link". Sem isso o quadro
+  // carrega e pede login, que é pior do que um link honesto.
+  function videoIncorporado(link) {
+    var u = String(link == null ? "" : link).trim();
+    if (!u) return null;
+    var m;
+    // Drive: /file/d/<id>/view, /open?id=<id>, /uc?id=<id>
+    m = /drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/.exec(u)
+      || /drive\.google\.com\/.*[?&]id=([A-Za-z0-9_-]{10,})/.exec(u)
+      || /docs\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/.exec(u);
+    if (m) return { src: "https://drive.google.com/file/d/" + m[1] + "/preview",
+      servico: "Drive", precisaAberto: true };
+    // YouTube, inclusive youtu.be e shorts. O domínio sem cookie é o
+    // mesmo vídeo sem rastrear quem assistiu.
+    m = /youtu\.be\/([A-Za-z0-9_-]{6,})/.exec(u)
+      || /youtube\.com\/watch\?(?:.*&)?v=([A-Za-z0-9_-]{6,})/.exec(u)
+      || /youtube\.com\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{6,})/.exec(u);
+    if (m) return { src: "https://www.youtube-nocookie.com/embed/" + m[1],
+      servico: "YouTube", precisaAberto: false };
+    m = /vimeo\.com\/(?:video\/)?(\d{6,})/.exec(u);
+    if (m) return { src: "https://player.vimeo.com/video/" + m[1],
+      servico: "Vimeo", precisaAberto: false };
+    m = /loom\.com\/(?:share|embed)\/([A-Za-z0-9]{10,})/.exec(u);
+    if (m) return { src: "https://www.loom.com/embed/" + m[1],
+      servico: "Loom", precisaAberto: false };
+    return null;
+  }
+
+  // ── A AULA FAVORITA ───────────────────────────────────────────
+  //
+  // A aluna marca a aula a que quer voltar. É dela, por aula, e viaja
+  // com ela para outro aparelho — favorito que só existe no celular
+  // não é favorito, é lembrete.
+  var FAVORITOS_KEY = "isr_favoritos_v1";
+  function favoritosAll() {
+    try { return JSON.parse(localStorage.getItem(FAVORITOS_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function chaveDaAula(turmaLabel, dataIso) {
+    return String(turmaLabel || "") + "|" + String(dataIso || "");
+  }
+  function favoritosDaAluna(pessoaId) {
+    var reg = favoritosAll()[pessoaId];
+    return (reg && reg.aulas) || {};
+  }
+  function ehFavorita(pessoaId, turmaLabel, dataIso) {
+    return !!favoritosDaAluna(pessoaId)[chaveDaAula(turmaLabel, dataIso)];
+  }
+  function favoritarAula(pessoaId, turmaLabel, dataIso) {
+    if (!pessoaId || !dataIso) return false;
+    var m = favoritosAll();
+    // o registro é preservado e remendado, nunca trocado: trocá-lo
+    // apagaria as outras aulas marcadas, que é o mesmo defeito que já
+    // custou as respostas e as correções do caderno
+    var reg = m[pessoaId] || {};
+    reg.aulas = reg.aulas || {};
+    var k = chaveDaAula(turmaLabel, dataIso);
+    var agora = !reg.aulas[k];
+    if (agora) reg.aulas[k] = true; else delete reg.aulas[k];
+    reg.em = new Date().toISOString();
+    reg._v = proximoCarimbo(reg._v);
+    m[pessoaId] = reg;
+    try { localStorage.setItem(FAVORITOS_KEY, JSON.stringify(m)); } catch (e) {}
+    agendarSync();
+    return agora;
+  }
+
+  // ── A TAREFA DE CASA ENTREGUE ─────────────────────────────────
+  //
+  // A chamada guardava um fez/não fez marcado pela professora. O que
+  // faltava era a entrega: o que a aluna escreveu e o arquivo que ela
+  // mandou. Sem isso a professora cobrava a tarefa por WhatsApp e
+  // corrigia por WhatsApp, e nada disso voltava para a aula.
+  //
+  // A entrega é um registro por aluna e por aula, e vale a regra que
+  // custou caro no caderno: o registro é REMENDADO, nunca trocado.
+  // Trocá-lo fazia a aluna reescrever o texto e apagar a correção da
+  // professora, e a professora corrigir e apagar o texto da aluna.
+  var ENTREGAS_HW_KEY = "isr_entregas_hw_v1";
+  var ENTREGA_LIMITES = { texto: 4000, arquivos: 5, comentario: 1200 };
+  function entregasAll() {
+    try { return JSON.parse(localStorage.getItem(ENTREGAS_HW_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function entregaChave(pessoaId, turmaLabel, dataIso) {
+    return pessoaId + "|" + String(turmaLabel || "") + "|" + String(dataIso || "");
+  }
+  function entregaDaTarefa(pessoaId, turmaLabel, dataIso) {
+    var r = entregasAll()[entregaChave(pessoaId, turmaLabel, dataIso)];
+    if (!r) return null;
+    return { texto: r.texto || "", arquivos: r.arquivos || [],
+      em: r.em || "", comentarios: r.comentarios || [] };
+  }
+  function entregarTarefa(pessoaId, turmaLabel, dataIso, dados) {
+    if (!pessoaId || !dataIso) return null;
+    dados = dados || {};
+    var m = entregasAll();
+    var k = entregaChave(pessoaId, turmaLabel, dataIso);
+    var reg = m[k] || {};
+    if ("texto" in dados) {
+      reg.texto = String(dados.texto || "").slice(0, ENTREGA_LIMITES.texto);
+    }
+    if (dados.arquivo) {
+      reg.arquivos = (reg.arquivos || []).concat([{
+        nome: String(dados.arquivo.nome || "arquivo").slice(0, 120),
+        url: String(dados.arquivo.url || ""),
+        tipo: String(dados.arquivo.tipo || ""),
+        tamanho: parseInt(dados.arquivo.tamanho, 10) || 0
+      }]).slice(-ENTREGA_LIMITES.arquivos);
+    }
+    if (dados.removerArquivo) {
+      reg.arquivos = (reg.arquivos || []).filter(function (a) {
+        return a && a.url !== dados.removerArquivo;
+      });
+    }
+    var vazia = !String(reg.texto || "").trim() && !(reg.arquivos || []).length;
+    var temCorrecao = !!(reg.comentarios || []).length;
+    if (vazia && !temCorrecao) { delete m[k]; }
+    else {
+      reg.em = new Date().toISOString();
+      reg.pessoaId = pessoaId; reg.turma = turmaLabel; reg.data = dataIso;
+      reg._v = proximoCarimbo(reg._v);
+      m[k] = reg;
+    }
+    try { localStorage.setItem(ENTREGAS_HW_KEY, JSON.stringify(m)); } catch (e) {}
+    agendarSync();
+    return entregaDaTarefa(pessoaId, turmaLabel, dataIso);
+  }
+  function comentarEntrega(pessoaId, turmaLabel, dataIso, texto, por) {
+    var t = String(texto == null ? "" : texto).trim().slice(0, ENTREGA_LIMITES.comentario);
+    if (!t) return null;
+    var m = entregasAll();
+    var k = entregaChave(pessoaId, turmaLabel, dataIso);
+    var reg = m[k] || {};
+    reg.comentarios = (reg.comentarios || []).concat([{
+      texto: t, por: String(por || (gestaoUser() || {}).nome || ""),
+      em: new Date().toISOString() }]);
+    reg.pessoaId = pessoaId; reg.turma = turmaLabel; reg.data = dataIso;
+    reg.em = reg.em || new Date().toISOString();
+    reg._v = proximoCarimbo(reg._v);
+    m[k] = reg;
+    try { localStorage.setItem(ENTREGAS_HW_KEY, JSON.stringify(m)); } catch (e) {}
+    agendarSync();
+    return entregaDaTarefa(pessoaId, turmaLabel, dataIso);
+  }
+  // O que a professora abre: quem entregou a tarefa daquela aula, e o
+  // que falta corrigir.
+  function entregasDaAula(turmaLabel, dataIso) {
+    var m = entregasAll();
+    return Object.keys(m).map(function (k) {
+      var r = m[k];
+      if (!r || r.turma !== turmaLabel || r.data !== dataIso) return null;
+      var p = getPessoa(r.pessoaId);
+      return { pessoaId: r.pessoaId, nome: (p && p.nome) || "—",
+        texto: r.texto || "", arquivos: r.arquivos || [], em: r.em || "",
+        comentarios: r.comentarios || [],
+        corrigida: !!(r.comentarios || []).length };
+    }).filter(Boolean).sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+  }
+
   var CADERNO_KEY = "isr_caderno_v1";
   var NOTA_LIMITE = 2000;
   function cadernoAll() {
@@ -15539,6 +15722,27 @@
   function horaDoEncontro(clube, encontro, fusoVisor) {
     var c = clube || {}, e = encontro || {};
     return horaNoRelogioDe(e.hora || c.hora, c.fuso, e.data, fusoVisor);
+  }
+  // "sex · 02:30 · Jacarta": o horário semanal do clube no relógio de
+  // quem olha, numa linha. O dia só aparece quando MUDA — um clube de
+  // quinta 20:30 em Amsterdã é sexta de madrugada em Jacarta, e dizer
+  // "quinta" ali é mandar a aluna no dia errado.
+  //
+  // A data de referência é a do próximo encontro marcado; sem encontro
+  // marcado, hoje. Sem ela não há como saber o deslocamento, que muda
+  // com o horário de verão.
+  function quandoDoClubeNoRelogio(clube, fusoVisor, en) {
+    var c = clube || {};
+    if (!c.hora) return c.dia || "";
+    var hojeIso = iso(today());
+    var futuros = (c.encontros || []).map(function (e) {
+      return (e && e.data) ? String(e.data) : "";
+    }).filter(function (d) { return d >= hojeIso; }).sort();
+    var ref = futuros[0] || hojeIso;
+    var r = horaNoRelogioDe(c.hora, c.fuso, ref, fusoVisor);
+    if (!r) return [c.dia, c.hora].filter(Boolean).join(" · ");
+    var dia = diaNoRelogioDe(r, en) || c.dia || "";
+    return [dia, r.horaVisor || r.hora, notaDoFuso(r, en)].filter(Boolean).join(" · ");
   }
   // A SEGUNDA LINHA: de onde a hora veio.
   //
@@ -19448,6 +19652,13 @@
     programasAbertos: programasAbertos, resumoProgramas: resumoProgramas,
     agendaComercial: agendaComercial,
     comentarPulso: comentarPulso,
+    // a gravação que toca na página, a aula favorita e a tarefa entregue
+    videoIncorporado: videoIncorporado,
+    favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,
+    favoritarAula: favoritarAula, chaveDaAula: chaveDaAula,
+    entregaDaTarefa: entregaDaTarefa, entregarTarefa: entregarTarefa,
+    comentarEntrega: comentarEntrega, entregasDaAula: entregasDaAula,
+    ENTREGA_LIMITES: ENTREGA_LIMITES,
     gravacoesLista: gravacoesLista, gravacoesRaw: gravacoesRaw,
     addGravacao: addGravacao, removeGravacao: removeGravacao,
     gravacaoDaAula: gravacaoDaAula, setGravacaoDaAula: setGravacaoDaAula,
@@ -19540,6 +19751,7 @@
     proximoEncontroDoClube: proximoEncontroDoClube,
     clubesPorAluna: clubesPorAluna, clubesPublicados: clubesPublicados,
     horaDoEncontro: horaDoEncontro, horaNoRelogioDe: horaNoRelogioDe,
+    quandoDoClubeNoRelogio: quandoDoClubeNoRelogio,
     notaDoFuso: notaDoFuso, dataNoRelogioDe: dataNoRelogioDe,
     horaEmMinutos: horaEmMinutos, horaNormal: horaNormal,
     diaNoRelogioDe: diaNoRelogioDe,
