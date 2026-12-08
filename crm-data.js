@@ -6131,10 +6131,21 @@
     return chamarFuncao("base", { body: Object.assign({ action: action }, corpo || {}) })
       .then(function (r) {
         if (!r.ok) { daFuncao = "a função do site respondeu " + r.status; throw new Error(daFuncao); }
+        ultimaVia = { via: "funcao", nota: "" };
         return r.json();
       })
       .catch(function (e) {
         if (!daFuncao) daFuncao = "a função do site não respondeu";
+        // POR QUAL CAMINHO A RESPOSTA VEIO
+        //
+        // Isto era guardado só para o caso de os DOIS caminhos
+        // falharem. Mas quando a função do site falha e o Apps Script
+        // responde recusando, a resposta chega como se fosse normal e
+        // o caminho usado se perde — e as duas causas viram a mesma
+        // frase na tela. São problemas diferentes: chave errada no
+        // Netlify, ou função do site fora do ar e o navegador tentando
+        // direto, sem chave nenhuma.
+        ultimaVia = { via: "direto", nota: daFuncao };
         return direto().catch(function (e2) {
           throw erroDaBase("base_fora",
             "O Apps Script não respondeu (" + (e2 && e2.message ? e2.message : "sem detalhe")
@@ -6142,6 +6153,18 @@
         });
       });
   }
+  // Por qual caminho a última conversa com a base passou. É o que
+  // separa "a chave do Netlify está errada" de "a função do site está
+  // fora e o navegador tentou direto, sem chave".
+  var ultimaVia = { via: "", nota: "" };
+  function notaDaVia() {
+    if (ultimaVia.via !== "direto") return "";
+    return "A resposta veio do Apps Script direto, porque " + (ultimaVia.nota || "a função do "
+      + "site não respondeu") + ". O navegador não tem a chave do sistema e nem pode ter: "
+      + "quem precisa voltar a funcionar é a função do site. Confira ISR_BASE_URL no Netlify "
+      + "e se a sessão da gestão está aberta.";
+  }
+  function viaDaBase() { return { via: ultimaVia.via, nota: ultimaVia.nota, recado: notaDaVia() }; }
   // Um erro que carrega o porquê. Error puro só tem a mensagem, e a
   // tela precisa separar "não está configurado" de "respondeu errado"
   // para dizer o que fazer.
@@ -6228,8 +6251,27 @@
       + "publicada para quem não tem conta Google.",
     base_recusou: "O banco central respondeu e recusou. Normalmente é a chave do "
       + "sistema ligada no Apps Script e não no site, ou o contrário.",
-    resposta_vazia: "O banco central respondeu sem os dados da escola."
+    resposta_vazia: "O banco central respondeu sem os dados da escola.",
+    // A CHAVE DO SISTEMA, QUE TEM DE ESTAR IGUAL NOS DOIS LADOS
+    //
+    // O Apps Script passa a exigir a chave no instante em que a
+    // propriedade existe nele. A partir daí quem não a manda é
+    // recusado — e o navegador nunca a tem, porque ela é do servidor.
+    // Com a chave só de um lado, nenhum aparelho sincroniza, e o que
+    // aparecia na tela era "respondeu sem os dados da escola", que não
+    // diz onde mexer.
+    chave_invalida: "O banco central está exigindo a chave do sistema e não recebeu a "
+      + "chave certa. Ela tem de ser a MESMA string nos dois lados: no Apps Script, em "
+      + "Configurações do projeto → Propriedades do script, e no Netlify, em Site "
+      + "configuration → Environment variables, as duas com o nome ISR_BASE_CHAVE. "
+      + "Depois de salvar no Netlify é preciso publicar o site de novo (Trigger deploy)."
   };
+  // A recusa vem com o texto do Apps Script. Separar a recusa de chave
+  // das outras é o que transforma "respondeu sem dados" em uma frase
+  // que diz onde mexer.
+  function recusaDeChave(txt) {
+    return /chave do sistema/i.test(String(txt == null ? "" : txt));
+  }
   function syncDiagnostico() {
     var st = syncEstado();
     if (st.status !== "erro") return { erro: false, status: st.status };
@@ -6254,25 +6296,236 @@
     var curto = url.length > 60 ? url.slice(0, 40) + "…" + url.slice(-12) : url;
     return chamarBase("sistemaLoad").then(function (d) {
       if (!d || !d.ok) {
-        throw erroDaBase("resposta_vazia",
-          "A leitura respondeu sem dados" + (d && d.error ? ": " + d.error : "."));
+        var txtL = (d && d.error) ? String(d.error).slice(0, 120) : "";
+        throw erroDaBase(recusaDeChave(txtL) ? "chave_invalida" : "resposta_vazia",
+          "A leitura respondeu sem dados" + (txtL ? ": " + txtL : "."));
       }
       // a gravação é testada com o que acabou de ser lido, mesclado —
       // é exatamente o que o sync faz, e não um dado inventado
       var m = mesclarComRemoto(d.data);
       return chamarBase("sistemaSave", { data: m.data }).then(function (r) {
         if (r && r.ok === false) {
-          throw erroDaBase("base_recusou", "A gravação foi recusada"
-            + (r.error ? ": " + String(r.error).slice(0, 120) : "."));
+          var tg = r.error ? String(r.error).slice(0, 120) : "";
+          var eg = erroDaBase(recusaDeChave(tg) ? "chave_invalida" : "base_recusou",
+            "A gravação foi recusada" + (tg ? ": " + tg : "."));
+          // a metade que falhou viaja no erro, e não é deduzida do
+          // motivo: a recusa de chave acontece nas duas
+          eg.etapa = "gravar";
+          throw eg;
         }
-        return { ok: true, endereco: curto, etapa: "",
+        return { ok: true, endereco: curto, etapa: "", via: viaDaBase().via,
           recado: "O banco central lê e grava." };
       });
     }).catch(function (e) {
-      return { ok: false, endereco: curto,
-        etapa: (e && e.motivo === "base_recusou") ? "gravar" : "ler",
+      // o caminho usado entra no resultado do teste: é a metade que
+      // faltava para a frase dizer onde mexer
+      var via = viaDaBase();
+      return { ok: false, endereco: curto, via: via.via,
+        etapa: (e && e.etapa) || ((e && e.motivo === "base_recusou") ? "gravar" : "ler"),
         recado: SYNC_RECADOS[(e && e.motivo) || ""] || "Não foi possível falar com o banco central.",
-        detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "" };
+        detalhe: ((e && e.message) ? String(e.message).slice(0, 220) : "")
+          + (via.recado ? " " + via.recado : "") };
+    });
+  }
+
+  // ── REPORTAR UM ERRO ──────────────────────────────────────────
+  //
+  // O que chegava da escola era "não está funcionando" e "o sistema
+  // perdeu". Para achar a causa faltava sempre a mesma coisa: em qual
+  // tela, em qual versão, com qual conta, e o que o selo de
+  // sincronização dizia naquele momento. Perguntar isso de volta custa
+  // um dia e a pessoa já saiu da tela.
+  //
+  // Então o relatório se monta sozinho. Quem reporta escreve uma frase
+  // — o que estava fazendo — e o resto o aparelho responde.
+  //
+  // E tem DUAS saídas, de propósito: o relatório é gravado e viaja pela
+  // sincronização, mas quando é a própria sincronização que está
+  // quebrada ele não viaja. Por isso existe também o texto para copiar
+  // e mandar por fora.
+  var REPORTES_KEY = "isr_reportes_v1";
+  var ERROS_JS_KEY = "isr_erros_js_v1";
+
+  // Os erros de JavaScript da sessão. Ficam só neste aparelho: são
+  // diagnóstico, não dado da escola — e entram no corpo do relatório
+  // quando alguém reporta. Guardar os últimos cinco é o que permite
+  // responder "a tela quebrou antes de você clicar" sem pedir à pessoa
+  // para abrir o console do navegador.
+  function errosJs() {
+    try { return JSON.parse(sessionStorage.getItem(ERROS_JS_KEY)) || []; } catch (e) { return []; }
+  }
+  function registrarErroJs(msg, onde) {
+    var t = String(msg == null ? "" : msg).slice(0, 300);
+    if (!t) return;
+    var l = errosJs();
+    // o mesmo erro repetido num laço não vira cinco linhas iguais
+    if (l.length && l[l.length - 1].msg === t) return;
+    l.push({ msg: t, onde: String(onde || "").slice(0, 120),
+      em: new Date().toISOString() });
+    while (l.length > 5) l.shift();
+    try { sessionStorage.setItem(ERROS_JS_KEY, JSON.stringify(l)); } catch (e) {}
+  }
+
+  // O aparelho curto: o que serve para achar o erro, e nada além.
+  // Sem número de telefone, sem nome de arquivo do computador, sem a
+  // cadeia inteira do navegador — o que interessa é se é celular ou
+  // computador, e qual navegador.
+  function aparelhoCurto() {
+    var ua = "";
+    try { ua = String(navigator.userAgent || ""); } catch (e) {}
+    var qual = /Edg\//.test(ua) ? "Edge"
+      : /OPR\//.test(ua) ? "Opera"
+      : /Chrome\//.test(ua) ? "Chrome"
+      : /Firefox\//.test(ua) ? "Firefox"
+      : /Safari\//.test(ua) ? "Safari" : "navegador";
+    var onde = /iPhone|iPad|iPod/.test(ua) ? "iPhone/iPad"
+      : /Android/.test(ua) ? "Android"
+      : /Macintosh/.test(ua) ? "Mac"
+      : /Windows/.test(ua) ? "Windows"
+      : /Linux/.test(ua) ? "Linux" : "";
+    var tela = "";
+    try { tela = window.innerWidth + "×" + window.innerHeight; } catch (e) {}
+    return { navegador: qual, sistema: onde, tela: tela,
+      label: qual + (onde ? " · " + onde : "") + (tela ? " · " + tela : "") };
+  }
+
+  // O que o aparelho sabe responder sem perguntar a ninguém.
+  function relatorioDoAparelho(extra) {
+    extra = extra || {};
+    var u = gestaoUser() || {};
+    var V = (typeof window !== "undefined" && window.ISR_VERSAO) || {};
+    var st = {};
+    try { st = syncEstado() || {}; } catch (e) {}
+    var d = null;
+    try { d = syncDiagnostico(); } catch (e) {}
+    var tela = extra.tela || "";
+    if (!tela) {
+      try { tela = document.title || ""; } catch (e) {}
+      if (!tela) { try { tela = location.pathname.split("/").pop() || ""; } catch (e) {} }
+    }
+    var fuso = "";
+    try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    return {
+      em: new Date().toISOString(),
+      tela: String(tela).slice(0, 120),
+      versao: String(V.numero || "?"),
+      quem: String(extra.quem || u.nome || "").slice(0, 80),
+      email: String(extra.email || u.email || "").slice(0, 120),
+      papel: String(extra.papel || u.perfil || "").slice(0, 40),
+      sync: { status: st.status || "local", etapa: st.etapa || "",
+        motivo: st.motivo || "",
+        recado: (d && d.recado) || "", detalhe: (d && d.detalhe) || "",
+        em: st.em || "" },
+      pendente: (function () { try { return !!temPendente(); } catch (e) { return false; } })(),
+      fuso: fuso,
+      aparelho: aparelhoCurto().label,
+      errosJs: errosJs()
+    };
+  }
+
+  // O relatório em texto, para colar no WhatsApp quando é a própria
+  // sincronização que está quebrada e o registro não vai viajar.
+  function relatorioTexto(reg) {
+    if (!reg) return "";
+    var l = [];
+    l.push("ERRO NO SISTEMA ISR");
+    if (reg.oQue) l.push("O que estava fazendo: " + reg.oQue);
+    l.push("Tela: " + (reg.tela || "—"));
+    l.push("Versão: " + (reg.versao || "—"));
+    l.push("Quem: " + (reg.quem || "—") + (reg.papel ? " (" + reg.papel + ")" : ""));
+    var s = reg.sync || {};
+    l.push("Sincronização: " + (s.status || "—")
+      + (s.etapa ? " · falhou ao " + s.etapa : "")
+      + (s.recado ? " · " + s.recado : "")
+      + (s.detalhe ? " (" + s.detalhe + ")" : ""));
+    l.push("Alterações esperando para subir: " + (reg.pendente ? "sim" : "não"));
+    l.push("Aparelho: " + (reg.aparelho || "—") + (reg.fuso ? " · " + reg.fuso : ""));
+    (reg.errosJs || []).forEach(function (e) {
+      l.push("Erro de tela: " + e.msg + (e.onde ? " — " + e.onde : ""));
+    });
+    l.push("Quando: " + (reg.em ? new Date(reg.em).toLocaleString("pt-BR") : "—"));
+    return l.join("\n");
+  }
+
+  function reportesRaw() {
+    try { return JSON.parse(localStorage.getItem(REPORTES_KEY)) || []; } catch (e) { return []; }
+  }
+  function reportesLista() {
+    return reportesRaw().filter(function (r) { return !(r && r.apagado); })
+      .sort(function (a, b) { return String(b.em || "").localeCompare(String(a.em || "")); });
+  }
+  function reportesAbertos() {
+    return reportesLista().filter(function (r) { return !r.resolvido; });
+  }
+  function reportesSave(l) {
+    var lapides = reportesRaw().filter(function (r) { return r && r.apagado; });
+    var vivos = {};
+    (l || []).forEach(function (r) { if (r && r.id) vivos[r.id] = true; });
+    var manter = lapides.filter(function (r) { return !vivos[r.id]; });
+    carimbarMudados(l, REPORTES_KEY);
+    try { localStorage.setItem(REPORTES_KEY, JSON.stringify((l || []).concat(manter))); } catch (e) {}
+    agendarSync();
+  }
+  // Devolve o registro E o texto: quem chama decide se manda pelo
+  // sistema, se copia, ou as duas coisas.
+  function reportarErro(dados) {
+    dados = dados || {};
+    var oQue = String(dados.oQue || "").trim().slice(0, 1200);
+    var reg = relatorioDoAparelho(dados);
+    reg.id = novoId("rep");
+    reg.oQue = oQue;
+    reg.resolvido = "";
+    var l = reportesRaw().filter(function (r) { return !(r && r.apagado); });
+    l.push(reg);
+    reportesSave(l);
+    return { reporte: reg, texto: relatorioTexto(reg) };
+  }
+  function resolverReporte(id, quem) {
+    var l = reportesRaw();
+    var achou = false;
+    l.forEach(function (r) {
+      if (!r || r.id !== id) return;
+      r.resolvido = r.resolvido ? "" : new Date().toISOString();
+      r.resolvidoPor = r.resolvido ? String(quem || (gestaoUser() || {}).nome || "") : "";
+      carimbar(r);
+      achou = true;
+    });
+    if (!achou) return false;
+    try { localStorage.setItem(REPORTES_KEY, JSON.stringify(l)); } catch (e) {}
+    agendarSync();
+    return true;
+  }
+  function apagarReporte(id) {
+    var l = reportesRaw();
+    var achou = false;
+    l.forEach(function (r) {
+      if (!r || r.id !== id) return;
+      r.apagado = new Date().toISOString();
+      carimbar(r);
+      achou = true;
+    });
+    if (!achou) return false;
+    try { localStorage.setItem(REPORTES_KEY, JSON.stringify(l)); } catch (e) {}
+    agendarSync();
+    return true;
+  }
+  // Prende o relatório aos erros que a tela solta sozinha. Chamada uma
+  // vez por página, pelo shell e pelo app da aluna.
+  var errosPresos = false;
+  function prenderErrosJs() {
+    if (errosPresos || typeof window === "undefined") return;
+    errosPresos = true;
+    window.addEventListener("error", function (ev) {
+      var onde = "";
+      try {
+        onde = (ev.filename ? String(ev.filename).split("/").pop() : "")
+          + (ev.lineno ? ":" + ev.lineno : "");
+      } catch (e) {}
+      registrarErroJs((ev && ev.message) || "erro sem mensagem", onde);
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      var r = ev && ev.reason;
+      registrarErroJs((r && (r.message || r)) || "promessa recusada", "sem tela");
     });
   }
 
@@ -6420,6 +6673,9 @@
     // nenhuma outra chave, e ficava de fora de uma cópia que se chama
     // "contém tudo"
     "isr_gravacoes_v1",
+    // o erro reportado é o histórico de o que deu errado e quando: é
+    // ele que diz se um defeito voltou
+    "isr_reportes_v1",
     // o syllabus é o trabalho pedagógico do ciclo e o plano é o que a
     // professora ajustou nele: perder isso é perder o planejamento
     "isr_syllabus_v1", "isr_planos_v1", "isr_materiais_v1"];
@@ -6843,6 +7099,9 @@
       // período é combinada entre a gestão e quem vende, e valia a mesma
       // coisa. As duas vão CRUAS, com as lápides
       gravacoes: gravacoesRaw(), metasPeriodo: metasPeriodoRaw(),
+      // o erro reportado por uma professora tem de chegar a quem
+      // conserta, e quem conserta está em outro aparelho
+      reportes: reportesRaw(),
       atualizadoEm: new Date().toISOString(), por: (gestaoUser() || {}).email || ""
     };
   }
@@ -6873,6 +7132,7 @@
     grava(MATERIAIS_KEY, d.materiais);
     grava(MARCAS_KEY, d.marcasFila);
     grava(GRAVACOES_KEY, d.gravacoes); grava(METAS_PERIODO_KEY, d.metasPeriodo);
+    grava(REPORTES_KEY, d.reportes);
     if (d.ciclos) { try { localStorage.setItem(CICLOS_KEY, JSON.stringify(d.ciclos)); } catch (e) {} janelasCache = null; }
     if (d.assinaturaCfg) { try { localStorage.setItem(ASSIN_CFG_KEY, JSON.stringify(d.assinaturaCfg)); } catch (e) {} }
     if (d.bookclub) { try { localStorage.setItem(BOOKCLUB_KEY, String(d.bookclub)); } catch (e) {} }
@@ -6949,6 +7209,7 @@
       // como lista, e a lápide de uma apagada atravessa como nas outras
       gravacoes: lista("gravacoes"),
       metasPeriodo: lista("metasPeriodo"),
+      reportes: lista("reportes"),
       planos: mesclarMapa(local.planos, remoto.planos),
       materiais: mesclarMapa(local.materiais, remoto.materiais),
       assinaturaCfg: local.assinaturaCfg, bookclub: local.bookclub, bookclubAula: local.bookclubAula,
@@ -6974,7 +7235,25 @@
     var etapa = "ler";
     chamarBase("sistemaLoad")
       .then(function (d) {
-        var m = mesclarComRemoto(d && d.ok ? d.data : null);
+        // ── LEITURA RECUSADA NÃO VIRA GRAVAÇÃO ──────────────────
+        //
+        // Isto mesclava com `null` quando a leitura era recusada: o
+        // remoto passava a valer como vazio, o local ganhava inteiro, e
+        // em seguida subia POR CIMA da escola. Com a chave do sistema
+        // faltando a gravação também é recusada, e por isso não houve
+        // estrago — mas basta uma recusa só na leitura para um aparelho
+        // apagar o trabalho de todos, em silêncio.
+        //
+        // Base nova e vazia é outra coisa: ela responde ok com data
+        // vazio, e a primeira gravação tem de acontecer. O que aborta é
+        // a RECUSA, não a base vazia.
+        if (!d || d.ok === false) {
+          var txt = (d && d.error) ? String(d.error).slice(0, 120) : "";
+          throw erroDaBase(recusaDeChave(txt) ? "chave_invalida" : "resposta_vazia",
+            "A leitura foi recusada" + (txt ? ": " + txt : ".")
+            + (notaDaVia() ? " " + notaDaVia() : ""));
+        }
+        var m = mesclarComRemoto(d.data);
         aplicarRemoto(m.data);            // o local já fica com o resultado da mesclagem
         etapa = "gravar";
         return chamarBase("sistemaSave", { data: m.data })
@@ -6984,9 +7263,10 @@
             // como sucesso marcava "sincronizado" sem nada ter sido
             // gravado, que é a pior das falhas: silenciosa.
             if (r && r.ok === false) {
-              throw erroDaBase("base_recusou",
-                "O banco central recusou a gravação"
-                + (r.error ? ": " + String(r.error).slice(0, 120) : "."));
+              var t = r.error ? String(r.error).slice(0, 120) : "";
+              throw erroDaBase(recusaDeChave(t) ? "chave_invalida" : "base_recusou",
+                "O banco central recusou a gravação" + (t ? ": " + t : ".")
+                + (notaDaVia() ? " " + notaDaVia() : ""));
             }
             marcarPendente(false);
             setSyncEstado({ status: "ok", em: m.data.atualizadoEm, conflitos: m.conflitos });
@@ -7052,9 +7332,11 @@
             }
             carimbar(true, d.data.atualizadoEm);
           } else {
-            carimbar(false, null, erroDaBase("resposta_vazia",
-              "O banco central respondeu sem dados"
-              + (d && d.error ? ": " + String(d.error).slice(0, 120) : ".")));
+            var txtP = (d && d.error) ? String(d.error).slice(0, 120) : "";
+            carimbar(false, null, erroDaBase(
+              recusaDeChave(txtP) ? "chave_invalida" : "resposta_vazia",
+              "O banco central respondeu sem dados" + (txtP ? ": " + txtP : ".")
+              + (notaDaVia() ? " " + notaDaVia() : "")));
           }
         }).catch(function (e) { carimbar(false, null, e); });
     } catch (e) { carimbar(false, null, e); }
@@ -19335,8 +19617,15 @@
     conexaoPadrao: conexaoPadrao, conectarPadrao: conectarPadrao, baseVazia: baseVazia,
     syncEstado: syncEstado, syncDiagnostico: syncDiagnostico, testarConexao: testarConexao,
     mesclarLista: mesclarLista, mesclarMapa: mesclarMapa, carimbar: carimbar,
+    viaDaBase: viaDaBase,
     // o pacote que vai ao banco: as suítes conferem o que viaja
     payloadLocal: payloadLocal,
+    // reportar um erro, e o que a escola faz com o que foi reportado
+    reportarErro: reportarErro, relatorioDoAparelho: relatorioDoAparelho,
+    relatorioTexto: relatorioTexto, prenderErrosJs: prenderErrosJs,
+    registrarErroJs: registrarErroJs, errosJs: errosJs,
+    reportesLista: reportesLista, reportesAbertos: reportesAbertos,
+    resolverReporte: resolverReporte, apagarReporte: apagarReporte,
     recorrentesDoMes: recorrentesDoMes,
     registrarPagamentoDePessoa: registrarPagamentoDePessoa,
     parcelasPagasSemExtrato: parcelasPagasSemExtrato,
@@ -19356,4 +19645,9 @@
       { label: "Amanhã", iso: addDays(1) }, { label: "Em 3 dias", iso: addDays(3) }, { label: "Próx. semana", iso: addDays(7) }]; },
     resetDemo: resetDemo
   };
+
+  // Prende os erros de tela aqui, e não na tela: o crm-data é o
+  // primeiro script de toda página, e erro solto antes disto não
+  // entraria em relatório nenhum.
+  try { prenderErrosJs(); } catch (e) {}
 })();

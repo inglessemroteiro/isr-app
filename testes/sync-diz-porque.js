@@ -94,13 +94,103 @@ const P = require("./preparar.js");
   T("recusa com 200 não vira \"sincronizado\"",
     recusou.estado.status === "erro", recusou.estado);
   T("a etapa é a gravação", recusou.diag.etapa === "ao gravar", recusou.diag);
-  T("o motivo é recusa, não queda", recusou.estado.motivo === "base_recusou", recusou.estado);
+  // A recusa de chave tem motivo próprio. Era "base_recusou", que é a
+  // recusa genérica, e a frase na tela não dizia onde mexer: a chave
+  // tem de estar igual no Apps Script e no Netlify, e com ela só de um
+  // lado nenhum aparelho sincroniza.
+  T("o motivo é a chave, e não uma recusa qualquer",
+    recusou.estado.motivo === "chave_invalida", recusou.estado);
+  T("a frase diz onde a chave se configura, nos dois lados",
+    /Propriedades do script/.test(recusou.diag.recado)
+    && /Environment variables/.test(recusou.diag.recado), recusou.diag.recado);
   T("e a frase fala da chave do sistema",
     /chave do sistema/.test(recusou.diag.recado), recusou.diag.recado);
   T("com o que o banco respondeu junto",
     /chave do sistema ausente/.test(recusou.diag.detalhe || ""), recusou.diag.detalhe);
 
+  // ── POR QUAL CAMINHO A RESPOSTA VEIO ──────────────────────────
+  // Chave errada no Netlify e função do site fora do ar davam a MESMA
+  // frase na tela, e são coisas diferentes de consertar. Aqui a função
+  // responde 401 e o pedido cai no caminho direto: o detalhe tem de
+  // dizer isso, porque o navegador não tem a chave e nem pode ter.
+  T("o detalhe diz que a resposta veio pelo caminho direto",
+    /Apps Script direto/.test(recusou.estado.detalhe || ""), recusou.estado.detalhe);
+  T("e que é a função do site que precisa voltar",
+    /função do site/.test(recusou.estado.detalhe || ""), recusou.estado.detalhe);
+  const via = await p.evaluate(() => window.ISRCRM.viaDaBase());
+  T("o caminho usado fica registrado", via.via === "direto", via);
+
+  // ── LEITURA RECUSADA NÃO VIRA GRAVAÇÃO ────────────────────────
+  //
+  // A pior falha possível desta tela, e ela existia: com a leitura
+  // recusada, o remoto valia como VAZIO, o local ganhava inteiro e
+  // subia por cima da escola. Com a chave faltando a gravação também
+  // era recusada e não houve estrago — mas basta uma recusa só na
+  // leitura para um aparelho apagar o trabalho de todos, em silêncio.
+  console.log("\n— leitura recusada não vira gravação —");
+  const soLeituraRecusada = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    const gravou = [];
+    window.fetch = (u, o) => {
+      const url = String(u);
+      if (/netlify\/functions\/base/.test(url)) return json({}, 401);
+      if (/script\.teste\.local/.test(url)) {
+        const corpo = String((o && o.body) || "");
+        if (/sistemaSave/.test(corpo)) {
+          gravou.push(1);
+          return json({ ok: true, salvoEm: "2026-12-08T00:00:00.000Z" });
+        }
+        // a LEITURA é recusada; a gravação passaria
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { gravacoes: gravou.length, estado: C.syncEstado() };
+  });
+  T("com a leitura recusada, nada é gravado por cima",
+    soLeituraRecusada.gravacoes === 0, soLeituraRecusada);
+  T("e a etapa que falhou é a leitura",
+    soLeituraRecusada.estado.etapa === "ler", soLeituraRecusada.estado);
+  T("com o motivo da chave", soLeituraRecusada.estado.motivo === "chave_invalida",
+    soLeituraRecusada.estado);
+  T("e não fica dizendo \"sincronizado\"",
+    soLeituraRecusada.estado.status === "erro", soLeituraRecusada.estado);
+
+  // base nova e vazia é outra coisa: ela responde ok, e a primeira
+  // gravação tem de acontecer. O que aborta é a recusa, não o vazio.
+  const baseVaziaNova = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    const gravou = [];
+    window.fetch = (u, o) => {
+      const url = String(u);
+      if (/netlify\/functions\/base/.test(url)) return json({}, 401);
+      if (/script\.teste\.local/.test(url)) {
+        const corpo = String((o && o.body) || "");
+        if (/sistemaSave/.test(corpo)) {
+          gravou.push(1);
+          return json({ ok: true, salvoEm: "2026-12-08T00:00:00.000Z" });
+        }
+        return json({ ok: true, data: null });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { gravacoes: gravou.length, estado: C.syncEstado() };
+  });
+  T("base nova e vazia recebe a primeira gravação",
+    baseVaziaNova.gravacoes > 0, baseVaziaNova);
+  T("e a sincronização dá certo", baseVaziaNova.estado.status === "ok",
+    baseVaziaNova.estado);
+
   console.log("\n— o teste de conexão separa ler de gravar —");
+  await preparar("recusa");
   const teste1 = await p.evaluate(() => window.ISRCRM.testarConexao());
   T("o teste reprova na gravação", teste1.ok === false && teste1.etapa === "gravar", teste1);
   T("e mostra o endereço, encurtado", /script\.teste\.local/.test(teste1.endereco || ""), teste1);

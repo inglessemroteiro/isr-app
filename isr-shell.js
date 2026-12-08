@@ -204,6 +204,12 @@
         var cob = C.cobrancaResumo ? C.cobrancaResumo() : null;
         if (cob && cob.atrasadas) c.cobranca = cob.atrasadas;
       }
+      // erro reportado por uma professora não espera ninguém abrir a
+      // tela Dados: aparece no menu, como a cobrança atrasada
+      if (perfil === "gestora" && C.reportesAbertos) {
+        var rep = C.reportesAbertos().length;
+        if (rep) c.dados = rep;
+      }
     } catch (e) {}
     return c;
   }
@@ -508,6 +514,166 @@
 
     linha.appendChild(ver); linha.appendChild(sair);
     pe.appendChild(linha);
+
+    // ── REPORTAR UM ERRO ────────────────────────────────────────
+    //
+    // O que chegava da escola era "não está funcionando". Para achar a
+    // causa faltava sempre a mesma coisa: em qual tela, em qual versão,
+    // com qual conta, e o que o selo de sincronização dizia naquele
+    // momento. Perguntar de volta custa um dia e a pessoa já saiu da
+    // tela — então o relatório se monta sozinho e quem reporta escreve
+    // só o que estava fazendo.
+    //
+    // O botão fica aqui, junto do selo de sincronização e da versão,
+    // porque é onde a pessoa já está olhando quando algo deu errado.
+    //
+    // A CAIXA SÓ EXISTE DEPOIS DE ABERTA
+    //
+    // Ela nascia escondida em toda página, e um controle escondido no
+    // DOM ainda é um controle: entra em busca, em leitor de tela e em
+    // qualquer conferência automática. Com um textarea escondido no
+    // topo de toda tela, quem procurasse "o primeiro campo de texto da
+    // página" passava a achar este — e não o da tela. É a mesma regra
+    // do botão "meu app de aluna", aqui em cima.
+    var repBt = document.createElement("button");
+    repBt.id = "isr-shell-reportar";
+    repBt.textContent = "reportar um erro";
+    repBt.style.cssText = "border:1px solid rgba(255,255,255,0.16);background:transparent;"
+      + "color:rgba(255,255,255,0.5);font-size:10px;font-family:inherit;padding:4px 9px;"
+      + "border-radius:999px;cursor:pointer;align-self:flex-start;";
+    var repCx = document.createElement("div");
+    repCx.id = "isr-shell-reportar-caixa";
+    repCx.style.cssText = "display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,0.22);"
+      + "border-radius:12px;padding:10px 11px;";
+    var repTxt = document.createElement("textarea");
+    repTxt.id = "isr-shell-reportar-texto";
+    repTxt.rows = 3;
+    repTxt.placeholder = "O que você estava fazendo quando deu errado?";
+    repTxt.setAttribute("aria-label", "O que você estava fazendo quando deu errado?");
+    repTxt.style.cssText = "width:100%;box-sizing:border-box;font-family:inherit;font-size:12px;"
+      + "line-height:1.45;border:1px solid rgba(255,255,255,0.18);border-radius:9px;"
+      + "background:rgba(255,255,255,0.06);color:#fff;padding:7px 8px;resize:vertical;";
+    // O QUE VAI JUNTO, À VISTA
+    //
+    // Relatório que se monta sozinho e não mostra o que juntou é
+    // relatório que ninguém manda. Aqui está escrito, antes de enviar.
+    var repJunto = document.createElement("div");
+    repJunto.style.cssText = "font-size:10.5px;line-height:1.5;color:rgba(255,255,255,0.55);"
+      + "white-space:pre-wrap;";
+    var repAcoes = document.createElement("div");
+    repAcoes.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+    var repEnviar = document.createElement("button");
+    repEnviar.textContent = "enviar";
+    repEnviar.style.cssText = "border:0;background:#9ec970;color:#164951;font-size:11px;"
+      + "font-weight:700;font-family:inherit;padding:5px 12px;border-radius:999px;cursor:pointer;";
+    var repCopiar = document.createElement("button");
+    repCopiar.textContent = "copiar";
+    repCopiar.title = "Para colar no WhatsApp quando é a própria sincronização que está quebrada "
+      + "e o relatório não vai conseguir viajar.";
+    repCopiar.style.cssText = "border:1px solid rgba(255,255,255,0.25);background:transparent;"
+      + "color:rgba(255,255,255,0.72);font-size:11px;font-weight:600;font-family:inherit;"
+      + "padding:5px 12px;border-radius:999px;cursor:pointer;";
+    var repRecado = document.createElement("div");
+    repRecado.setAttribute("role", "status");
+    repRecado.style.cssText = "font-size:11px;line-height:1.5;color:#9ec970;display:none;";
+    repAcoes.appendChild(repEnviar); repAcoes.appendChild(repCopiar);
+    repCx.appendChild(repTxt); repCx.appendChild(repJunto);
+    repCx.appendChild(repAcoes); repCx.appendChild(repRecado);
+
+    function repDescrever() {
+      try {
+        var d = window.ISRCRM && window.ISRCRM.relatorioDoAparelho
+          ? window.ISRCRM.relatorioDoAparelho() : null;
+        if (!d) { repJunto.textContent = ""; return; }
+        var linhas = ["Vai junto: " + d.tela + " · v" + d.versao
+          + (d.quem ? " · " + d.quem : "")];
+        linhas.push("Sincronização: " + d.sync.status
+          + (d.sync.etapa ? " (falhou ao " + d.sync.etapa + ")" : "")
+          + " · " + (d.pendente ? "há alterações esperando" : "nada esperando"));
+        linhas.push(d.aparelho + (d.fuso ? " · " + d.fuso : ""));
+        if ((d.errosJs || []).length) {
+          linhas.push((d.errosJs.length === 1 ? "1 erro de tela" : d.errosJs.length + " erros de tela")
+            + " nesta sessão");
+        }
+        repJunto.textContent = linhas.join("\n");
+      } catch (e) { repJunto.textContent = ""; }
+    }
+    repBt.onclick = function () {
+      if (repCx.parentNode) { repCx.parentNode.removeChild(repCx); return; }
+      pe.appendChild(repCx);
+      repDescrever();
+      repRecado.style.display = "none";
+      repTxt.focus();
+    };
+    repEnviar.onclick = function () {
+      var oQue = repTxt.value.trim();
+      if (!oQue) {
+        repRecado.style.color = "#f4a099";
+        repRecado.textContent = "Escreva o que você estava fazendo: este campo é obrigatório.";
+        repRecado.style.display = "block";
+        repTxt.focus();
+        return;
+      }
+      var r = null;
+      try { r = window.ISRCRM.reportarErro({ oQue: oQue }); } catch (e) {}
+      if (!r) {
+        repRecado.style.color = "#f4a099";
+        repRecado.textContent = "Não foi possível gravar aqui. Use o copiar e mande por fora.";
+        repRecado.style.display = "block";
+        return;
+      }
+      repCx.setAttribute("data-enviado", "1");
+      repTxt.value = "";
+      repRecado.style.color = "#9ec970";
+      // O RECADO DIZ A VERDADE SOBRE O CAMINHO
+      //
+      // Se o selo diz que a sincronização está quebrada, o relatório
+      // não vai viajar — e prometer que chegou seria a pior resposta
+      // possível justamente no caso em que a pessoa mais precisa de uma.
+      var presoAqui = (r.reporte.sync || {}).status === "erro"
+        || (r.reporte.sync || {}).status === "local";
+      repRecado.textContent = presoAqui
+        ? "Gravado neste aparelho. Como a sincronização está fora, ele ainda não saiu "
+          + "daqui: toque em copiar e mande o texto para a Gabi."
+        : "Enviado. Ele aparece na tela Dados, para a escola.";
+      repRecado.style.display = "block";
+      repDescrever();
+    };
+    repCopiar.onclick = function () {
+      var oQue = repTxt.value.trim();
+      var texto = "";
+      try {
+        var d = window.ISRCRM.relatorioDoAparelho();
+        d.oQue = oQue;
+        texto = window.ISRCRM.relatorioTexto(d);
+      } catch (e) {}
+      if (!texto) return;
+      var feito = function () {
+        repRecado.style.color = "#9ec970";
+        repRecado.textContent = "Copiado. Cole no WhatsApp da Gabi.";
+        repRecado.style.display = "block";
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(feito).catch(function () {
+            repTxt.value = texto; repTxt.select(); feito();
+          });
+          return;
+        }
+      } catch (e) {}
+      repTxt.value = texto; repTxt.select(); feito();
+    };
+    pe.appendChild(repBt);
+
+    // os erros que a tela solta sozinha entram no relatório: sem isto,
+    // "a tela ficou branca" chega sem a mensagem que explica por quê
+    var prender = function () {
+      try { if (window.ISRCRM && window.ISRCRM.prenderErrosJs) window.ISRCRM.prenderErrosJs(); }
+      catch (e) {}
+    };
+    prender();
+    try { window.addEventListener("isr-dados", prender); } catch (e) {}
+
     aside.appendChild(pe);
 
     // ── topo do celular ─────────────────────────────────────────
