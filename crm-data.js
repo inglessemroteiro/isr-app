@@ -7757,6 +7757,52 @@
     try { return JSON.parse(localStorage.getItem("isr_gestao_user")) || null; } catch (e) { return null; }
   }
 
+  // ── OS PAPÉIS DA SESSÃO NÃO PODEM ENVELHECER ──────────────────
+  //
+  // A sessão guardava os papéis do MOMENTO DO LOGIN. Acrescentar um
+  // papel a alguém na tela Equipe não mudava nada para ela: a Carla
+  // ganhou "comercial", continuou vendo só o Painel do professor, e
+  // não havia nada na tela que explicasse por quê. A única saída era
+  // sair e entrar de novo, e ninguém tinha como saber disso.
+  //
+  // Aqui a sessão relê o cadastro a cada carregamento e depois de cada
+  // sincronização. Quem some da Equipe NÃO é desligado por esta
+  // função: tirar o acesso no meio do trabalho é outra decisão, e
+  // fazê-la em silêncio seria pior do que a que se está corrigindo.
+  function atualizarPapeisDaSessao() {
+    var u = gestaoUser();
+    if (!u || !u.email) return null;
+    var e = String(u.email).toLowerCase().trim();
+    var m = GESTAO_EMAILS[e];
+    var eq = equipeLista().filter(function (x) { return mesmoEmail(x.email, e); })[0];
+    if (!m && !eq) return null;
+    var papeis, perfil, nome;
+    if (m) {
+      papeis = [m.perfil];
+      if (eq) (eq.papeis || []).forEach(function (pp) {
+        if (papeis.indexOf(pp) < 0) papeis.push(pp);
+      });
+      perfil = m.perfil;
+      nome = m.nome;
+    } else {
+      papeis = (eq.papeis || []).slice();
+      perfil = perfilDosPapeis(papeis);
+      // prestadora pura não tem acesso: aqui isso não desliga ninguém,
+      // só deixa a sessão como está
+      if (!perfil) return null;
+      nome = eq.nome;
+    }
+    var igual = u.perfil === perfil && u.nome === nome
+      && (u.papeis || []).slice().sort().join(",") === papeis.slice().sort().join(",");
+    if (igual) return u;
+    var novo = { email: e, perfil: perfil, nome: nome, papeis: papeis };
+    try { localStorage.setItem("isr_gestao_user", JSON.stringify(novo)); } catch (e2) {}
+    // o menu já foi desenhado com os papéis velhos: sem este aviso a
+    // mudança só apareceria no carregamento seguinte
+    try { window.dispatchEvent(new CustomEvent("isr-papeis")); } catch (e2) {}
+    return novo;
+  }
+
   // ── VER COMO ──────────────────────────────────────────────────
   //
   // Quem cuida da escola precisa conseguir olhar o sistema pelos
@@ -7785,6 +7831,45 @@
       return v;
     } catch (e) { return null; }
   }
+  // ── VER O APP COMO UMA ALUNA VÊ ───────────────────────────────
+  //
+  // O "ver como" troca os olhos da gestora pelos de outra pessoa da
+  // equipe, e as telas são as mesmas. A aluna é outro caso: o app dela
+  // é outro endereço. Então aqui não se troca a identidade; abre-se o
+  // app dela, e guarda-se qual foi a última, para a gestora voltar à
+  // mesma sem procurar na lista toda.
+  //
+  // Guardar é do aparelho, e não da escola: é preferência de quem está
+  // conferindo, não dado da aluna. Por isso não entra no pacote que
+  // vai ao banco.
+  var VER_COMO_ALUNA_KEY = "isr_ver_como_aluna";
+  function alunasParaVer() {
+    return loadPessoas().filter(function (p) {
+      return (p.status === "aluna" || p.status === "mvs") && p.turma;
+    }).map(function (p) {
+      return { id: p.id, nome: p.nome, turma: p.turma };
+    }).sort(function (a, b) {
+      return String(a.nome || "").localeCompare(String(b.nome || ""));
+    });
+  }
+  function verComoAluna() {
+    var id = "";
+    try { id = localStorage.getItem(VER_COMO_ALUNA_KEY) || ""; } catch (e) {}
+    if (!id) return null;
+    var p = getPessoa(id);
+    // aluna que saiu da escola não é mais uma porta: a escolha guardada
+    // deixa de valer sozinha, em vez de abrir uma tela vazia
+    if (!p || (p.status !== "aluna" && p.status !== "mvs")) return null;
+    return { id: p.id, nome: p.nome, turma: p.turma || "" };
+  }
+  function setVerComoAluna(id) {
+    try {
+      if (id) localStorage.setItem(VER_COMO_ALUNA_KEY, String(id));
+      else localStorage.removeItem(VER_COMO_ALUNA_KEY);
+    } catch (e) {}
+    return verComoAluna();
+  }
+
   function setVerComo(v) {
     var u = gestaoUser();
     if (!u || u.perfil !== "gestora") return null;
@@ -19694,6 +19779,7 @@
     salvarModelo: salvarModelo, novoModelo: novoModelo, excluirModelo: excluirModelo,
     restaurarModelo: restaurarModelo, ehModeloCustom: ehModeloCustom,
     gestaoUser: gestaoUser, liberarGestao: liberarGestao, sairGestao: sairGestao,
+    atualizarPapeisDaSessao: atualizarPapeisDaSessao,
     FUSOS_ESCOLA: FUSOS_ESCOLA, fusoDoNavegador: fusoDoNavegador, fusoLabel: fusoLabel,
     instanteDe: instanteDe, horaNoFuso: horaNoFuso, horaParaVoce: horaParaVoce,
     papeisDeGestao: papeisDeGestao, ehEquipeEAluna: ehEquipeEAluna,
@@ -19704,6 +19790,8 @@
     soProfessora: soProfessora,
     verComo: verComo, setVerComo: setVerComo,
     verComoOpcoes: verComoOpcoes,
+    alunasParaVer: alunasParaVer, verComoAluna: verComoAluna,
+    setVerComoAluna: setVerComoAluna,
     guardarTokenGestao: guardarTokenGestao, tokenGestao: tokenGestao,
     temTokenGestao: function () { return !!tokenGestaoGuardado(); }, chamarFuncao: chamarFuncao,
     categorias: function () { var seen = {}, out = []; templatesMerged().forEach(function (t) { if (!seen[t.categoria]) { seen[t.categoria] = 1; out.push(t.categoria); } }); return out; },
@@ -20131,4 +20219,14 @@
   // primeiro script de toda página, e erro solto antes disto não
   // entraria em relatório nenhum.
   try { prenderErrosJs(); } catch (e) {}
+
+  // Os papéis da sessão são relidos do cadastro ao carregar, e de novo
+  // quando a sincronização traz dados novos: quem ganhou um papel na
+  // Equipe passa a vê-lo sem ter de sair e entrar.
+  try {
+    atualizarPapeisDaSessao();
+    window.addEventListener("isr-dados", function () {
+      try { atualizarPapeisDaSessao(); } catch (e) {}
+    });
+  } catch (e) {}
 })();

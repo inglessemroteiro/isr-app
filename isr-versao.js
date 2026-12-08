@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-i",
+  numero: "2026.12.08-j",
   data: "08/12/2026",
-  nota: "Quem entrou sem senha é avisado disso, e não mandado trocar a chave"
+  nota: "O papel acrescentado na Equipe chega na hora, e a visão da aluna está no ver como"
 };
