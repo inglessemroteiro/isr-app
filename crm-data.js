@@ -6222,8 +6222,26 @@
     var daFuncao = "";
     return chamarFuncao("base", { body: Object.assign({ action: action }, corpo || {}) })
       .then(function (r) {
-        if (!r.ok) { daFuncao = "a função do site respondeu " + r.status; throw new Error(daFuncao); }
-        ultimaVia = { via: "funcao", nota: "" };
+        // A função diz, num cabeçalho, SE mandou a chave do sistema.
+        // Nunca o valor: ele é do servidor. É essa metade que separa
+        // "o Netlify não tem a chave" de "as duas existem e são
+        // diferentes" — duas causas que davam a mesma frase na tela.
+        var mandouChave = "";
+        try { mandouChave = r.headers.get("x-isr-chave") || ""; } catch (e) {}
+        if (!r.ok) {
+          daFuncao = "a função do site respondeu " + r.status;
+          // o corpo do erro da função diz o que falta, e some se não
+          // for lido aqui
+          return r.text().then(function (t) {
+            try {
+              var j = JSON.parse(t);
+              if (j && j.erro) daFuncao += " (" + String(j.erro).slice(0, 120) + ")";
+            } catch (e2) {}
+            ultimaVia = { via: "direto", nota: daFuncao, chave: mandouChave };
+            throw new Error(daFuncao);
+          }, function () { throw new Error(daFuncao); });
+        }
+        ultimaVia = { via: "funcao", nota: "", chave: mandouChave };
         return r.json();
       })
       .catch(function (e) {
@@ -6237,7 +6255,7 @@
         // frase na tela. São problemas diferentes: chave errada no
         // Netlify, ou função do site fora do ar e o navegador tentando
         // direto, sem chave nenhuma.
-        ultimaVia = { via: "direto", nota: daFuncao };
+        if (ultimaVia.via !== "direto") ultimaVia = { via: "direto", nota: daFuncao, chave: "" };
         return direto().catch(function (e2) {
           throw erroDaBase("base_fora",
             "O Apps Script não respondeu (" + (e2 && e2.message ? e2.message : "sem detalhe")
@@ -6248,15 +6266,39 @@
   // Por qual caminho a última conversa com a base passou. É o que
   // separa "a chave do Netlify está errada" de "a função do site está
   // fora e o navegador tentou direto, sem chave".
-  var ultimaVia = { via: "", nota: "" };
+  var ultimaVia = { via: "", nota: "", chave: "" };
   function notaDaVia() {
+    if (ultimaVia.via === "funcao") {
+      // ── QUAL DAS DUAS CAUSAS ────────────────────────────────
+      //
+      // A função respondeu, então o caminho está de pé. Se ela diz que
+      // NÃO mandou chave e o banco recusou por chave, o que falta é a
+      // variável do site — e não a string estar errada. Se ela mandou,
+      // as duas existem e são diferentes. São conferências diferentes,
+      // e a tela dizia a mesma frase para as duas.
+      if (ultimaVia.chave === "nao") {
+        return "A função do site respondeu, mas sem a chave do sistema: ISR_BASE_CHAVE não "
+          + "chegou até ela. No Netlify, confira se a variável existe E se o escopo dela "
+          + "inclui Functions — variável salva só para Builds não é vista pela função. "
+          + "Depois, publique o site de novo.";
+      }
+      if (ultimaVia.chave === "sim") {
+        return "A função do site mandou a chave e o banco central recusou: as duas existem e "
+          + "são DIFERENTES. Confira letra por letra, sem espaço no começo nem no fim e sem "
+          + "aspas, nos dois lados.";
+      }
+      return "";
+    }
     if (ultimaVia.via !== "direto") return "";
     return "A resposta veio do Apps Script direto, porque " + (ultimaVia.nota || "a função do "
       + "site não respondeu") + ". O navegador não tem a chave do sistema e nem pode ter: "
       + "quem precisa voltar a funcionar é a função do site. Confira ISR_BASE_URL no Netlify "
       + "e se a sessão da gestão está aberta.";
   }
-  function viaDaBase() { return { via: ultimaVia.via, nota: ultimaVia.nota, recado: notaDaVia() }; }
+  function viaDaBase() {
+    return { via: ultimaVia.via, nota: ultimaVia.nota, chave: ultimaVia.chave,
+      recado: notaDaVia() };
+  }
   // Um erro que carrega o porquê. Error puro só tem a mensagem, e a
   // tela precisa separar "não está configurado" de "respondeu errado"
   // para dizer o que fazer.
@@ -6374,6 +6416,9 @@
       etapa: st.etapa === "gravar" ? "ao gravar" : "ao ler",
       recado: base,
       detalhe: st.detalhe || "",
+      // a frase que diz ONDE MEXER. Separada do detalhe porque ela é
+      // mais longa que o corte dele, e era a primeira a sumir
+      comoResolver: st.comoResolver || "",
       em: st.em || ""
     };
   }
@@ -7354,9 +7399,13 @@
         // a RECUSA, não a base vazia.
         if (!d || d.ok === false) {
           var txt = (d && d.error) ? String(d.error).slice(0, 120) : "";
-          throw erroDaBase(recusaDeChave(txt) ? "chave_invalida" : "resposta_vazia",
-            "A leitura foi recusada" + (txt ? ": " + txt : ".")
-            + (notaDaVia() ? " " + notaDaVia() : ""));
+          // O "como resolver" vai em campo PRÓPRIO, e não no fim do
+          // detalhe: o detalhe é cortado em 220 caracteres, e era
+          // justamente a frase que diz onde mexer que ficava de fora.
+          var eL = erroDaBase(recusaDeChave(txt) ? "chave_invalida" : "resposta_vazia",
+            "A leitura foi recusada" + (txt ? ": " + txt : "."));
+          eL.comoResolver = notaDaVia();
+          throw eL;
         }
         var m = mesclarComRemoto(d.data);
         aplicarRemoto(m.data);            // o local já fica com o resultado da mesclagem
@@ -7369,9 +7418,10 @@
             // gravado, que é a pior das falhas: silenciosa.
             if (r && r.ok === false) {
               var t = r.error ? String(r.error).slice(0, 120) : "";
-              throw erroDaBase(recusaDeChave(t) ? "chave_invalida" : "base_recusou",
-                "O banco central recusou a gravação" + (t ? ": " + t : ".")
-                + (notaDaVia() ? " " + notaDaVia() : ""));
+              var eG = erroDaBase(recusaDeChave(t) ? "chave_invalida" : "base_recusou",
+                "O banco central recusou a gravação" + (t ? ": " + t : "."));
+              eG.comoResolver = notaDaVia();
+              throw eG;
             }
             marcarPendente(false);
             setSyncEstado({ status: "ok", em: m.data.atualizadoEm, conflitos: m.conflitos });
@@ -7380,7 +7430,10 @@
       .catch(function (e) {
         setSyncEstado({ status: "erro", em: new Date().toISOString(),
           etapa: etapa, motivo: (e && e.motivo) || "erro",
-          detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "" });
+          detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "",
+          // onde mexer, em campo próprio: no fim do detalhe ele era
+          // cortado justo na parte que resolve
+          comoResolver: (e && e.comoResolver) ? String(e.comoResolver).slice(0, 400) : "" });
       })
       .then(function () { syncEmCurso = false; });
   }
@@ -7394,7 +7447,9 @@
       setSyncEstado(ok ? { status: "ok", em: em || new Date().toISOString() }
                        : { status: "erro", em: new Date().toISOString(), etapa: "ler",
                            motivo: (e && e.motivo) || "erro",
-                           detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "" });
+                           detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "",
+                           comoResolver: (e && e.comoResolver)
+                             ? String(e.comoResolver).slice(0, 400) : "" });
       if (cb) cb(ok);
     };
     try {
@@ -7438,10 +7493,11 @@
             carimbar(true, d.data.atualizadoEm);
           } else {
             var txtP = (d && d.error) ? String(d.error).slice(0, 120) : "";
-            carimbar(false, null, erroDaBase(
+            var eP = erroDaBase(
               recusaDeChave(txtP) ? "chave_invalida" : "resposta_vazia",
-              "O banco central respondeu sem dados" + (txtP ? ": " + txtP : ".")
-              + (notaDaVia() ? " " + notaDaVia() : "")));
+              "O banco central respondeu sem dados" + (txtP ? ": " + txtP : "."));
+            eP.comoResolver = notaDaVia();
+            carimbar(false, null, eP);
           }
         }).catch(function (e) { carimbar(false, null, e); });
     } catch (e) { carimbar(false, null, e); }

@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-f",
+  numero: "2026.12.08-g",
   data: "08/12/2026",
-  nota: "A renovação se conta sobre os contratos que vencem, e a campanha tem meta de leads"
+  nota: "O aviso da chave diz qual das causas é, e a frase que resolve não é mais cortada"
 };

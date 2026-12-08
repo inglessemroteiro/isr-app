@@ -113,12 +113,105 @@ const P = require("./preparar.js");
   // frase na tela, e são coisas diferentes de consertar. Aqui a função
   // responde 401 e o pedido cai no caminho direto: o detalhe tem de
   // dizer isso, porque o navegador não tem a chave e nem pode ter.
-  T("o detalhe diz que a resposta veio pelo caminho direto",
-    /Apps Script direto/.test(recusou.estado.detalhe || ""), recusou.estado.detalhe);
+  T("o aviso diz que a resposta veio pelo caminho direto",
+    /Apps Script direto/.test(recusou.estado.comoResolver || ""), recusou.estado.comoResolver);
   T("e que é a função do site que precisa voltar",
-    /função do site/.test(recusou.estado.detalhe || ""), recusou.estado.detalhe);
+    /função do site/.test(recusou.estado.comoResolver || ""), recusou.estado.comoResolver);
   const via = await p.evaluate(() => window.ISRCRM.viaDaBase());
   T("o caminho usado fica registrado", via.via === "direto", via);
+
+  // ── QUAL DAS DUAS CAUSAS DA CHAVE ─────────────────────────────
+  //
+  // "chave do sistema ausente ou inválida" tem duas causas, e elas
+  // davam a MESMA frase: ou o Netlify não tem a variável e a função
+  // não mandou nada, ou as duas existem e são diferentes. Uma se
+  // resolve configurando, a outra conferindo letra por letra.
+  //
+  // A função diz num cabeçalho SE mandou a chave. Nunca o valor dela.
+  console.log("\n— a função responde, mas sem a chave —");
+  const semChaveNoSite = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st, hs) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200,
+        headers: Object.assign({ "Content-Type": "application/json" }, hs || {}) }));
+    window.fetch = (u) => {
+      // a função RESPONDE (o caminho está de pé), mas avisa que não
+      // tem a chave; o Apps Script recusa
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" },
+          200, { "x-isr-chave": "nao" });
+      }
+      return window.__original(u);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), via: C.viaDaBase() };
+  });
+  T("o caminho usado é a função do site, e não o direto",
+    semChaveNoSite.via.via === "funcao", semChaveNoSite.via);
+  T("a função diz que não mandou chave", semChaveNoSite.via.chave === "nao",
+    semChaveNoSite.via);
+  T("e o aviso manda configurar a variável no site",
+    /ISR_BASE_CHAVE não chegou/.test(semChaveNoSite.estado.comoResolver || ""),
+    semChaveNoSite.estado.comoResolver);
+  // o "como resolver" vai em campo PRÓPRIO: no fim do detalhe ele era
+  // cortado em 220 caracteres, justo na parte que diz onde mexer
+  T("dizendo que o escopo precisa incluir Functions",
+    /escopo/.test(semChaveNoSite.estado.comoResolver || "")
+    && /Functions/.test(semChaveNoSite.estado.comoResolver || ""),
+    semChaveNoSite.estado.comoResolver);
+
+  console.log("\n— a função mandou a chave, e mesmo assim recusou —");
+  const chavesDiferentes = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st, hs) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200,
+        headers: Object.assign({ "Content-Type": "application/json" }, hs || {}) }));
+    window.fetch = (u) => {
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" },
+          200, { "x-isr-chave": "sim" });
+      }
+      return window.__original(u);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), via: C.viaDaBase() };
+  });
+  T("a função diz que mandou a chave", chavesDiferentes.via.chave === "sim",
+    chavesDiferentes.via);
+  T("e o aviso diz que as duas são diferentes",
+    /são DIFERENTES/.test(chavesDiferentes.estado.comoResolver || ""),
+    chavesDiferentes.estado.comoResolver);
+  T("mandando conferir letra por letra, sem espaço e sem aspas",
+    /letra por letra/.test(chavesDiferentes.estado.comoResolver || "")
+    && /aspas/.test(chavesDiferentes.estado.comoResolver || ""),
+    chavesDiferentes.estado.comoResolver);
+
+  console.log("\n— e quando a função nem está configurada —");
+  const funcaoSemUrl = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    window.fetch = (u, o) => {
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, erro: "falta configurar ISR_BASE_URL no Netlify" }, 500);
+      }
+      if (/script\.teste\.local/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), via: C.viaDaBase() };
+  });
+  T("o que a função respondeu não se perde",
+    /ISR_BASE_URL/.test(funcaoSemUrl.estado.comoResolver || ""),
+    funcaoSemUrl.estado.comoResolver);
+  T("e o aviso diz que a resposta veio pelo caminho direto",
+    /Apps Script direto/.test(funcaoSemUrl.estado.comoResolver || ""),
+    funcaoSemUrl.estado.comoResolver);
 
   // ── LEITURA RECUSADA NÃO VIRA GRAVAÇÃO ────────────────────────
   //

@@ -400,6 +400,7 @@
         ? ((diag ? "Falhou " + diag.etapa + ". " + diag.recado + " " : "")
            + "As suas alterações estão salvas neste aparelho e serão reenviadas."
            + (diag && diag.detalhe ? "\n\n" + diag.detalhe : "")
+           + (diag && diag.comoResolver ? "\n\n" + diag.comoResolver : "")
            + "\n\nToque para testar a conexão.")
         : (s === "local" ? "Sem banco central configurado: os dados ficam só neste aparelho."
                          : "Última sincronização: " + (st && st.em ? new Date(st.em).toLocaleString("pt-BR") : ""));
@@ -420,8 +421,12 @@
       if (detalhe.style.display === "block") { detalhe.style.display = "none"; return; }
       var d = null;
       try { d = window.ISRCRM.syncDiagnostico(); } catch (e) {}
+      // O "como resolver" vem em campo próprio e entra em linha
+      // separada: no fim do detalhe ele era cortado justo na parte que
+      // diz onde mexer.
       detalhe.textContent = d
-        ? ("Falhou " + d.etapa + ". " + d.recado + (d.detalhe ? " (" + d.detalhe + ")" : ""))
+        ? ("Falhou " + d.etapa + ". " + d.recado + (d.detalhe ? " (" + d.detalhe + ")" : "")
+           + (d.comoResolver ? "\n\n" + d.comoResolver : ""))
         : "A última sincronização falhou.";
       detalhe.style.display = "block";
       var antes = detalhe.textContent;

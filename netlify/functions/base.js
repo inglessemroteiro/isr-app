@@ -96,7 +96,20 @@ exports.handler = async (event, context) => {
     // devolvemos o que o Apps Script devolveu, sem reinterpretar: quem
     // sabe ler isso é o crm-data, e traduzir no meio só criaria um
     // segundo lugar para o formato mudar
-    return { statusCode: r.ok ? 200 : 502, headers: cabecalhos, body: texto };
+    //
+    // ── A METADE QUE FALTAVA PARA O DIAGNÓSTICO ─────────────────
+    //
+    // Quando o Apps Script recusa por causa da chave, há duas causas
+    // diferentes e elas davam a MESMA frase na tela: ou o Netlify não
+    // tem ISR_BASE_CHAVE e a função não mandou nada, ou as duas
+    // existem e são diferentes. Uma se resolve configurando, a outra
+    // conferindo letra por letra.
+    //
+    // O cabeçalho diz só SE a chave foi mandada. Nunca o valor dela:
+    // ele é do servidor e o navegador não pode vê-lo.
+    return { statusCode: r.ok ? 200 : 502,
+      headers: Object.assign({}, cabecalhos, { "x-isr-chave": CHAVE ? "sim" : "nao" }),
+      body: texto };
   } catch (err) {
     console.error("base:", err);
     return resposta(502, { ok: false, erro: "a base não respondeu" });
