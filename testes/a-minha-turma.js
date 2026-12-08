@@ -557,6 +557,39 @@ const P = require("./preparar.js");
     && !/meu caderno/i.test(telaCel.texto), telaCel.texto.slice(0, 500));
   T("com a aula tocando também no telefone", telaCel.iframes >= 1, telaCel);
 
+  // ── A AULA DE HOJE NÃO DEPENDE DA CHAMADA ───────────────────
+  //
+  // Exigir que ela apareça na chamada vale para turma ANTIGA, em que a
+  // presença é o que diz que a aula foi dela. Na turma de agora ela
+  // está matriculada: a aula é dela mesmo com a chamada por preencher
+  // — e é esse o caso da aula que a professora acabou de abrir.
+  const semChamadaAinda = await p.evaluate((s) => {
+    const C = window.ISRCRM;
+    // uma aula da turma DE AGORA, com chamada aberta e sem ninguém
+    // marcado ainda
+    C.salvarChamada(s.turma, "2027-02-15", {}, "Gabi Teste", {},
+      { topico: "Aula de hoje Teste", sessao: 9 });
+    return { ok: true };
+  }, semeou);
+  // de volta à tela larga: a conferência anterior deixou o telefone, e
+  // a faixa se desenha diferente lá
+  await p.setViewportSize({ width: 1280, height: 1400 });
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  const aindaAparece = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    return { datas: [...main.querySelectorAll("div")]
+      .filter((d) => /[★☆]/.test(d.textContent) && /\d{2}\/\d{2}/.test(d.textContent)
+        && d.children.length <= 3)
+      .map((d) => (d.textContent.match(/(\d{2}\/\d{2})/) || [])[1])
+      .filter(Boolean) };
+  });
+  T("a aula da turma de agora fica na lista mesmo sem chamada preenchida",
+    semChamadaAinda.ok && aindaAparece.datas.indexOf("15/02") >= 0,
+    aindaAparece.datas.slice(0, 16));
+
   T("nenhum erro de JavaScript no app da aluna", erros.length === 0, erros.slice(0, 2));
   await p.close();
 
