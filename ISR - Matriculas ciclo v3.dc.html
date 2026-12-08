@@ -133,8 +133,28 @@
           <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Faturamento €</div>
             <input class="isr-campo" ref="{{ fatERef }}" placeholder="{{ fatEAtual }}" style="width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 13px" /></div>
         </div>
+
+        <!-- A CAMPANHA, QUE NÃO É O CICLO -->
+        <!-- O contrato fecha semanas antes da primeira aula: a janela
+             da campanha de matrícula e renovações é própria. Com ela,
+             a meta de leads e a de renovação têm sobre o que contar. -->
+        <div style="border-top: 1px solid var(--color-divider); margin-top: 6px; padding-top: 12px">
+          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 8px;">Campanha de matrícula e renovações</div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;">
+            <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Campanha começa · {{ campIniAtual }}</div>
+              <input class="isr-campo" ref="{{ campIniRef }}" type="date" style="width: 100%; box-sizing: border-box; padding: 9px 12px; font-size: 13px" /></div>
+            <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Campanha termina · {{ campFimAtual }}</div>
+              <input class="isr-campo" ref="{{ campFimRef }}" type="date" style="width: 100%; box-sizing: border-box; padding: 9px 12px; font-size: 13px" /></div>
+            <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Leads novos na campanha</div>
+              <input class="isr-campo" ref="{{ leadsRef }}" type="number" placeholder="{{ leadsAtual }}" style="width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 13px" /></div>
+            <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Renovação · % mínimo</div>
+              <input class="isr-campo" ref="{{ renPctRef }}" type="number" placeholder="{{ renPctAtual }}" style="width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 13px" /></div>
+          </div>
+        </div>
+
         <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvarMeta }}" style="align-self: flex-start; font-size: 13px; padding: 11px 16px">Salvar meta</button>
         <p style="margin: 0; font-size: 12px; color: var(--color-tertiary-300); line-height: 1.55;">Campos em branco permanecem como estão. Sem alunas por mês, o sistema divide a meta do ciclo pelos meses dele. Sem data de fim, as aulas das turmas aparecem na agenda semana após semana e a chamada continua sendo cobrada.</p>
+        <p style="margin: 0; font-size: 12px; color: var(--color-tertiary-300); line-height: 1.55;">{{ campanhaExplica }}</p>
       </sc-if>
       <sc-if value="{{ metaResumoVisivel }}">
         <div style="font-size: 12.5px; color: var(--color-primary-800); line-height: 1.7;">{{ metaResumo }}</div>
@@ -249,6 +269,8 @@ class Component extends DCLogic {
   cicloRef = React.createRef(); inicioRef = React.createRef(); fimRef = React.createRef();
   metaRef = React.createRef(); metaMesRef = React.createRef();
   fatRRef = React.createRef(); fatERef = React.createRef();
+  campIniRef = React.createRef(); campFimRef = React.createRef();
+  leadsRef = React.createRef(); renPctRef = React.createRef();
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
 
@@ -279,6 +301,10 @@ class Component extends DCLogic {
       cicloRef: this.cicloRef, inicioRef: this.inicioRef,
       fimRef: this.fimRef, metaRef: this.metaRef, metaMesRef: this.metaMesRef,
       fatRRef: this.fatRRef, fatERef: this.fatERef, onEditarMeta: () => {}, onSalvarMeta: () => {},
+      campIniRef: this.campIniRef, campFimRef: this.campFimRef,
+      leadsRef: this.leadsRef, renPctRef: this.renPctRef,
+      campIniAtual: "—", campFimAtual: "—", leadsAtual: "0", renPctAtual: "0",
+      campanhaExplica: "",
       semMeses: true, barrasMeses: [], barrasCanais: [], barrasNiveis: [],
       semCanais: true, semNiveis: true, nLinhas: "0",
       temRitmoEsperado: false, ritmoEsperado: "0%",
@@ -485,6 +511,35 @@ class Component extends DCLogic {
       cicloRef: this.cicloRef, inicioRef: this.inicioRef, fimRef: this.fimRef,
       metaRef: this.metaRef, metaMesRef: this.metaMesRef,
       fatRRef: this.fatRRef, fatERef: this.fatERef,
+      // ── a campanha ──
+      campIniRef: this.campIniRef, campFimRef: this.campFimRef,
+      leadsRef: this.leadsRef, renPctRef: this.renPctRef,
+      campIniAtual: M.campanhaInicio || "sem data",
+      campFimAtual: M.campanhaFim || "sem data",
+      leadsAtual: String(M.leads || 0),
+      renPctAtual: String(M.renovacoesPct || 0),
+      campanhaExplica: (() => {
+        const lp = CRM.leadsDoPeriodo ? CRM.leadsDoPeriodo() : null;
+        const rp = CRM.renovacoesDoPeriodo ? CRM.renovacoesDoPeriodo() : null;
+        const partes = [];
+        if (lp && lp.meta) {
+          partes.push("Leads: " + lp.novos + " de " + lp.meta
+            + (lp.faltam ? " · faltam " + lp.faltam : " · meta alcançada")
+            + (lp.matricularam ? " · " + lp.matricularam + " já matricularam" : ""));
+        }
+        if (rp && rp.pct) {
+          partes.push("Renovação: meta de " + rp.pct + "% sobre " + rp.aRenovar
+            + (rp.aRenovar === 1 ? " contrato que vence" : " contratos que vencem")
+            + " na janela, ou seja " + rp.meta + ". "
+            + rp.confirmadas + " confirmadas, " + rp.aDecidir + " a decidir.");
+        }
+        if (!partes.length) {
+          return "Sem campanha configurada, a Central mostra a meta de renovação "
+            + "como número absoluto e não mostra meta de leads. A janela da campanha "
+            + "é a do fechamento do contrato, que começa antes da primeira aula.";
+        }
+        return partes.join(" ");
+      })(),
       onEditarMeta: () => this.setState(s => ({ editandoMeta: !s.editandoMeta })),
       onSalvarMeta: () => {
         const v = (r) => (r.current && r.current.value || "").trim();
@@ -500,9 +555,25 @@ class Component extends DCLogic {
           if (fatR) patch.faturamento["R$"] = CRM.parseMoney(fatR);
           if (fatE) patch.faturamento["€"] = CRM.parseMoney(fatE);
         }
+        // a campanha: janela própria, meta de leads e % de renovação.
+        // Zero é um valor legítimo aqui — é como se desliga a meta —,
+        // então o teste é sobre o campo ter sido preenchido, e não
+        // sobre o número ser maior que zero.
+        if (v(this.campIniRef)) patch.campanhaInicio = v(this.campIniRef);
+        if (v(this.campFimRef)) patch.campanhaFim = v(this.campFimRef);
+        if (v(this.leadsRef)) patch.leads = parseInt(v(this.leadsRef), 10) || 0;
+        if (v(this.renPctRef)) {
+          const pc = parseInt(v(this.renPctRef), 10) || 0;
+          patch.renovacoesPct = Math.max(0, Math.min(100, pc));
+          // a renovação se conta na mesma janela da campanha, que é
+          // quando a escola trata as duas coisas juntas
+          if (v(this.campIniRef)) patch.renovacaoInicio = v(this.campIniRef);
+          if (v(this.campFimRef)) patch.renovacaoFim = v(this.campFimRef);
+        }
         CRM.setMetas(patch);
         [this.cicloRef, this.inicioRef, this.fimRef, this.metaRef, this.metaMesRef,
-         this.fatRRef, this.fatERef].forEach(r => { if (r.current) r.current.value = ""; });
+         this.fatRRef, this.fatERef, this.campIniRef, this.campFimRef,
+         this.leadsRef, this.renPctRef].forEach(r => { if (r.current) r.current.value = ""; });
         this.setState({ editandoMeta: false });
         this.bump();
       },

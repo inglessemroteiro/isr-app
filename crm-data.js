@@ -449,7 +449,14 @@
     faturamento: { "R$": 16000, "€": 1400 }, faturamentoMes: {},
     // fim do ciclo e meta mensal de matrícula: sem os dois não dá para
     // dizer se o ritmo de hoje chega no número combinado
-    cicloFim: "", matriculasMes: 0 };
+    cicloFim: "", matriculasMes: 0,
+    // A meta de renovação em PERCENTUAL, sobre as que vencem na
+    // janela. Em zero, vale o número absoluto de `renovacoes`, e nada
+    // muda para quem já usava assim.
+    renovacoesPct: 0, renovacaoInicio: "", renovacaoFim: "",
+    // A campanha de matrícula tem janela própria: o contrato fecha
+    // semanas antes da primeira aula, então ela não é a do ciclo.
+    leads: 0, campanhaInicio: "", campanhaFim: "" };
   var METAS_KEY = "isr_metas_v1";
   function metasAtuais() {
     try { var m = JSON.parse(localStorage.getItem(METAS_KEY)); if (m) return Object.assign({}, METAS_PADRAO, m); } catch (e) {}
@@ -4346,6 +4353,88 @@
     };
   }
 
+  // ── A RENOVAÇÃO, CONTADA SOBRE O QUE VENCE DE VERDADE ─────────
+  //
+  // A meta de renovação era um número escrito à mão — "6" —, e a
+  // Central dizia "6 em aberto", que era só a distância até esse
+  // número. Lia-se como "6 contratos esperando renovação" e não era
+  // isso: podia haver 30 vencendo, ou nenhum.
+  //
+  // A escola combinou a meta em PERCENTUAL: "renovação pelo menos
+  // 85%". Para isso é preciso saber de quantos — e esse número o
+  // sistema já tem, porque cada contrato tem fim. Então a meta passa a
+  // ser 85% das renovações que VENCEM na janela, e a tela mostra as
+  // quatro contas que a escola pediu: quantas vencem, quantas foram
+  // confirmadas, quantas foram perdidas e quantas faltam decidir.
+  //
+  // O número absoluto continua valendo para quem não usa percentual:
+  // sem percentual configurado, nada muda.
+  function renovacoesDoPeriodo(cfg) {
+    cfg = cfg || {};
+    var M = metasAtuais();
+    var ini = cfg.inicio || M.renovacaoInicio || M.cicloInicio;
+    var fim = cfg.fim || M.renovacaoFim || M.cicloFim || "";
+    var pessoas = loadPessoas();
+    var vencem = [], confirmadas = 0, perdidas = 0;
+    pessoas.forEach(function (p) {
+      if (p.status !== "aluna" && p.status !== "mvs") return;
+      var c = contratoVigente(p);
+      var fimC = c && c.fim ? String(c.fim) : "";
+      // contrato sem fim não vence: não entra na conta nem como
+      // pendente, porque ninguém sabe quando ele tem de ser decidido
+      if (!fimC) return;
+      if (fimC < ini) return;
+      if (fim && fimC > fim) return;
+      vencem.push(p);
+      if (p.renovacao === "renovada") confirmadas++;
+      else if (p.renovacao === "nao_renovou") perdidas++;
+    });
+    var pct = parseFloat(M.renovacoesPct) || 0;
+    var meta = pct > 0 ? Math.ceil(vencem.length * (pct / 100)) : (parseInt(M.renovacoes, 10) || 0);
+    return {
+      inicio: ini, fim: fim,
+      aRenovar: vencem.length,
+      confirmadas: confirmadas,
+      perdidas: perdidas,
+      aDecidir: Math.max(0, vencem.length - confirmadas - perdidas),
+      pct: pct,
+      meta: meta,
+      // quantas ainda faltam para a meta, e não a distância até um
+      // número escrito à mão
+      faltam: Math.max(0, meta - confirmadas),
+      matriculadas: pessoas.filter(function (p) {
+        return p.status === "aluna" || p.status === "mvs";
+      }).length
+    };
+  }
+
+  // ── A META DE LEADS DA CAMPANHA ───────────────────────────────
+  //
+  // A campanha de matrícula começa com um número de pessoas novas:
+  // sem ele, "leads na semana: 0" não diz se está perto ou longe. A
+  // janela é a da campanha, que não é a do ciclo — o contrato fecha
+  // semanas antes da primeira aula.
+  function leadsDoPeriodo(cfg) {
+    cfg = cfg || {};
+    var M = metasAtuais();
+    var ini = cfg.inicio || M.campanhaInicio || M.cicloInicio;
+    var fim = cfg.fim || M.campanhaFim || M.cicloFim || "";
+    var novos = loadPessoas().filter(function (p) {
+      var d = p.entrouEm ? String(p.entrouEm).slice(0, 10) : "";
+      if (!d || d < ini) return false;
+      if (fim && d > fim) return false;
+      return true;
+    });
+    var meta = parseInt(M.leads, 10) || 0;
+    return { inicio: ini, fim: fim, novos: novos.length, meta: meta,
+      faltam: Math.max(0, meta - novos.length),
+      // quantos destes já viraram matrícula: é o que diz se a campanha
+      // está trazendo gente que fecha, e não só gente
+      matricularam: novos.filter(function (p) {
+        return p.status === "aluna" || p.status === "mvs";
+      }).length };
+  }
+
   function progressoMetas() {
     var pessoas = loadPessoas();
     var M = metasAtuais();
@@ -4354,8 +4443,11 @@
       return (p.status === "aluna" || p.status === "mvs") && p.desde && parseISO(p.desde) >= ini;
     }).length;
     var renovadas = pessoas.filter(function (p) { return p.renovacao === "renovada"; }).length;
+    var rp = renovacoesDoPeriodo();
     return { matriculas: matriculas, metaMatriculas: M.matriculas,
-      renovacoes: renovadas, metaRenovacoes: M.renovacoes, ciclo: M.cicloLabel };
+      renovacoes: renovadas, metaRenovacoes: M.renovacoes, ciclo: M.cicloLabel,
+      // a renovação contada sobre o que vence, e os leads da campanha
+      renovacaoPeriodo: rp, leadsPeriodo: leadsDoPeriodo() };
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -19519,6 +19611,7 @@
     filaParaHoje: filaParaHoje, idadeNaFila: idadeNaFila,
     adiarItem: adiarItem, marcarItemFeito: marcarItemFeito,
     marcasFilaParaTeste: marcasFilaRaw, progressoMetas: progressoMetas,
+    renovacoesDoPeriodo: renovacoesDoPeriodo, leadsDoPeriodo: leadsDoPeriodo,
     matriculasDoCiclo: matriculasDoCiclo, metasAtuais: metasAtuais, cicloDaData: cicloDaData,
     cicloJanela: cicloJanela, temAulaEm: temAulaEm, abrirCiclo: abrirCiclo,
     ciclosLista: ciclosLista, ciclosTodos: ciclosTodos, cicloDeAuditoria: cicloDeAuditoria,
