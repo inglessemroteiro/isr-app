@@ -162,6 +162,16 @@
                 <option value="{{ fo.id }}" selected="{{ fo.sel }}">{{ fo.label }}</option>
               </sc-for>
             </select>
+            <!-- ONLINE OU PRESENCIAL -->
+            <!-- A modalidade só se editava na lista de turmas, e não
+                 aqui, que é a tela em que a escola olha a turma. Sem
+                 ela, a saída era escrever "(presencial)" dentro do
+                 nome — e aí o nome aparece duas vezes no título. -->
+            <select class="isr-campo" ref="{{ edModalidadeRef }}" style="padding: 9px 11px; font-size: 12px">
+              <sc-for list="{{ modalidadeOpts }}" as="mo" hint-placeholder-count="2">
+                <option value="{{ mo.id }}" selected="{{ mo.sel }}">{{ mo.label }}</option>
+              </sc-for>
+            </select>
             <input class="isr-campo" ref="{{ edMeetRef }}" defaultValue="{{ edMeetAtual }}" placeholder="{{ tLinkMeet }}" style="padding: 9px 11px; font-size: 12px" />
             <input class="isr-campo" ref="{{ edGuideRef }}" defaultValue="{{ edGuideAtual }}" placeholder="{{ tLinkGuia }}" style="padding: 9px 11px; font-size: 12px" />
             <input class="isr-campo" ref="{{ edCadernoRef }}" defaultValue="{{ edCadernoAtual }}" placeholder="{{ tLinkCaderno }}" style="padding: 9px 11px; font-size: 12px" />
@@ -773,7 +783,7 @@ class Component extends DCLogic {
     // a etapa escolhida no formulário de acrescentar atividade
     planoFase: "warmup" };
   edProjetoRef = React.createRef(); edMeetRef = React.createRef(); edGuideRef = React.createRef();
-  edFormatoRef = React.createRef();
+  edFormatoRef = React.createRef(); edModalidadeRef = React.createRef();
   edNivelRef = React.createRef(); edGravadasRef = React.createRef(); edHorarioRef = React.createRef();
   edTeacherRef = React.createRef(); edCapRef = React.createRef(); buscaRef = React.createRef();
   edCadernoRef = React.createRef(); edSlidesRef = React.createRef(); edSyllabusRef = React.createRef();
@@ -1240,8 +1250,26 @@ class Component extends DCLogic {
   }
   nomeCurtoDaTurma(u) {
     if (!u) return "";
-    return [this.horarioCurtoDaTurma(u), this.nivelSemCodigo(u.nivel)]
-      .filter(Boolean).join(" · ");
+    const horario = this.horarioCurtoDaTurma(u);
+    const nivel = this.nivelSemCodigo(u.nivel);
+    // ── O TÍTULO NÃO REPETE O QUE JÁ ESTÁ NELE ─────────────────
+    //
+    // O cadastro de uma turma às vezes traz o horário dentro do campo
+    // de nível — "Seg 09h NL · B1 · Speaking Group" —, e o título
+    // saía "Seg 09h NL (presencial) · Seg 09h NL · B1 · Speaking
+    // Group". É cadastro antigo, e não erro de quem escreveu: até
+    // agora não havia onde dizer que a turma é presencial, nem o
+    // campo de horário dava conta do nome que a escola usa.
+    //
+    // Então o título junta os dois só quando eles dizem coisas
+    // diferentes.
+    const simplificar = (t) => String(t || "").toLowerCase()
+      .replace(/\(.*?\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+    const a = simplificar(horario), b = simplificar(nivel);
+    if (a && b && (b.indexOf(a) >= 0 || a.indexOf(b) >= 0)) {
+      return b.length >= a.length ? nivel : horario;
+    }
+    return [horario, nivel].filter(Boolean).join(" · ");
   }
   irParaAba(id) {
     this.setState({ aba: id });
@@ -1265,7 +1293,12 @@ class Component extends DCLogic {
       ptFg: en ? "var(--color-tertiary-500)" : "var(--color-neutral-0)",
       enBg: en ? "var(--color-primary-900)" : "transparent",
       enFg: en ? "var(--color-neutral-0)" : "var(--color-tertiary-500)",
-      edFormatoRef: this.edFormatoRef, formatoOpts: [],
+      // Só REFERÊNCIAS entram aqui. refs é o último argumento do
+      // Object.assign lá embaixo, então um valor posto neste objeto
+      // sobrescreve o que a tela calculou — era assim que a lista de
+      // opções do caderno chegava vazia à tela, desde sempre.
+      edFormatoRef: this.edFormatoRef,
+      edModalidadeRef: this.edModalidadeRef,
       edProjetoRef: this.edProjetoRef, edMeetRef: this.edMeetRef, edGuideRef: this.edGuideRef,
       edCadernoRef: this.edCadernoRef, edSlidesRef: this.edSlidesRef, edSyllabusRef: this.edSyllabusRef,
       edCalRef: this.edCalRef, tcTextoRef: this.tcTextoRef, pgTipoRef: this.pgTipoRef, pgDetalheRef: this.pgDetalheRef,
@@ -1302,7 +1335,8 @@ class Component extends DCLogic {
       planoOnAoVivo: () => {}, planoAoVivoNota: false, planoAoVivoNotaTexto: "",
       planoTemChamada: false, planoChamadaLabel: "", planoOnChamada: () => {},
       planoJaDada: false, planoJaDadaTexto: "", planoRodape: "", planoVerComoAluna: "#",
-      planoTemAluna: false, formatoOpts: [],
+      planoTemAluna: false, formatoOpts: [], modalidadeOpts: [],
+      edModalidadeRef: this.edModalidadeRef,
       planoOnPublicar: () => {}, planoPublicarLabel: "", planoTemErro: false, planoErro: "",
       planoTemGuia: false, planoGuia: "", planoGuiaLabel: "", planoTemGuiaDoNivel: false,
       planoTemSyllabus: false, planoSyllabus: "", planoSyllabusLabel: "",
@@ -1321,7 +1355,8 @@ class Component extends DCLogic {
     // id que não existe, mostrar outra turma no lugar é enganar — melhor
     // dizer que não achou.
     if (!u && !this.turmaId()) u = ocup[0];
-    if (!u) return Object.assign({ ok: false, naoEncontrada: true, materiais: [], alunas: [], chamadas: [] }, refs);
+    if (!u) return Object.assign({ ok: false, naoEncontrada: true, materiais: [], alunas: [],
+      chamadas: [], formatoOpts: [], modalidadeOpts: [] }, refs);
     const raw = CRM.turmasLista().filter(t => t.id === u.id)[0] || {};
 
     // quem é só professora não mexe na matrícula: é preciso saber
@@ -1728,7 +1763,8 @@ class Component extends DCLogic {
             const quandoTxt = !q ? "" : q.dada
               ? ("dada em " + CRM.ddmm(q.data))
               : ("semana de " + this.diaMes(q.data));
-            return ["sessão " + pAtual.n, quandoTxt, u.turma].filter(Boolean).join(" · ");
+            return [Tr("session ", "sessão ") + pAtual.n, quandoTxt, u.turma]
+              .filter(Boolean).join(" · ");
           })() : "",
       ...(() => {
         if (!pAtual) return { planoTemData: false, planoData: "", planoDataMarcada: false,
@@ -1773,7 +1809,8 @@ class Component extends DCLogic {
       planoPodeEditar: !!pAtual && !planoJaDada,
       planoJaDada: !!planoJaDada,
       planoJaDadaTexto: Tr("This session has been taught. Its lesson flow stays as it was — the students answered in their notebooks about it.", "Esta sessão já foi dada. O roteiro dela fica como ficou — as alunas responderam no caderno sobre ele."),
-      planoAjustarLabel: pAjuste ? "Concluir ajustes" : "Ajustar",
+      planoAjustarLabel: pAjuste
+        ? Tr("Finish editing", "Concluir ajustes") : Tr("Edit", "Ajustar"),
       planoOnAjustar: () => {
         if (!pAtual) return;
         if (pAjuste) { pSalvarCampos(); this.setState({ planoAjuste: false, planoErro: "" }); this.bump(); return; }
@@ -1848,7 +1885,8 @@ class Component extends DCLogic {
         };
       })(),
       planoPublicarLabel: pAtual && pAtual.estado === "publicada" ? Tr("Already published", "Já está publicada")
-        : (pAtual && pAtual.estado === "pronta" ? Tr("Publish to students", "Publicar para as alunas") : "Marcar como pronta"),
+        : (pAtual && pAtual.estado === "pronta" ? Tr("Publish to students", "Publicar para as alunas")
+            : Tr("Mark as ready", "Marcar como pronta")),
       planoOnPublicar: () => {
         if (!pAtual) return;
         if (pAjuste) pSalvarCampos();
@@ -1871,7 +1909,8 @@ class Component extends DCLogic {
       // dois era a mesma frase duas vezes, uma delas sem poder mexer
       planoTemObjetivo: !!(pAtual && pAtual.objetivo) && !pAjuste,
       planoObjetivo: (pAtual && pAtual.objetivo) || "",
-      planoMinutos: pAtual ? (CRM.minutosDoPlano(pAtual) + " min no roteiro") : "",
+      planoMinutos: pAtual
+        ? (CRM.minutosDoPlano(pAtual) + Tr(" min in the flow", " min no roteiro")) : "",
       // quantas etapas viram tarefa no caderno. Sem esta conta a
       // professora precisava descer a lista inteira para saber se
       // alguma pergunta tinha ficado para trás.
@@ -2048,8 +2087,10 @@ class Component extends DCLogic {
           gProjeto: u.projeto || Tr("no cycle project", "sem projeto do ciclo"),
           gCaderno: !prox ? Tr("no sessions in this level’s syllabus", "sem sessões no syllabus deste nível")
             : prox.estado === "publicada" ? Tr("next class plan published", "plano da próxima aula publicado")
-            : prox.estado === "pronta" ? ("sessão " + prox.n + " pronta, falta publicar")
-            : ("sessão " + prox.n + " ainda não revisada"),
+            : prox.estado === "pronta" ? (Tr("session ", "sessão ") + prox.n
+               + Tr(" ready, not published yet", " pronta, falta publicar"))
+            : (Tr("session ", "sessão ") + prox.n
+               + Tr(" not reviewed yet", " ainda não revisada")),
           gCadernoCor: (prox && prox.estado === "publicada")
             ? "var(--color-success-dark)" : "var(--color-tertiary-500)"
         };
@@ -2176,6 +2217,7 @@ class Component extends DCLogic {
         set(this.edProjetoRef, "projeto"); set(this.edMeetRef, "meet"); set(this.edGuideRef, "guide");
         set(this.edCadernoRef, "notebook"); set(this.edSlidesRef, "slides");
         set(this.edFormatoRef, "formato");
+        set(this.edModalidadeRef, "modalidade");
         set(this.edSyllabusRef, "syllabus"); set(this.edCalRef, "calendario");
         set(this.edGravadasRef, "gravadas");
         // mudar nível ou horário muda o rótulo: as alunas vão junto
@@ -2188,8 +2230,13 @@ class Component extends DCLogic {
         this.setState({ editando: false });
         this.bump();
       },
+      edModalidadeRef: this.edModalidadeRef,
+      modalidadeOpts: [
+        { id: "online", label: Tr("Online", "Online") },
+        { id: "presencial", label: Tr("In person", "Presencial") }
+      ].map(o => Object.assign({ sel: (u.modalidade || "online") === o.id }, o)),
       formatoOpts: [
-        { id: "digital", label: "Caderno digital, no app" },
+        { id: "digital", label: Tr("Digital notebook, in the app", "Caderno digital, no app") },
         { id: "papel", label: Tr("No computer: on paper", "Sem computador: no papel") }
       ].map(o => Object.assign({ sel: (u.formato || "digital") === o.id }, o)),
       // O rodapé do 07: como esta turma trabalha, e a porta para ver o

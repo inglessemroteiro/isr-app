@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-k",
+  numero: "2026.12.08-l",
   data: "08/12/2026",
-  nota: "A lista de aulas é a das aulas dela, e não a do plano da turma de hoje"
+  nota: "A turma muda de presencial para online na tela dela, e o título não se repete"
 };
