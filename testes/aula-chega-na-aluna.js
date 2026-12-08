@@ -131,20 +131,35 @@ const P = require("./preparar.js");
   }, cen);
   await p.goto(P.endereco("ISR - Aluna v4.dc.html") + "?id=" + cen.alunaId);
   await p.waitForTimeout(3000);
+  // "Meu caderno" saiu do menu: a escola decidiu não fazer mais o
+  // caderno ao vivo, e no lugar das duas portas de "estudar" ficou a
+  // página da turma. O que esta suíte continua guardando é o que não
+  // mudou: a pergunta que a professora publica CHEGA à aluna. O que
+  // mudou é que ela chega para LER, e não para escrever ali.
   await p.evaluate(() => {
     const e = [...document.querySelectorAll("aside div, aside a, aside button, nav div")]
-      .filter(x => /^Meu caderno/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
+      .filter(x => /^A minha turma/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
     if (e) e.click();
   });
   await p.waitForTimeout(1800);
-  const noCaderno = await p.evaluate(() => document.querySelector("main").innerText);
-  T("a pergunta está no caderno dela",
-    noCaderno.indexOf("what did you cook") >= 0,
-    (noCaderno.match(/Pergunta da suite[^\n]*/) || [""])[0]);
-  T("e o caderno está aberto para escrever",
-    /aberto|abriu|Responder|escrever/i.test(noCaderno)
-      && !/ainda não abriu/i.test(noCaderno),
-    (noCaderno.match(/.{0,80}(aberto|ainda não abriu).{0,60}/) || [""])[0]);
+  const naTurma = await p.evaluate(() => {
+    const main = document.querySelector("main");
+    return {
+      texto: main.innerText,
+      // o único campo de escrever da página é o da entrega da tarefa;
+      // não há mais campo por pergunta
+      campos: [...main.querySelectorAll("textarea")].map(x => x.placeholder || "")
+    };
+  });
+  T("a pergunta da aula chega à página da aluna",
+    naTurma.texto.indexOf("what did you cook") >= 0,
+    (naTurma.texto.match(/.{0,60}what did you cook.{0,40}/) || [""])[0]);
+  T("sob o rótulo das perguntas da aula",
+    /as perguntas desta aula/i.test(naTurma.texto),
+    (naTurma.texto.match(/.{0,40}perguntas desta aula.{0,60}/i) || [""])[0]);
+  T("e não há mais campo de escrever por pergunta",
+    naTurma.campos.length === 1 && /tarefa aqui/.test(naTurma.campos[0] || ""),
+    naTurma.campos);
   await ctx.close();
 
   console.log("\n— aberta sem roteiro publicado, a tela diz —");

@@ -13032,6 +13032,65 @@
     agendarSync();
     return entregaDaTarefa(pessoaId, turmaLabel, dataIso);
   }
+  // ── O ARQUIVO DA TAREFA ───────────────────────────────────────
+  //
+  // A foto do caderno e o áudio da leitura iam por WhatsApp e morriam
+  // na conversa. Aqui eles sobem para o site e viram endereço, e o
+  // endereço entra na entrega.
+  //
+  // A conferência acontece ANTES de subir: tipo e tamanho são o que o
+  // servidor recusaria, e recusar aqui poupa a aluna de esperar um
+  // arquivo de 20 MB subir para receber um não no fim.
+  var ARQUIVO_LIMITE = 4 * 1024 * 1024;
+  var ARQUIVO_TIPOS = {
+    "image/jpeg": 1, "image/png": 1, "image/gif": 1, "image/webp": 1,
+    "image/heic": 1, "image/heif": 1, "application/pdf": 1,
+    "audio/mpeg": 1, "audio/mp4": 1, "audio/aac": 1, "audio/ogg": 1,
+    "audio/wav": 1, "audio/webm": 1, "video/mp4": 1, "video/quicktime": 1,
+    "text/plain": 1
+  };
+  function arquivoAceito(file) {
+    if (!file) return { ok: false, erro: "sem_arquivo" };
+    if (!ARQUIVO_TIPOS[file.type]) return { ok: false, erro: "tipo_recusado", tipo: file.type };
+    if (file.size > ARQUIVO_LIMITE) {
+      return { ok: false, erro: "grande_demais", limite: ARQUIVO_LIMITE, tamanho: file.size };
+    }
+    return { ok: true };
+  }
+  function lerBase64(file) {
+    return new Promise(function (ok, nao) {
+      var fr = new FileReader();
+      fr.onerror = function () { nao(new Error("conteudo_ilegivel")); };
+      fr.onload = function () {
+        var s = String(fr.result || "");
+        var i = s.indexOf(",");
+        ok(i >= 0 ? s.slice(i + 1) : s);
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  // Sobe o arquivo e devolve { ok, url, nome, tipo, tamanho } ou
+  // { ok: false, erro }. Nunca lança: quem chama é uma tela, e tela
+  // que quebra no meio de um envio perde o que a pessoa escreveu.
+  function subirArquivoDaTarefa(file) {
+    var conf = arquivoAceito(file);
+    if (!conf.ok) return Promise.resolve(conf);
+    return lerBase64(file).then(function (b64) {
+      return chamarFuncao("entrega-arquivo", { body: {
+        nome: file.name, tipo: file.type, dados: b64 } });
+    }).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok || !d || !d.ok) {
+          return { ok: false, erro: (d && d.erro) || ("resposta_" + r.status) };
+        }
+        return d;
+      });
+    }).catch(function (e) {
+      return { ok: false, erro: "sem_resposta",
+        detalhe: (e && e.message) ? String(e.message).slice(0, 120) : "" };
+    });
+  }
+
   // O que a professora abre: quem entregou a tarefa daquela aula, e o
   // que falta corrigir.
   function entregasDaAula(turmaLabel, dataIso) {
@@ -19659,6 +19718,8 @@
     entregaDaTarefa: entregaDaTarefa, entregarTarefa: entregarTarefa,
     comentarEntrega: comentarEntrega, entregasDaAula: entregasDaAula,
     ENTREGA_LIMITES: ENTREGA_LIMITES,
+    arquivoAceito: arquivoAceito, subirArquivoDaTarefa: subirArquivoDaTarefa,
+    ARQUIVO_LIMITE: ARQUIVO_LIMITE,
     gravacoesLista: gravacoesLista, gravacoesRaw: gravacoesRaw,
     addGravacao: addGravacao, removeGravacao: removeGravacao,
     gravacaoDaAula: gravacaoDaAula, setGravacaoDaAula: setGravacaoDaAula,

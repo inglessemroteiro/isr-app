@@ -133,6 +133,92 @@ const P = require("./preparar.js");
   }, { aId: fav.aId, turma: fav.turma });
   T("apagar o texto sem correção tira a entrega", vazia.sumiu, vazia);
 
+  console.log("\n— o arquivo é conferido ANTES de subir —");
+  // Esperar 20 MB subirem para receber um não no fim é tempo dela
+  // jogado fora. E tipo fora da lista nem chega ao servidor: svg é
+  // documento com script dentro, e não foto.
+  const conf = await pd.evaluate(() => {
+    const C = window.ISRCRM;
+    const falso = (tipo, bytes) => ({ name: "x", type: tipo, size: bytes });
+    return {
+      foto: C.arquivoAceito(falso("image/jpeg", 500000)),
+      pdf: C.arquivoAceito(falso("application/pdf", 900000)),
+      audio: C.arquivoAceito(falso("audio/mpeg", 1000000)),
+      svg: C.arquivoAceito(falso("image/svg+xml", 1000)),
+      html: C.arquivoAceito(falso("text/html", 1000)),
+      exe: C.arquivoAceito(falso("application/x-msdownload", 1000)),
+      grande: C.arquivoAceito(falso("image/jpeg", 9000000)),
+      nada: C.arquivoAceito(null),
+      limite: C.ARQUIVO_LIMITE
+    };
+  });
+  T("foto, PDF e áudio passam",
+    conf.foto.ok && conf.pdf.ok && conf.audio.ok, conf);
+  T("svg não é foto: é documento com script dentro, e não passa",
+    conf.svg.ok === false && conf.svg.erro === "tipo_recusado", conf.svg);
+  T("html e executável também não passam",
+    conf.html.ok === false && conf.exe.ok === false, conf);
+  T("acima de 4 MB não sobe", conf.grande.ok === false
+    && conf.grande.erro === "grande_demais", conf.grande);
+  T("e sem arquivo não há o que subir", conf.nada.ok === false, conf.nada);
+
+  // A VERDADE QUANDO O ENVIO NÃO É POSSÍVEL
+  //
+  // Sem o armazenamento ligado no site, o arquivo não sobe. Dizer
+  // "enviado" seria a pior resposta possível: ela apagaria a foto do
+  // celular achando que a escola já tem.
+  const semLugar = await pd.evaluate(async () => {
+    const C = window.ISRCRM;
+    const original = window.fetch;
+    window.fetch = (u) => {
+      if (/entrega-arquivo/.test(String(u))) {
+        return Promise.resolve(new Response(
+          JSON.stringify({ ok: false, erro: "sem_armazenamento" }),
+          { status: 502, headers: { "Content-Type": "application/json" } }));
+      }
+      return original(u);
+    };
+    const file = new File([new Uint8Array(10)], "foto.jpg", { type: "image/jpeg" });
+    const r = await C.subirArquivoDaTarefa(file);
+    window.fetch = original;
+    return r;
+  });
+  T("o site sem armazenamento não devolve \"enviado\"",
+    semLugar.ok === false, semLugar);
+  T("e diz qual é o problema", semLugar.erro === "sem_armazenamento", semLugar);
+
+  const subiu = await pd.evaluate(async (c) => {
+    const C = window.ISRCRM;
+    const original = window.fetch;
+    window.fetch = (u, o) => {
+      if (/entrega-arquivo/.test(String(u))) {
+        const corpo = JSON.parse(String((o && o.body) || "{}"));
+        return Promise.resolve(new Response(JSON.stringify({ ok: true,
+          url: "/.netlify/functions/entrega-arquivo?id=" + "a".repeat(32),
+          nome: corpo.nome, tipo: corpo.tipo, tamanho: 10 }),
+          { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      return original(u, o);
+    };
+    const file = new File([new Uint8Array(10)], "caderno.jpg", { type: "image/jpeg" });
+    const r = await C.subirArquivoDaTarefa(file);
+    window.fetch = original;
+    if (!r.ok) return { ok: false, r };
+    const e = C.entregarTarefa(c.aId, c.turma, "2031-07-07", { arquivo: r });
+    const e2 = C.entregarTarefa(c.aId, c.turma, "2031-07-07", { texto: "e o texto" });
+    const e3 = C.entregarTarefa(c.aId, c.turma, "2031-07-07", { removerArquivo: r.url });
+    return { ok: true, nome: (e.arquivos[0] || {}).nome,
+      comTexto: { texto: e2.texto, arquivos: e2.arquivos.length },
+      depoisDeRemover: { texto: e3.texto, arquivos: e3.arquivos.length } };
+  }, { aId: fav.aId, turma: fav.turma });
+  T("o arquivo que sobe entra na entrega",
+    subiu.ok && subiu.nome === "caderno.jpg", subiu);
+  T("e o texto escrito depois não apaga o arquivo",
+    subiu.ok && subiu.comTexto.arquivos === 1 && subiu.comTexto.texto === "e o texto", subiu);
+  T("tirar o arquivo não apaga o texto",
+    subiu.ok && subiu.depoisDeRemover.arquivos === 0
+    && subiu.depoisDeRemover.texto === "e o texto", subiu);
+
   T("nenhum erro de JavaScript na parte de dados", errosD.length === 0, errosD.slice(0, 2));
   await pd.close();
 
@@ -209,6 +295,9 @@ const P = require("./preparar.js");
   T("e o campo de entregar está ali, embaixo da aula",
     /O que eu estou entregando/.test(tela.texto)
     && /Enviar para a professora/.test(tela.texto), tela.texto.slice(0, 900));
+  T("e o botão de anexar arquivo está ao lado do de enviar",
+    /Anexar um arquivo/.test(tela.texto)
+    && /Foto, PDF, áudio ou vídeo, até 4 MB/.test(tela.texto), tela.texto.slice(0, 1000));
   T("os clubes dela aparecem na mesma página",
     /os meus clubes/i.test(tela.texto), tela.texto.slice(0, 1200));
   T("e o review continua alcançável",

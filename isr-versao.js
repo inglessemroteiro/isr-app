@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-d",
+  numero: "2026.12.08-e",
   data: "08/12/2026",
-  nota: "A aula toca na página da turma, e a tarefa entregue volta corrigida"
+  nota: "A tarefa vai com foto, PDF, áudio ou vídeo, até 4 MB"
 };

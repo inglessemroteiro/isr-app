@@ -663,12 +663,24 @@
           <div style="border-top:1px solid var(--color-button-secondary);padding-top:12px;display:flex;flex-direction:column;gap:9px">
             <div style="font-size:13.5px;font-weight:700;color:var(--color-primary-900)">{{ L.minhaEntrega }}</div>
             <textarea ref="{{ aulaEntregaRef }}" rows="4" maxlength="{{ aulaEntregaMax }}" placeholder="{{ L.entregaPh }}" style="width:100%;box-sizing:border-box;background:var(--color-bg-default);border:1px solid var(--color-tertiary-100);border-radius:14px;padding:14px 16px;font-size:16px;font-family:inherit;line-height:1.5;color:var(--color-primary-900);resize:vertical;outline:none"></textarea>
+            <!-- O ARQUIVO: a foto do caderno, o áudio da leitura -->
+            <!-- A conferência é antes de subir: esperar 20 MB subirem
+                 para receber um não no fim é tempo dela jogado fora. -->
+            <sc-for list="{{ aulaArquivos }}" as="ar" hint-placeholder-count="1">
+              <div style="display:flex;gap:9px;align-items:center;background:var(--color-bg-default);border-radius:12px;padding:9px 12px">
+                <a href="{{ ar.url }}" target="_blank" rel="noopener" style="flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--color-text-light);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ar.nome }}</a>
+                <span style="flex:none;font-size:11.5px;color:var(--color-tertiary-700)">{{ ar.tamanho }}</span>
+                <span onclick="{{ ar.onRemover }}" role="button" aria-label="{{ L.removerArquivo }}" title="{{ L.removerArquivo }}" style="flex:none;font-size:15px;color:var(--color-tertiary-400);cursor:pointer;line-height:1">×</span>
+              </div>
+            </sc-for>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <button onclick="{{ onEntregaEnviar }}" style="flex:none;border:none;background:var(--color-primary-900);color:var(--color-neutral-0);border-radius:999px;padding:12px 20px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.entregaBotao }}</button>
+              <label style="flex:none;border:1px solid var(--color-border);background:var(--color-neutral-0);color:var(--color-primary-900);border-radius:999px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer">{{ aulaArquivoBotao }}<input ref="{{ aulaArquivoRef }}" onchange="{{ onArquivoEscolhido }}" type="file" accept="{{ aulaArquivoAccept }}" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" /></label>
               <sc-if value="{{ aulaTemEntrega }}">
                 <span style="font-size:12.5px;color:var(--color-tertiary-700)">{{ aulaEntregaEm }}</span>
               </sc-if>
             </div>
+            <span style="font-size:11.5px;color:var(--color-tertiary-700);line-height:1.5">{{ L.arquivoRegra }}</span>
             <sc-if value="{{ aulaTemRecado }}">
               <span style="font-size:12.5px;font-weight:700;line-height:1.5;color:{{ aulaRecadoCor }}">{{ aulaRecado }}</span>
             </sc-if>
@@ -1501,9 +1513,11 @@ class Component extends DCLogic {
             repAviso: "", repAvisoBom: true,
             // a página da turma: qual aula está aberta, o filtro das
             // marcadas, e o recado da entrega
-            aulaN: 0, aulaFiltro: "todas", entregaAviso: "", entregaAvisoBom: true };
+            aulaN: 0, aulaFiltro: "todas", entregaAviso: "", entregaAvisoBom: true,
+            arquivoSubindo: false };
   notaRef = React.createRef(); senhaRef = React.createRef();
   repRef = React.createRef(); entregaRef = React.createRef();
+  arquivoRef = React.createRef();
 
   // ── O QUE ELA JÁ ENTREGOU VOLTA PARA O CAMPO ──────────────────
   //
@@ -1836,8 +1850,27 @@ class Component extends DCLogic {
       entregaOk: T("Sent. The teacher can see it.", "Enviado. A professora consegue ver."),
       entregaVazia: T("Write something before sending.", "Escreva algo antes de enviar."),
       entregaGuardada: T("Sent on ", "Entregue em "),
+      arquivoBotao: T("Add a file", "Anexar um arquivo"),
+      arquivoSubindo: T("Sending the file…", "Enviando o arquivo…"),
+      arquivoOk: T("File sent.", "Arquivo enviado."),
+      arquivoRegra: T("Photo, PDF, audio or video, up to 4 MB.",
+                      "Foto, PDF, áudio ou vídeo, até 4 MB."),
+      removerArquivo: T("Remove this file", "Tirar este arquivo"),
+      arquivoTipo: T("This kind of file is not accepted. Send a photo, a PDF, an audio or a video.",
+                     "Este tipo de arquivo não é aceito. Envie uma foto, um PDF, um áudio ou um vídeo."),
+      arquivoGrande: T("This file is over 4 MB. Send a smaller one.",
+                       "Este arquivo passa de 4 MB. Envie um menor."),
+      // A VERDADE QUANDO O ENVIO NÃO É POSSÍVEL
+      //
+      // Sem o armazenamento ligado no site, o arquivo não sobe. Dizer
+      // "enviado" aqui seria a pior resposta possível: ela apagaria a
+      // foto do celular achando que a escola já tem.
+      arquivoSemLugar: T("The school cannot receive files yet. Send the text here and the file on WhatsApp.",
+                         "A escola ainda não consegue receber arquivos. Envie o texto por aqui e o arquivo pelo WhatsApp."),
+      arquivoFalhou: T("The file did not go. Try again, or send it on WhatsApp.",
+                       "O arquivo não foi. Tente de novo, ou envie pelo WhatsApp."),
       correcao: T("What the teacher wrote", "O que a professora escreveu"),
-      oQueEscrevi: T("what I wrote in this class", "o que eu escrevi nesta aula"),
+      oQueEscrevi: T("the questions from this class", "as perguntas desta aula"),
       meusClubes: T("my clubs", "os meus clubes"),
       aulaSemClubes: T("You are not in a club yet.", "Você ainda não está em um clube."),
       verClubes: T("See the clubs", "Ver os clubes"),
@@ -1951,6 +1984,8 @@ class Component extends DCLogic {
       aulaTemHw: false, aulaHw: "", aulaSemHw: true,
       aulaEntregaRef: this.entregaRef, aulaEntregaMax: 4000,
       onEntregaEnviar: () => {}, aulaTemEntrega: false, aulaEntregaEm: "",
+      aulaArquivoRef: this.arquivoRef, aulaArquivoBotao: "", aulaArquivoAccept: "",
+      aulaArquivos: [], onArquivoEscolhido: () => {},
       aulaTemRecado: false, aulaRecado: "", aulaRecadoCor: "var(--color-primary-800)",
       aulaTemCorrecao: false, aulaCorrecoes: [],
       aulaTemRespostas: false, aulaRespostas: [],
@@ -3361,9 +3396,14 @@ class Component extends DCLogic {
             quem: [c.por ? CRM.firstName(c.por) : "",
               c.em ? CRM.ddmm(String(c.em).slice(0, 10)) : ""].filter(Boolean).join(" · ")
           }));
-          return { pergunta: a2.pergunta, resposta: txt, comentarios: cms,
-            temAlgo: !!txt || cms.length > 0 };
-        }).filter(x => x.temAlgo);
+          // A pergunta da aula fica, respondida ou não: ela é o que a
+          // aula pediu, e a aluna volta aqui para reler. O que saiu foi
+          // ESCREVER aqui, não ler — filtrar as sem resposta tirava da
+          // tela metade do que a professora preparou.
+          return { pergunta: a2.pergunta,
+            resposta: txt || (T("(not answered)", "(sem resposta)")),
+            comentarios: cms };
+        });
 
         const revDia = (CRM.revisaoDeHoje && CRM.revisaoDeHoje(p.id)) || null;
 
@@ -3440,7 +3480,11 @@ class Component extends DCLogic {
           onEntregaEnviar: () => {
             const campo = this.entregaRef.current;
             const txt = ((campo && campo.value) || "").trim();
-            if (!txt) {
+            // Enviar sem texto é legítimo quando o arquivo já subiu: a
+            // foto do caderno pode ser a tarefa inteira. O que não vale
+            // é enviar nada.
+            const jaTemArquivo = !!(entrega && (entrega.arquivos || []).length);
+            if (!txt && !jaTemArquivo) {
               this.setState({ entregaAvisoBom: false, entregaAviso: L.entregaVazia });
               return;
             }
@@ -3448,6 +3492,46 @@ class Component extends DCLogic {
             CRM.entregarTarefa(p.id, p.turma, sel.data, { texto: txt });
             this.setState({ entregaAvisoBom: true, entregaAviso: L.entregaOk });
             this.bump();
+          },
+          // ── o arquivo da tarefa ──
+          aulaArquivoRef: this.arquivoRef,
+          aulaArquivoBotao: this.state.arquivoSubindo ? L.arquivoSubindo : L.arquivoBotao,
+          aulaArquivoAccept: "image/*,application/pdf,audio/*,video/mp4,video/quicktime,text/plain",
+          aulaArquivos: ((entrega && entrega.arquivos) || []).map(a2 => ({
+            nome: a2.nome || "arquivo",
+            url: a2.url || "#",
+            tamanho: a2.tamanho ? (Math.round(a2.tamanho / 1024) + " kB") : "",
+            onRemover: () => {
+              if (!sel || !sel.data) return;
+              CRM.entregarTarefa(p.id, p.turma, sel.data, { removerArquivo: a2.url });
+              this.bump();
+            }
+          })),
+          onArquivoEscolhido: (e) => {
+            const file = e && e.target && e.target.files && e.target.files[0];
+            if (!file || !sel || !sel.data) return;
+            const conf = CRM.arquivoAceito ? CRM.arquivoAceito(file) : { ok: true };
+            if (!conf.ok) {
+              this.setState({ entregaAvisoBom: false,
+                entregaAviso: conf.erro === "grande_demais" ? L.arquivoGrande : L.arquivoTipo });
+              if (e.target) e.target.value = "";
+              return;
+            }
+            this.setState({ arquivoSubindo: true, entregaAvisoBom: true,
+              entregaAviso: L.arquivoSubindo });
+            CRM.subirArquivoDaTarefa(file).then((r) => {
+              if (e.target) e.target.value = "";
+              if (!r || !r.ok) {
+                const semLugar = r && (r.erro === "sem_armazenamento" || r.erro === "sem_resposta");
+                this.setState({ arquivoSubindo: false, entregaAvisoBom: false,
+                  entregaAviso: semLugar ? L.arquivoSemLugar : L.arquivoFalhou });
+                return;
+              }
+              CRM.entregarTarefa(p.id, p.turma, sel.data, { arquivo: r });
+              this.setState({ arquivoSubindo: false, entregaAvisoBom: true,
+                entregaAviso: L.arquivoOk });
+              this.bump();
+            });
           },
           aulaTemCorrecao: !!(entrega && (entrega.comentarios || []).length),
           aulaCorrecoes: ((entrega && entrega.comentarios) || []).map(c => ({
