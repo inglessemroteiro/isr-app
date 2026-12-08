@@ -384,17 +384,55 @@
                     <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvarSinal }}" style="font-size: 11.5px; padding: 8px 15px">Salvar sinal</button>
                   </div>
 
-                  <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; color: var(--color-tertiary-500); margin-bottom: 6px;">Valor de cada parcela</div>
+                  <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; color: var(--color-tertiary-500); margin-bottom: 6px;">Cada parcela · valor, vencimento e se ela existe</div>
                   <sc-for list="{{ ajusteParcelas }}" as="ap" hint-placeholder-count="6">
                     <div style="display: flex; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--color-button-secondary); flex-wrap: wrap;">
-                      <span style="flex: 1; min-width: 96px; font-size: 12px; font-weight: 600; color: var(--color-primary-900);">{{ ap.label }}</span>
+                      <span style="flex: 1; min-width: 96px; font-size: 12px; font-weight: 600; color: {{ ap.cor }};">{{ ap.label }}</span>
                       <span style="flex: none; font-size: 11px; color: var(--color-tertiary-500);">{{ ap.hoje }}</span>
-                      <input class="isr-campo" ref="{{ ap.ref }}" placeholder="novo valor" style="flex: none; width: 104px; padding: 7px 10px; font-size: 12px" />
+                      <input class="isr-campo" ref="{{ ap.ref }}" placeholder="novo valor" style="flex: none; width: 96px; padding: 7px 10px; font-size: 12px" />
+                      <!-- O VENCIMENTO DE CADA UMA -->
+                      <!-- O contrato tem um dia fixo. Acordo que adia um
+                           mês, ou que junta dois, precisava de data por
+                           parcela — e não existia. -->
+                      <input class="isr-campo" ref="{{ ap.vencRef }}" type="date" title="{{ ap.vencTitulo }}" style="flex: none; padding: 7px 9px; font-size: 11.5px" />
+                      <sc-if value="{{ ap.temVenc }}">
+                        <span style="flex: none; font-size: 10.5px; font-weight: 600; color: var(--color-primary-500);">{{ ap.vencTexto }}</span>
+                      </sc-if>
+                      <sc-if value="{{ ap.podeCancelar }}">
+                        <button class="isr-botao isr-botao--pilula" onclick="{{ ap.onCancelar }}" title="Tira esta parcela do contrato. O total é refeito." style="flex: none; border: 1px solid var(--color-warning-light); background: var(--color-neutral-0); color: var(--color-error); font-size: 10.5px; padding: 5px 10px">tirar</button>
+                      </sc-if>
+                      <sc-if value="{{ ap.podeVoltar }}">
+                        <button class="isr-botao isr-botao--pilula" onclick="{{ ap.onVoltar }}" title="Devolve esta parcela ao contrato." style="flex: none; background: var(--color-primary-50); color: var(--color-primary-500); font-size: 10.5px; padding: 5px 10px">devolver</button>
+                      </sc-if>
+                      <sc-if value="{{ ap.travada }}">
+                        <span style="flex: none; font-size: 10.5px; color: var(--color-tertiary-500);">paga</span>
+                      </sc-if>
                     </div>
                   </sc-for>
+                  <!-- ACRESCENTAR UMA PARCELA -->
+                  <div style="display: flex; gap: 7px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
+                    <span style="font-size: 11.5px; color: var(--color-tertiary-500);">Acrescentar parcela</span>
+                    <input class="isr-campo" ref="{{ novaParcelaMesRef }}" type="month" style="flex: none; padding: 7px 9px; font-size: 11.5px" />
+                    <input class="isr-campo" ref="{{ novaParcelaValorRef }}" placeholder="valor" style="flex: none; width: 96px; padding: 7px 10px; font-size: 12px" />
+                    <button class="isr-botao isr-botao--pilula" onclick="{{ onAddParcela }}" style="flex: none; background: var(--color-primary-50); color: var(--color-primary-500); font-size: 11px; padding: 7px 13px">Acrescentar</button>
+                  </div>
                   <div style="display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap;">
                     <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvarParcelas }}" style="font-size: 11.5px; padding: 8px 16px">Salvar parcelas</button>
                     <span style="font-size: 11.5px; color: var(--color-primary-800);">{{ totalContrato }}</span>
+                  </div>
+
+                  <!-- O QUE FOI COMBINADO -->
+                  <!-- Sem isto, o acordo vive na memória de quem o fez e
+                       some quando essa pessoa sai de férias. -->
+                  <div style="border-top: 1px solid var(--color-button-secondary); margin-top: 14px; padding-top: 12px;">
+                    <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; color: var(--color-tertiary-500); margin-bottom: 6px;">O que foi combinado</div>
+                    <textarea class="isr-campo" ref="{{ acordoRef }}" rows="3" placeholder="{{ acordoPh }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12px; line-height: 1.5; resize: vertical"></textarea>
+                    <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
+                      <button class="isr-botao isr-botao--pilula" onclick="{{ onSalvarAcordo }}" style="background: var(--color-primary-50); color: var(--color-primary-500); font-size: 11px; padding: 7px 13px">Salvar o acordo</button>
+                      <sc-if value="{{ temAcordo }}">
+                        <span style="font-size: 11px; color: var(--color-tertiary-500);">{{ acordoQuem }}</span>
+                      </sc-if>
+                    </div>
                   </div>
                 </div>
               </sc-if>
@@ -927,7 +965,15 @@ class Component extends DCLogic {
   cadTurmaRef = React.createRef();
   ctrTipoRef = React.createRef(); ctrCiclosRef = React.createRef(); ctrValorRef = React.createRef();
   ctrVencRef = React.createRef(); ctrParcelasRef = React.createRef();
-  sinalValorRef = React.createRef(); sinalVencRef = React.createRef();
+  sinalValorRef = React.createRef();
+  novaParcelaMesRef = React.createRef(); novaParcelaValorRef = React.createRef();
+  acordoRef = React.createRef();
+  // um campo de vencimento por parcela, criado sob demanda
+  vencRefs = {};
+  refDoVencimento(k) {
+    if (!this.vencRefs[k]) this.vencRefs[k] = React.createRef();
+    return this.vencRefs[k];
+  } sinalVencRef = React.createRef();
   parcelaRefs = {};
   turSelRef = React.createRef(); turNivelRef = React.createRef();
   turProfRef = React.createRef();
@@ -1058,6 +1104,10 @@ class Component extends DCLogic {
       abatidoBg: "var(--color-neutral-0)", abatidoFg: "var(--color-tertiary-500)", abatidoBorda: "transparent",
       onAbatido: () => {}, onSalvarSinal: () => {},
       onSalvarParcelas: () => {}, totalContrato: "",
+      novaParcelaMesRef: this.novaParcelaMesRef,
+      novaParcelaValorRef: this.novaParcelaValorRef, onAddParcela: () => {},
+      acordoRef: this.acordoRef, acordoPh: "", onSalvarAcordo: () => {},
+      temAcordo: false, acordoQuem: "",
       estagioBadge: stageMeta ? stageMeta.label : "",
       estagioBg: stageMeta ? stageMeta.bg : "", estagioFg: stageMeta ? stageMeta.color : "",
       nome: p.nome, statusLabel: st.label, statusColor: st.color, statusBg: st.bg,
@@ -1425,18 +1475,80 @@ class Component extends DCLogic {
         this.bump();
       };
 
-      out.ajusteParcelas = (c ? (c.meses || []) : []).filter(m => !m.cancelada).map(m => {
+      // A parcela CANCELADA continua na lista, apagada e com o botão
+      // de devolver: sumir com ela escondia o que o acordo fez, e
+      // desfazer um engano exigiria refazer o contrato.
+      out.ajusteParcelas = (c ? (c.meses || []) : []).map(m => {
         if (!this.parcelaRefs[m.key]) this.parcelaRefs[m.key] = React.createRef();
-        return { label: m.label, hoje: m.valor, ref: this.parcelaRefs[m.key], key: m.key };
+        return {
+          label: m.label + (m.cancelada ? " · fora do acordo" : ""),
+          cor: m.cancelada ? "var(--color-tertiary-200)" : "var(--color-primary-900)",
+          hoje: m.valor, ref: this.parcelaRefs[m.key], key: m.key,
+          vencRef: this.refDoVencimento(m.key),
+          vencTitulo: m.venc
+            ? ("Vence em " + CRM.ddmm(m.venc))
+            : "Sem data própria: vale o dia do contrato",
+          // O campo volta vazio depois de salvar, porque campo em branco
+          // deixa a parcela como está. Sem este texto, a data acordada
+          // ficaria só no título do campo, visível apenas ao passar o
+          // mouse — e no celular, em lugar nenhum.
+          temVenc: !!m.venc,
+          vencTexto: m.venc ? "vence " + CRM.ddmm(m.venc) : "",
+          // parcela paga é dinheiro que já entrou: mexer nela desfaria
+          // o Caixa sem desfazer o pagamento
+          travada: !!m.pago,
+          podeCancelar: !m.pago && !m.cancelada,
+          podeVoltar: !m.pago && !!m.cancelada,
+          onCancelar: () => { CRM.cancelarParcela(p.id, m.key, 0); this.bump(); },
+          onVoltar: () => { CRM.addParcela(p.id, { key: m.key, valor: m.valor }, 0); this.bump(); }
+        };
       });
+      out.novaParcelaMesRef = this.novaParcelaMesRef;
+      out.novaParcelaValorRef = this.novaParcelaValorRef;
+      out.onAddParcela = () => {
+        const mes = (this.novaParcelaMesRef.current && this.novaParcelaMesRef.current.value || "").trim();
+        const val = (this.novaParcelaValorRef.current && this.novaParcelaValorRef.current.value || "").trim();
+        CRM.addParcela(p.id, { key: mes, valor: val }, 0);
+        if (this.novaParcelaMesRef.current) this.novaParcelaMesRef.current.value = "";
+        if (this.novaParcelaValorRef.current) this.novaParcelaValorRef.current.value = "";
+        this.bump();
+      };
+      const acordoAtual = (c && c.acordo) || null;
+      out.acordoRef = this.acordoRef;
+      out.acordoPh = acordoAtual ? acordoAtual.texto
+        : "Ex.: parcela de janeiro adiada para fevereiro, a pedido dela, sem juros.";
+      out.temAcordo = !!acordoAtual;
+      out.acordoQuem = acordoAtual
+        ? [acordoAtual.por, acordoAtual.em ? CRM.ddmm(String(acordoAtual.em).slice(0, 10)) : ""]
+            .filter(Boolean).join(" · ")
+        : "";
+      out.onSalvarAcordo = () => {
+        const t = (this.acordoRef.current && this.acordoRef.current.value || "").trim();
+        // campo em branco NÃO apaga o que já está escrito: só o botão
+        // com o campo zerado de propósito faria isso, e apagar o acordo
+        // por engano é pior do que deixá-lo velho
+        if (!t) return;
+        CRM.setAcordoDoContrato(p.id, t, 0);
+        if (this.acordoRef.current) this.acordoRef.current.value = "";
+        this.bump();
+      };
       out.onSalvarParcelas = () => {
         (c ? (c.meses || []) : []).forEach(m => {
+          // parcela paga não se mexe
+          if (m.pago) return;
           const r = this.parcelaRefs[m.key];
           const v = (r && r.current && r.current.value || "").trim();
           // campo em branco deixa a parcela como está
-          if (!v) return;
-          CRM.setParcelaValor(p.id, m.key, v, 0);
-          if (r && r.current) r.current.value = "";
+          if (v) {
+            CRM.setParcelaValor(p.id, m.key, v, 0);
+            if (r && r.current) r.current.value = "";
+          }
+          const rv = this.vencRefs[m.key];
+          const d = (rv && rv.current && rv.current.value || "").trim();
+          if (d) {
+            CRM.setParcelaVencimento(p.id, m.key, d, 0);
+            if (rv && rv.current) rv.current.value = "";
+          }
         });
         this.bump();
       };

@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-l",
+  numero: "2026.12.08-m",
   data: "08/12/2026",
-  nota: "A turma muda de presencial para online na tela dela, e o título não se repete"
+  nota: "O acordo de pagamento cabe no contrato: parcela a mais, parcela a menos, vencimento próprio e o que foi combinado"
 };

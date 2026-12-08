@@ -1861,6 +1861,113 @@
     });
   }
 
+  // ── O ACORDO QUE A ESCOLA FEZ COM A PESSOA ────────────────────
+  //
+  // O contrato nascia na matrícula e, depois, só o VALOR de cada
+  // parcela podia ser ajustado. Acordo que muda quantas parcelas são,
+  // ou quando cada uma vence, não cabia em lugar nenhum: a Érika
+  // combinava com a aluna e não tinha onde registrar.
+  //
+  // São quatro operações, e todas passam por aqui para o histórico
+  // ficar com elas: acrescentar uma parcela, cancelar uma parcela,
+  // mudar o vencimento de uma, e escrever o que foi combinado.
+  //
+  // Parcela PAGA não se mexe: ela é dinheiro que já entrou, e mudá-la
+  // desfaria o Caixa sem desfazer o pagamento.
+
+  // Qual contrato: o vigente é o primeiro da lista, e é o padrão. O
+  // índice existe para quem precisa mexer num anterior.
+  function contratoDe(p, contratoIdx) {
+    var cs = (p && p.contratos) || [];
+    var idx = contratoIdx === undefined || contratoIdx === null ? 0 : parseInt(contratoIdx, 10);
+    return cs[idx] || null;
+  }
+  function addParcela(pessoaId, dados, contratoIdx) {
+    dados = dados || {};
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      var moeda = c.moeda || p.moeda || "R$";
+      c.meses = c.meses || [];
+      // o mês: o que a escola escreveu, ou o seguinte ao último
+      var chave = String(dados.key || "").trim();
+      if (!/^\d{4}-\d{2}$/.test(chave)) {
+        var ultima = c.meses[c.meses.length - 1];
+        chave = ultima ? mesSeguinte(ultima.key).key : mesAtualKey();
+      }
+      // mês repetido não vira duas linhas: a escola quis corrigir o
+      // valor, e é isso que acontece
+      var existente = c.meses.filter(function (m) { return m.key === chave; })[0];
+      var valor = dados.valor !== undefined && dados.valor !== null && dados.valor !== ""
+        ? (/[R$€]/.test(String(dados.valor)) ? String(dados.valor)
+            : fmtMoney(moeda, parseMoney(dados.valor)))
+        : (c.parcelaValor || fmtMoney(moeda, 0));
+      if (existente) {
+        if (existente.cancelada) {
+          delete existente.cancelada;
+          pushHist(p, "contrato", "Parcela de " + existente.label + " devolvida ao contrato");
+        }
+        existente.valor = valor;
+      } else {
+        var pr = chave.split("-");
+        c.meses.push({ key: chave, label: MES_NOMES[parseInt(pr[1], 10) - 1],
+          valor: valor, pago: false });
+        c.meses.sort(function (a, b) { return a.key < b.key ? -1 : 1; });
+        pushHist(p, "contrato", "Parcela de " + MES_NOMES[parseInt(pr[1], 10) - 1]
+          + " acrescentada: " + valor);
+      }
+      c.parcelas = c.meses.filter(function (m) { return !m.cancelada; }).length;
+      c.valorTotal = fmtMoney(moeda, somaDoContrato(c));
+    });
+  }
+  function cancelarParcela(pessoaId, mesKey, contratoIdx) {
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      var moeda = c.moeda || p.moeda || "R$";
+      (c.meses || []).forEach(function (m) {
+        if (m.key !== mesKey) return;
+        // parcela paga é dinheiro que já entrou: cancelá-la desfaria o
+        // Caixa sem desfazer o pagamento
+        if (m.pago) return;
+        m.cancelada = true;
+        pushHist(p, "contrato", "Parcela de " + m.label + " cancelada no acordo");
+      });
+      c.parcelas = (c.meses || []).filter(function (m) { return !m.cancelada; }).length;
+      c.valorTotal = fmtMoney(moeda, somaDoContrato(c));
+    });
+  }
+  function setParcelaVencimento(pessoaId, mesKey, dataIso, contratoIdx) {
+    var d = String(dataIso || "").trim();
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      (c.meses || []).forEach(function (m) {
+        if (m.key !== mesKey) return;
+        var antes = m.venc || "";
+        if (d) m.venc = d; else delete m.venc;
+        pushHist(p, "contrato", "Vencimento de " + m.label + ": "
+          + (antes ? ddmm(antes) : "dia padrão") + " → " + (d ? ddmm(d) : "dia padrão"));
+      });
+    });
+  }
+  // O que foi combinado, escrito por quem combinou. Sem isto, o acordo
+  // vive na memória de uma pessoa e some quando ela sai de férias.
+  function setAcordoDoContrato(pessoaId, texto, contratoIdx, por) {
+    var t = String(texto == null ? "" : texto).trim().slice(0, 1200);
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      if (!t) {
+        if (c.acordo) { delete c.acordo; pushHist(p, "contrato", "Acordo removido"); }
+        return;
+      }
+      c.acordo = { texto: t, por: String(por || (gestaoUser() || {}).nome || ""),
+        em: new Date().toISOString() };
+      pushHist(p, "contrato", "Acordo registrado: " + t.slice(0, 120));
+    });
+  }
+
   // O total de um contrato é a soma das parcelas, não a multiplicação —
   // basta uma parcela diferente para os dois números se separarem. O sinal
   // soma sempre: ele é dinheiro que a pessoa paga. O que a marca "abatido"
@@ -19805,6 +19912,10 @@
     getCobranca: getCobranca, alunasSemPlano: alunasSemPlano,
     cobrancaStatus: cobrancaStatus, cobrancaResumo: cobrancaResumo,
     setParcelaPaga: setParcelaPaga, setParcelaValor: setParcelaValor,
+    // o acordo: acrescentar, cancelar, remarcar e registrar o combinado
+    addParcela: addParcela, cancelarParcela: cancelarParcela,
+    setParcelaVencimento: setParcelaVencimento,
+    setAcordoDoContrato: setAcordoDoContrato,
     setSinal: setSinal, somaDoContrato: somaDoContrato, entradasPrevistas: entradasPrevistas,
     MES_NOMES: MES_NOMES, mesSeguinte: mesSeguinte, mesAnterior: mesAnterior,
     parseMoney: parseMoney, fmtMoney: fmtMoney, mesAtualKey: mesAtualKey,
