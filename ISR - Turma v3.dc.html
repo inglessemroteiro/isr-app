@@ -560,6 +560,44 @@
                 <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ planoOnSalvar }}" style="align-self: flex-start; padding: 10px 17px; font-size: 13px">{{ tSalvarRoteiro }}</button>
               </sc-if>
 
+              <!-- O QUE AS ALUNAS ENTREGARAM -->
+              <!-- A chamada guardava um fez/não fez. O que faltava era a
+                   entrega: o que a aluna escreveu e o arquivo que ela
+                   mandou. Sem isso a tarefa era cobrada por WhatsApp e
+                   corrigida por WhatsApp, e nada disso voltava para a
+                   aula. Fica aqui, ao lado do homework que a pediu. -->
+              <sc-if value="{{ hwTemEntregas }}">
+                <div style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+                  <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ hwTitulo }}</div>
+                  <sc-for list="{{ hwEntregas }}" as="en" hint-placeholder-count="3">
+                    <div style="border-top: 1px solid var(--color-divider); padding-top: 10px">
+                      <div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap">
+                        <span style="font-size: 13.5px; font-weight: 700; color: var(--color-primary-900)">{{ en.nome }}</span>
+                        <span style="font-size: 11.5px; color: var(--color-tertiary-500)">{{ en.quando }}</span>
+                        <span style="font-size: 11.5px; font-weight: 700; color: {{ en.estadoCor }}">{{ en.estado }}</span>
+                      </div>
+                      <div style="font-size: 13.5px; line-height: 1.55; color: var(--color-primary-800); margin-top: 5px; white-space: pre-wrap">{{ en.texto }}</div>
+                      <sc-for list="{{ en.arquivos }}" as="ar" hint-placeholder-count="1">
+                        <a href="{{ ar.url }}" target="_blank" rel="noopener" style="display: inline-block; margin-top: 5px; font-size: 12.5px; font-weight: 700; color: var(--color-primary-500); text-decoration: none">{{ ar.nome }} →</a>
+                      </sc-for>
+                      <sc-for list="{{ en.comentarios }}" as="cm" hint-placeholder-count="1">
+                        <div style="background: var(--color-primary-50); border-radius: 12px; padding: 8px 11px; margin-top: 6px">
+                          <div style="font-size: 13px; line-height: 1.5; color: var(--color-primary-900); white-space: pre-wrap">{{ cm.texto }}</div>
+                          <div style="font-size: 11px; color: var(--color-tertiary-500); margin-top: 3px">{{ cm.quem }}</div>
+                        </div>
+                      </sc-for>
+                      <div style="display: flex; gap: 7px; flex-wrap: wrap; margin-top: 7px">
+                        <input class="isr-campo" ref="{{ en.ref }}" placeholder="{{ hwCorrigirPh }}" style="flex: 1 1 200px; min-width: 0; padding: 8px 11px; font-size: 12.5px" />
+                        <button class="isr-botao isr-botao--pilula" onclick="{{ en.onCorrigir }}" style="flex: none; background: var(--color-primary-50); color: var(--color-primary-500); font-size: 12.5px; padding: 8px 14px">{{ hwCorrigirBotao }}</button>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ hwSemEntregas }}">
+                <div style="font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.55">{{ hwSemEntregasTexto }}</div>
+              </sc-if>
+
               <!-- O RODAPÉ -->
               <!-- Como a turma trabalha, e a porta para ver o plano com
                    os olhos da aluna antes de publicar. -->
@@ -746,6 +784,13 @@ class Component extends DCLogic {
   pePalavrasRef = React.createRef(); peHwRef = React.createRef();
   peStartersRef = React.createRef(); peObjetivoRef = React.createRef();
   peTituloSessaoRef = React.createRef();
+  // um campo de correção por aluna, criado sob demanda: quem está na
+  // turma muda, e a tela não pode depender de uma lista escrita à mão
+  hwRefs = {};
+  refDaEntrega(pessoaId) {
+    if (!this.hwRefs[pessoaId]) this.hwRefs[pessoaId] = React.createRef();
+    return this.hwRefs[pessoaId];
+  }
 
   // Os campos do roteiro só existem depois que a tela desenha, então
   // entrar em modo de ajuste espera o campo nascer para escrever nele.
@@ -1266,7 +1311,9 @@ class Component extends DCLogic {
       planoEtapas: [], planoEditando: false, planoLendo: true,
       planoFases: [], planoOnAddEtapa: () => {}, planoPalavras: [], planoSemPalavras: true,
       planoStarters: [], planoSemStarters: true,
-      planoHomework: "", planoOnSalvar: () => {} }, refs);
+      planoHomework: "", planoOnSalvar: () => {},
+      hwTemEntregas: false, hwSemEntregas: false, hwEntregas: [], hwTitulo: "",
+      hwSemEntregasTexto: "", hwCorrigirPh: "", hwCorrigirBotao: "" }, refs);
 
     const ocup = CRM.ocupacaoTurmas();
     let u = ocup.filter(t => t.id === this.turmaId())[0];
@@ -1920,6 +1967,55 @@ class Component extends DCLogic {
         this.setState({ planoAjuste: false, planoErro: "" });
         this.bump();
       },
+
+      // ── O QUE AS ALUNAS ENTREGARAM NESTA SESSÃO ────────────────
+      //
+      // A chamada guardava um fez/não fez. Aqui está a entrega: o texto
+      // que a aluna escreveu, o arquivo que ela mandou, e o lugar de
+      // responder. A data vem de datasDasSessoes, a mesma fonte que o
+      // app da aluna usa — as duas telas falam da mesma aula.
+      ...(() => {
+        const datas = (CRM.datasDasSessoes ? CRM.datasDasSessoes(u.id) : {}) || {};
+        const dSess = pAtual ? ((datas[pAtual.n] || datas[String(pAtual.n)] || {}).data || "") : "";
+        const label = u.nivel + " · " + u.turma;
+        const lista = (dSess && CRM.entregasDaAula) ? CRM.entregasDaAula(label, dSess) : [];
+        return {
+          hwTemEntregas: lista.length > 0,
+          hwSemEntregas: !!pAtual && lista.length === 0,
+          hwTitulo: Tr("Homework handed in · ", "Tarefa entregue · ")
+            + lista.length + (lista.length === 1 ? Tr(" student", " aluna") : Tr(" students", " alunas")),
+          hwSemEntregasTexto: !dSess
+            ? Tr("This session has no date yet, so there is nowhere to hand homework in.",
+                 "Esta sessão ainda não tem data, então não há onde entregar a tarefa.")
+            : Tr("Nobody has handed in the homework for this session yet.",
+                 "Ninguém entregou a tarefa desta sessão ainda."),
+          hwCorrigirPh: Tr("Write back to her", "Escreva para ela"),
+          hwCorrigirBotao: Tr("Send", "Enviar"),
+          hwEntregas: lista.map(en => ({
+            nome: en.nome,
+            quando: en.em ? CRM.ddmm(String(en.em).slice(0, 10)) : "",
+            estado: en.corrigida ? Tr("answered", "respondida") : Tr("to answer", "por responder"),
+            estadoCor: en.corrigida ? "var(--color-success-dark)" : "var(--color-warning-dark)",
+            texto: en.texto || Tr("(file only)", "(só arquivo)"),
+            arquivos: en.arquivos || [],
+            comentarios: (en.comentarios || []).map(c => ({
+              texto: c.texto,
+              quem: [c.por ? CRM.firstName(c.por) : "",
+                c.em ? CRM.ddmm(String(c.em).slice(0, 10)) : ""].filter(Boolean).join(" · ")
+            })),
+            ref: this.refDaEntrega(en.pessoaId),
+            onCorrigir: () => {
+              const campo = this.refDaEntrega(en.pessoaId).current;
+              const txt = ((campo && campo.value) || "").trim();
+              if (!txt || !CRM.comentarEntrega) return;
+              CRM.comentarEntrega(en.pessoaId, label, dSess, txt);
+              if (campo) campo.value = "";
+              this.bump();
+            }
+          }))
+        };
+      })(),
+
       tMateriais: aba === "materiais", tRenovacao: aba === "renov",
 
       // ── a ficha da turma ──

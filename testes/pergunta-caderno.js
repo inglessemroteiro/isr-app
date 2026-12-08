@@ -105,15 +105,18 @@ const P = require("./preparar.js");
   }, cen);
   await p.goto(P.endereco("ISR - Aluna v4.dc.html") + "?id=" + cen.alunaId);
   await p.waitForTimeout(3000);
+  // "Meu caderno" saiu do menu da aluna: no lugar das duas portas de
+  // "estudar" ficou a página da turma. A pergunta continua chegando
+  // nela — é o que esta suíte guarda, e não em qual tela ela aparece.
   await p.evaluate(() => {
     const e = [...document.querySelectorAll("aside div, aside a, aside button, nav div")]
-      .filter(x => /^Meu caderno/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
+      .filter(x => /^A minha turma/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
     if (e) e.click();
   });
   await p.waitForTimeout(1600);
-  const noCaderno = await p.evaluate(() => document.querySelector("main").innerText);
-  T("a pergunta chega ao caderno inteira", noCaderno.indexOf(FRASE) >= 0,
-    (noCaderno.match(/What[^\n]*/) || [""])[0]);
+  const naTurma = await p.evaluate(() => document.querySelector("main").innerText);
+  T("a pergunta chega inteira à página da aluna", naTurma.indexOf(FRASE) >= 0,
+    (naTurma.match(/What[^\n]*/) || [""])[0]);
 
   T("nenhum erro de página", erros.length === 0, erros);
   await b.close();

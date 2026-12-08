@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-c",
+  numero: "2026.12.08-f",
   data: "08/12/2026",
-  nota: "Leitura recusada não grava por cima, e o aviso diz onde a chave se configura"
+  nota: "A renovação se conta sobre os contratos que vencem, e a campanha tem meta de leads"
 };

@@ -305,6 +305,13 @@ class Component extends DCLogic {
     // Matrículas do ciclo — não pela data em que as aulas começam.
     const mc = CRM.matriculasDoCiclo ? CRM.matriculasDoCiclo() : { feitas: 0, meta: 0 };
     const pm = CRM.progressoMetas();
+    // a renovação contada sobre o que vence de verdade, e os leads da
+    // campanha. Vêm do progressoMetas para as duas telas contarem o
+    // mesmo — escrever a conta aqui foi como o painel acabou com um
+    // número ao lado de uma lista que dizia outro.
+    const rp = pm.renovacaoPeriodo || { pct: 0, meta: 0, confirmadas: 0, aRenovar: 0,
+      aDecidir: 0, perdidas: 0 };
+    const lp = pm.leadsPeriodo || { meta: 0, novos: 0, faltam: 0 };
     const pct = (a, b) => (b > 0 ? Math.min(100, Math.round(100 * a / b)) : 0) + "%";
 
     // ── números dos cartões ───────────────────────────────────
@@ -363,6 +370,13 @@ class Component extends DCLogic {
       { titulo: "Marketing", faixa: "var(--color-tertiary-100)", perfis: ["gestora", "comercial"],
         linhas: [
           { k: "leads na semana", v: String(leadsSemana), cor: "var(--color-primary-900)" },
+          // A META DE LEADS DA CAMPANHA
+          // "leads na semana: 0" sozinho não diz se está perto ou
+          // longe. A linha só aparece quando há campanha configurada:
+          // meta zero não vira "0 / 0" na tela.
+          ...(lp.meta ? [{ k: "leads da campanha",
+            v: lp.novos + " / " + lp.meta,
+            cor: lp.faltam ? "var(--color-primary-900)" : "var(--color-success-dark)" }] : []),
           { k: "renovação no ano", v: ret.taxa === null ? "—" : ret.taxa + "%", cor: "var(--color-primary-900)" }
         ],
         links: [{ label: "Marketing", href: "ISR%20-%20Marketing%20v3.dc.html" }] }
@@ -399,9 +413,24 @@ class Component extends DCLogic {
         { label: "Matrículas do ciclo " + (mc.ciclo || ""), valor: mc.feitas + " / " + mc.meta,
           pct: pct(mc.feitas, mc.meta), cor: "var(--color-button-primary)",
           sub: mc.faltam ? "faltam " + mc.faltam : "meta alcançada" },
-        { label: "Renovações", valor: pm.renovacoes + " / " + pm.metaRenovacoes,
-          pct: pct(pm.renovacoes, pm.metaRenovacoes), cor: "var(--color-secondary-500)",
-          sub: Math.max(0, pm.metaRenovacoes - pm.renovacoes) + " em aberto" }
+        // ── RENOVAÇÕES ──────────────────────────────────────────
+        //
+        // "0 / 6 · 6 em aberto" era a distância até um número escrito
+        // à mão, e lia-se como "6 contratos esperando renovação". Com
+        // a meta em percentual, o número de baixo passa a ser o que a
+        // escola pediu na reunião: quantas VENCEM, quantas foram
+        // confirmadas e quantas faltam decidir.
+        (rp.pct
+          ? { label: "Renovações · meta " + rp.pct + "%",
+              valor: rp.confirmadas + " / " + rp.meta,
+              pct: pct(rp.confirmadas, rp.meta), cor: "var(--color-secondary-500)",
+              sub: rp.aRenovar
+                ? (rp.aRenovar + " vencem · " + rp.aDecidir + " a decidir"
+                   + (rp.perdidas ? " · " + rp.perdidas + " não renovaram" : ""))
+                : "nenhum contrato vence nesta janela" }
+          : { label: "Renovações", valor: pm.renovacoes + " / " + pm.metaRenovacoes,
+              pct: pct(pm.renovacoes, pm.metaRenovacoes), cor: "var(--color-secondary-500)",
+              sub: Math.max(0, pm.metaRenovacoes - pm.renovacoes) + " para a meta" })
       ],
       areas: AREAS
     };
