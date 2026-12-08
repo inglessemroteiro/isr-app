@@ -6418,7 +6418,23 @@
     // dizia "chave do sistema", que é consequência, não causa.
     sem_sessao: "A sua entrada no site expirou. As suas alterações continuam salvas neste "
       + "aparelho e sobem assim que você entrar de novo: use o botão \"entrar de novo\" e "
-      + "informe o seu e-mail. Não é a chave do sistema — ela nem chegou a ser usada."
+      + "informe o seu e-mail. Não é a chave do sistema — ela nem chegou a ser usada.",
+    // ── ENTROU SEM SENHA, PELA PORTA DE TRANSIÇÃO ─────────────
+    //
+    // O portão tem uma entrada que se abre quando o Identity diz que
+    // não existe conta para aquele e-mail: a pessoa entra sem senha e
+    // o aparelho fica com a sessão da escola, mas SEM token nenhum.
+    // Daí em diante toda chamada às funções do site responde 401, e
+    // responde para sempre — sair e entrar pela mesma porta repete o
+    // mesmo estado. Nenhuma troca de chave resolve isso.
+    //
+    // É diferente de sessão vencida, e precisava de frase própria:
+    // "entre de novo" mandava a pessoa repetir exatamente o que a
+    // deixou assim.
+    sem_conta: "Este aparelho entrou sem senha, porque o site não tem conta criada para o "
+      + "seu e-mail. A entrada vale para ver o sistema, mas nada é enviado ao banco central: "
+      + "é por isso que a sincronização falha mesmo com a chave correta. Para resolver, é "
+      + "preciso criar a conta do seu e-mail no site (convite da Equipe) e entrar com senha."
   };
   // A recusa vem com o texto do Apps Script. Separar a recusa de chave
   // das outras é o que transforma "respondeu sem dados" em uma frase
@@ -6436,7 +6452,13 @@
   // Então quem decide o motivo é o CAMINHO, e não o texto da última
   // recusa.
   function motivoDaRecusa(txt, padrao) {
-    if (ultimaVia && ultimaVia.causa === "sem_sessao") return "sem_sessao";
+    if (ultimaVia && ultimaVia.causa === "sem_sessao") {
+      // Sessão VENCIDA e aparelho que nunca teve sessão são coisas
+      // diferentes, e davam a mesma frase: "entre de novo" mandava
+      // quem entrou sem senha repetir exatamente o que o deixou assim.
+      // Quem distingue é a existência do token guardado.
+      return tokenGestaoGuardado() ? "sem_sessao" : "sem_conta";
+    }
     if (recusaDeChave(txt)) return "chave_invalida";
     return padrao;
   }

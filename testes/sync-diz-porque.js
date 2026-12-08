@@ -169,6 +169,8 @@ const P = require("./preparar.js");
   });
   T("o motivo é a sessão, e não a chave",
     semSessao.estado.motivo === "sem_sessao", semSessao.estado);
+  T("e a conta existe: o que venceu foi a sessão",
+    /entrada no site expirou/.test(semSessao.diag.recado || ""), semSessao.diag.recado);
   T("a frase fala da entrada no site, não de ISR_BASE_CHAVE",
     /entrada no site expirou/.test(semSessao.diag.recado || ""), semSessao.diag.recado);
   T("e diz, com todas as letras, que não é a chave",
@@ -186,6 +188,43 @@ const P = require("./preparar.js");
   });
   await p.waitForTimeout(400);
   T("o selo oferece a saída: entrar de novo", saida.tem, saida);
+
+  // ── ENTROU SEM SENHA: OUTRA COISA, OUTRA FRASE ────────────────
+  //
+  // O portão tem uma entrada que se abre quando o site não tem conta
+  // para aquele e-mail: a pessoa entra sem senha e o aparelho fica com
+  // a sessão da escola, mas SEM token. Toda chamada responde 401, e
+  // responde para sempre. "Entre de novo" mandava essa pessoa repetir
+  // exatamente o que a deixou assim.
+  console.log("\n— aparelho que entrou sem senha —");
+  const semConta = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    // o estado de quem passou pela porta de transição: sessão da
+    // escola sem token nenhum
+    localStorage.removeItem("isr_gestao_token");
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    window.fetch = (u, o) => {
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, erro: "entre na gestão para falar com a base" }, 401);
+      }
+      if (/script\.teste\.local/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), diag: C.syncDiagnostico() };
+  });
+  T("sem token guardado, o motivo é a falta de conta",
+    semConta.estado.motivo === "sem_conta", semConta.estado);
+  T("a frase diz que o aparelho entrou sem senha",
+    /entrou sem senha/.test(semConta.diag.recado || ""), semConta.diag.recado);
+  T("e explica por que a chave correta não resolve",
+    /mesmo com a chave correta/.test(semConta.diag.recado || ""), semConta.diag.recado);
+  T("mandando criar a conta, e não entrar de novo",
+    /criar a conta/.test(semConta.diag.recado || ""), semConta.diag.recado);
 
   // ── QUAL DAS DUAS CAUSAS DA CHAVE ─────────────────────────────
   //

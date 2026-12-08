@@ -444,7 +444,7 @@
       // controle.
       var antigo = document.getElementById("isr-shell-entrar-de-novo");
       if (antigo && antigo.parentNode) antigo.parentNode.removeChild(antigo);
-      if (d && d.motivo === "sem_sessao") {
+      if (d && (d.motivo === "sem_sessao" || d.motivo === "sem_conta")) {
         var entrar = document.createElement("button");
         entrar.id = "isr-shell-entrar-de-novo";
         entrar.textContent = "entrar de novo";

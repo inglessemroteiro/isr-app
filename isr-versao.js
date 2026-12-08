@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-h",
+  numero: "2026.12.08-i",
   data: "08/12/2026",
-  nota: "Sessão vencida é dita como sessão vencida, com o botão de entrar de novo ali"
+  nota: "Quem entrou sem senha é avisado disso, e não mandado trocar a chave"
 };
