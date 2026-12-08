@@ -48,13 +48,26 @@ const P = require("./preparar.js");
     const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
       { status: st || 200, headers: { "Content-Type": "application/json" } }));
     const lido = { ok: true, data: { pessoas: [], atualizadoEm: "2026-11-13T10:00:00.000Z" } };
+    // A função do site RELAIA o que o Apps Script responde, com o
+    // cabeçalho que diz se ela mandou a chave. Ela respondia 401 aqui,
+    // e 401 é outra coisa — é sessão vencida, e o motivo passou a ser
+    // esse. Para falar da CHAVE, o caminho tem de estar de pé.
+    const relaia = (o, hs) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: 200,
+        headers: Object.assign({ "Content-Type": "application/json" }, hs || {}) }));
     window.fetch = (u, o) => {
       const url = String(u);
-      // a função do site responde 401: é o caminho que cai no direto
-      if (/netlify\/functions\/base/.test(url)) return json({}, 401);
+      const corpo = String((o && o.body) || "");
+      if (/netlify\/functions\/base/.test(url)) {
+        if (m === "fora") return Promise.reject(new TypeError("Failed to fetch"));
+        if (m === "recusa" && /sistemaSave/.test(corpo)) {
+          return relaia({ ok: false, error: "chave do sistema ausente ou inválida" },
+            { "x-isr-chave": "sim" });
+        }
+        return relaia(lido, { "x-isr-chave": "sim" });
+      }
       if (/script\.teste\.local/.test(url)) {
         if (m === "fora") return Promise.reject(new TypeError("Failed to fetch"));
-        const corpo = String((o && o.body) || "");
         if (m === "recusa" && /sistemaSave/.test(corpo)) {
           return json({ ok: false, error: "chave do sistema ausente ou inválida" });
         }
@@ -113,12 +126,198 @@ const P = require("./preparar.js");
   // frase na tela, e são coisas diferentes de consertar. Aqui a função
   // responde 401 e o pedido cai no caminho direto: o detalhe tem de
   // dizer isso, porque o navegador não tem a chave e nem pode ter.
-  T("o detalhe diz que a resposta veio pelo caminho direto",
-    /Apps Script direto/.test(recusou.estado.detalhe || ""), recusou.estado.detalhe);
-  T("e que é a função do site que precisa voltar",
-    /função do site/.test(recusou.estado.detalhe || ""), recusou.estado.detalhe);
+  // Aqui o caminho está de pé: a função respondeu e MANDOU a chave.
+  // Então a recusa é de verdade sobre a chave, e o aviso diz qual das
+  // duas causas é — as duas existem e são diferentes.
+  T("o aviso diz que as duas chaves são diferentes",
+    /são DIFERENTES/.test(recusou.estado.comoResolver || ""), recusou.estado.comoResolver);
+  T("mandando conferir sem espaço e sem aspas",
+    /aspas/.test(recusou.estado.comoResolver || ""), recusou.estado.comoResolver);
   const via = await p.evaluate(() => window.ISRCRM.viaDaBase());
-  T("o caminho usado fica registrado", via.via === "direto", via);
+  T("o caminho usado fica registrado", via.via === "funcao", via);
+  T("e que a função mandou a chave", via.chave === "sim", via);
+
+  // ── CAUSA, E NÃO CONSEQUÊNCIA ─────────────────────────────────
+  //
+  // A entrada na gestão e a sessão do Netlify Identity são duas coisas
+  // e elas se separam: o app continua aberto com o nome da pessoa, o
+  // token vence, a função do site responde 401, o pedido cai no
+  // caminho direto e o Apps Script recusa por falta de chave.
+  //
+  // A tela dizia "chave do sistema" — que é consequência. A chave está
+  // certa; ela nem chegou a ser usada. Quem decide o motivo é o
+  // CAMINHO, e não o texto da última recusa.
+  console.log("\n— sessão vencida não é problema de chave —");
+  const semSessao = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    window.fetch = (u, o) => {
+      // a função não reconhece a sessão
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, erro: "entre na gestão para falar com a base" }, 401);
+      }
+      // e o Apps Script, alcançado direto, recusa por chave
+      if (/script\.teste\.local/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), diag: C.syncDiagnostico(), via: C.viaDaBase() };
+  });
+  T("o motivo é a sessão, e não a chave",
+    semSessao.estado.motivo === "sem_sessao", semSessao.estado);
+  T("e a conta existe: o que venceu foi a sessão",
+    /entrada no site expirou/.test(semSessao.diag.recado || ""), semSessao.diag.recado);
+  T("a frase fala da entrada no site, não de ISR_BASE_CHAVE",
+    /entrada no site expirou/.test(semSessao.diag.recado || ""), semSessao.diag.recado);
+  T("e diz, com todas as letras, que não é a chave",
+    /não é a chave do sistema/i.test(semSessao.diag.recado || ""), semSessao.diag.recado);
+  T("dizendo que o que está salvo não se perde",
+    /salvas neste aparelho/.test(semSessao.diag.recado || ""), semSessao.diag.recado);
+  T("o diagnóstico leva o motivo para a tela",
+    semSessao.diag.motivo === "sem_sessao", semSessao.diag);
+
+  const saida = await p.evaluate(() => {
+    const selo = document.getElementById("isr-shell-sync");
+    if (selo) selo.click();
+    const bt = document.getElementById("isr-shell-entrar-de-novo");
+    return { tem: !!bt, texto: bt ? bt.textContent.trim() : "" };
+  });
+  await p.waitForTimeout(400);
+  T("o selo oferece a saída: entrar de novo", saida.tem, saida);
+
+  // ── ENTROU SEM SENHA: OUTRA COISA, OUTRA FRASE ────────────────
+  //
+  // O portão tem uma entrada que se abre quando o site não tem conta
+  // para aquele e-mail: a pessoa entra sem senha e o aparelho fica com
+  // a sessão da escola, mas SEM token. Toda chamada responde 401, e
+  // responde para sempre. "Entre de novo" mandava essa pessoa repetir
+  // exatamente o que a deixou assim.
+  console.log("\n— aparelho que entrou sem senha —");
+  const semConta = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    // o estado de quem passou pela porta de transição: sessão da
+    // escola sem token nenhum
+    localStorage.removeItem("isr_gestao_token");
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    window.fetch = (u, o) => {
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, erro: "entre na gestão para falar com a base" }, 401);
+      }
+      if (/script\.teste\.local/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), diag: C.syncDiagnostico() };
+  });
+  T("sem token guardado, o motivo é a falta de conta",
+    semConta.estado.motivo === "sem_conta", semConta.estado);
+  T("a frase diz que o aparelho entrou sem senha",
+    /entrou sem senha/.test(semConta.diag.recado || ""), semConta.diag.recado);
+  T("e explica por que a chave correta não resolve",
+    /mesmo com a chave correta/.test(semConta.diag.recado || ""), semConta.diag.recado);
+  T("mandando criar a conta, e não entrar de novo",
+    /criar a conta/.test(semConta.diag.recado || ""), semConta.diag.recado);
+
+  // ── QUAL DAS DUAS CAUSAS DA CHAVE ─────────────────────────────
+  //
+  // "chave do sistema ausente ou inválida" tem duas causas, e elas
+  // davam a MESMA frase: ou o Netlify não tem a variável e a função
+  // não mandou nada, ou as duas existem e são diferentes. Uma se
+  // resolve configurando, a outra conferindo letra por letra.
+  //
+  // A função diz num cabeçalho SE mandou a chave. Nunca o valor dela.
+  console.log("\n— a função responde, mas sem a chave —");
+  const semChaveNoSite = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st, hs) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200,
+        headers: Object.assign({ "Content-Type": "application/json" }, hs || {}) }));
+    window.fetch = (u) => {
+      // a função RESPONDE (o caminho está de pé), mas avisa que não
+      // tem a chave; o Apps Script recusa
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" },
+          200, { "x-isr-chave": "nao" });
+      }
+      return window.__original(u);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), via: C.viaDaBase() };
+  });
+  T("o caminho usado é a função do site, e não o direto",
+    semChaveNoSite.via.via === "funcao", semChaveNoSite.via);
+  T("a função diz que não mandou chave", semChaveNoSite.via.chave === "nao",
+    semChaveNoSite.via);
+  T("e o aviso manda configurar a variável no site",
+    /ISR_BASE_CHAVE não chegou/.test(semChaveNoSite.estado.comoResolver || ""),
+    semChaveNoSite.estado.comoResolver);
+  // o "como resolver" vai em campo PRÓPRIO: no fim do detalhe ele era
+  // cortado em 220 caracteres, justo na parte que diz onde mexer
+  T("dizendo que o escopo precisa incluir Functions",
+    /escopo/.test(semChaveNoSite.estado.comoResolver || "")
+    && /Functions/.test(semChaveNoSite.estado.comoResolver || ""),
+    semChaveNoSite.estado.comoResolver);
+
+  console.log("\n— a função mandou a chave, e mesmo assim recusou —");
+  const chavesDiferentes = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st, hs) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200,
+        headers: Object.assign({ "Content-Type": "application/json" }, hs || {}) }));
+    window.fetch = (u) => {
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" },
+          200, { "x-isr-chave": "sim" });
+      }
+      return window.__original(u);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), via: C.viaDaBase() };
+  });
+  T("a função diz que mandou a chave", chavesDiferentes.via.chave === "sim",
+    chavesDiferentes.via);
+  T("e o aviso diz que as duas são diferentes",
+    /são DIFERENTES/.test(chavesDiferentes.estado.comoResolver || ""),
+    chavesDiferentes.estado.comoResolver);
+  T("mandando conferir letra por letra, sem espaço e sem aspas",
+    /letra por letra/.test(chavesDiferentes.estado.comoResolver || "")
+    && /aspas/.test(chavesDiferentes.estado.comoResolver || ""),
+    chavesDiferentes.estado.comoResolver);
+
+  console.log("\n— e quando a função nem está configurada —");
+  const funcaoSemUrl = await p.evaluate(async () => {
+    const C = window.ISRCRM;
+    const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
+      { status: st || 200, headers: { "Content-Type": "application/json" } }));
+    window.fetch = (u, o) => {
+      if (/netlify\/functions\/base/.test(String(u))) {
+        return json({ ok: false, erro: "falta configurar ISR_BASE_URL no Netlify" }, 500);
+      }
+      if (/script\.teste\.local/.test(String(u))) {
+        return json({ ok: false, error: "chave do sistema ausente ou inválida" });
+      }
+      return window.__original(u, o);
+    };
+    C.enviarSync();
+    await new Promise((r) => setTimeout(r, 900));
+    return { estado: C.syncEstado(), via: C.viaDaBase() };
+  });
+  T("o que a função respondeu não se perde",
+    /ISR_BASE_URL/.test(funcaoSemUrl.estado.comoResolver || ""),
+    funcaoSemUrl.estado.comoResolver);
+  T("e o aviso diz que a resposta veio pelo caminho direto",
+    /Apps Script direto/.test(funcaoSemUrl.estado.comoResolver || ""),
+    funcaoSemUrl.estado.comoResolver);
 
   // ── LEITURA RECUSADA NÃO VIRA GRAVAÇÃO ────────────────────────
   //
@@ -133,11 +332,12 @@ const P = require("./preparar.js");
     const json = (o, st) => Promise.resolve(new Response(JSON.stringify(o),
       { status: st || 200, headers: { "Content-Type": "application/json" } }));
     const gravou = [];
+    // a função RESPONDE (o caminho está de pé): o que se testa aqui é
+    // a recusa da leitura, e não a sessão
     window.fetch = (u, o) => {
       const url = String(u);
-      if (/netlify\/functions\/base/.test(url)) return json({}, 401);
-      if (/script\.teste\.local/.test(url)) {
-        const corpo = String((o && o.body) || "");
+      const corpo = String((o && o.body) || "");
+      if (/netlify\/functions\/base/.test(url)) {
         if (/sistemaSave/.test(corpo)) {
           gravou.push(1);
           return json({ ok: true, salvoEm: "2026-12-08T00:00:00.000Z" });

@@ -295,6 +295,55 @@ const P = require("./preparar.js");
   T("e o campo de entregar está ali, embaixo da aula",
     /O que eu estou entregando/.test(tela.texto)
     && /Enviar para a professora/.test(tela.texto), tela.texto.slice(0, 900));
+  // ── A PASTA, QUANDO A AULA NÃO TEM LINK PRÓPRIO ──────────────
+  // A escola guarda todas as gravações numa pasta só. Sem o link da
+  // aula, a aluna ficava sem caminho nenhum aqui — e a pasta estava do
+  // outro lado do app, no início.
+  const semLinkDaAula = await p.evaluate((s) => {
+    const C = window.ISRCRM;
+    C.setGravadasUrl("https://drive.google.com/drive/folders/PASTA_TESTE");
+    // tira o link daquela aula: sobra a pasta
+    C.setGravacaoDaAula(s.turma, s.data, "", "Aula Teste");
+    return { pasta: C.gravadasUrl() };
+  }, semeou);
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  const comPasta = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    return { texto: main.innerText.replace(/\s+/g, " "),
+      pasta: [...main.querySelectorAll("a")]
+        .filter((a) => /pasta das grava/i.test(a.textContent || ""))
+        .map((a) => a.getAttribute("href")) };
+  });
+  T("sem o link da aula, a tela diz que a gravação não foi publicada",
+    /não publicou a gravação|aparece aqui depois da aula/.test(comPasta.texto),
+    comPasta.texto.slice(0, 600));
+  T("e oferece a pasta onde a escola guarda as gravações",
+    comPasta.pasta.length === 1
+    && /drive\.google\.com\/drive\/folders\/PASTA_TESTE/.test(comPasta.pasta[0] || ""),
+    comPasta);
+
+  // devolve a gravação para as conferências seguintes
+  await p.evaluate((s) => {
+    window.ISRCRM.setGravacaoDaAula(s.turma, s.data,
+      "https://drive.google.com/file/d/1AulaDeTeste999/view?usp=sharing", "Aula Teste");
+  }, semeou);
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  const voltou = await p.evaluate(() => ({
+    iframes: [...document.querySelectorAll("iframe")].map((f) => f.getAttribute("src")),
+    pasta: [...document.querySelectorAll("main a")]
+      .filter((a) => /pasta das grava/i.test(a.textContent || "")).length
+  }));
+  T("com o link de volta, a aula toca de novo",
+    voltou.iframes.some((x) => /1AulaDeTeste999\/preview/.test(x || "")), voltou);
+  T("e a pasta sai da aula, para não competir com o vídeo",
+    voltou.pasta === 0, voltou);
+
   T("e o botão de anexar arquivo está ao lado do de enviar",
     /Anexar um arquivo/.test(tela.texto)
     && /Foto, PDF, áudio ou vídeo, até 4 MB/.test(tela.texto), tela.texto.slice(0, 1000));
@@ -395,6 +444,95 @@ const P = require("./preparar.js");
   T("e deixa só as marcadas",
     soMarcadas.cheias >= 1 && soMarcadas.vazias === 0, soMarcadas);
 
+  // ── O PASSADO DELA NÃO É DA TURMA, É DELA ───────────────────
+  //
+  // A lista era montada a partir do PLANO DA TURMA ATUAL. Quem mudou
+  // de turma, ou cuja turma foi recriada para o ciclo novo, perdia
+  // tudo: as chamadas antigas estão registradas sob o nome da turma
+  // antiga, nenhuma batia com a de agora, e a tela projetava as dez
+  // sessões para a frente — "S1 · a vir" para quem tem aula há meses.
+  //
+  // É a mesma regra que as gravações já seguem: a aula é dela se ela
+  // aparece na chamada.
+  console.log("\n— aula de turma antiga continua sendo dela —");
+  const mudou = await p.evaluate((s) => {
+    const C = window.ISRCRM;
+    const antiga = "Antiga Teste · MON 09:00";
+    // uma aula numa turma que ela não tem mais: chamada com ela dentro
+    const pres = {}; pres[s.aId] = "presente";
+    C.salvarChamada(antiga, "2026-03-09", pres, "Gabi Teste", {},
+      { topico: "Aula da turma antiga", sessao: 3 });
+    C.setGravacaoDaAula(antiga, "2026-03-09",
+      "https://drive.google.com/file/d/1TurmaAntiga777/view", "Antiga");
+    return { antiga: antiga };
+  }, semeou);
+  await p.setViewportSize({ width: 1280, height: 1400 });
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  const comPassado = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    // só os cartões da faixa: cada um tem a estrela dentro. Sem isso o
+    // seletor pegava também a data do cabeçalho da aula aberta
+    const faixa = [...main.querySelectorAll("div")]
+      .filter((d) => /[★☆]/.test(d.textContent) && /\d{2}\/\d{2}/.test(d.textContent)
+        && d.children.length <= 3)
+      .map((d) => (d.textContent.match(/(\d{2}\/\d{2})/) || [])[1])
+      .filter(Boolean);
+    return { datas: faixa, texto: main.innerText.replace(/\s+/g, " ") };
+  });
+  T("a aula da turma antiga entra na lista",
+    comPassado.datas.indexOf("09/03") >= 0, comPassado.datas.slice(0, 14));
+  // A conferência é sobre a POSIÇÃO, e não sobre uma reordenação: o
+  // rótulo é dia/mês, sem ano, e janeiro de 2027 ordenado como texto
+  // cairia antes de dezembro de 2026. O que importa é que a aula
+  // antiga abre a lista, em vez de ser jogada para o fim.
+  T("a aula antiga abre a lista, e não fica no fim",
+    comPassado.datas[0] === "09/03", comPassado.datas.slice(0, 14));
+  T("e as aulas da turma de agora vêm depois dela, na ordem",
+    comPassado.datas.indexOf("10/11") > 0
+    && comPassado.datas.indexOf("10/11") < comPassado.datas.indexOf("01/12"),
+    comPassado.datas.slice(0, 14));
+
+  const abriuAntiga = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    const alvo = [...main.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0 && x.textContent.trim() === "09/03")[0];
+    if (alvo) alvo.click();
+    return !!alvo;
+  });
+  await p.waitForTimeout(1200);
+  const naAntiga = await p.evaluate(() => ({
+    texto: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " "),
+    iframes: [...document.querySelectorAll("iframe")].map((f) => f.getAttribute("src"))
+  }));
+  T("a aula antiga abre", abriuAntiga, { abriuAntiga });
+  T("com a gravação dela, e não a da turma de agora",
+    naAntiga.iframes.some((x) => /1TurmaAntiga777\/preview/.test(x || "")), naAntiga.iframes);
+
+  // a entrega vai para a turma DAQUELA aula, e não para a de agora
+  const entregouNaAntiga = await p.evaluate((m) => {
+    const ta = [...document.querySelectorAll("textarea")].filter((x) =>
+      /tarefa aqui/.test(x.placeholder || ""))[0];
+    if (!ta) return { ok: false };
+    ta.value = "Tarefa da aula antiga";
+    const bt = [...document.querySelectorAll("button")].filter((x) =>
+      /Enviar para a professora/.test((x.textContent || "").trim()))[0];
+    if (bt) bt.click();
+    return { ok: !!bt };
+  }, mudou);
+  await p.waitForTimeout(900);
+  const ondeFoi = await p.evaluate((d) => {
+    const C = window.ISRCRM;
+    const naAntiga = C.entregaDaTarefa(d.aId, d.antiga, "2026-03-09");
+    const naAtual = C.entregaDaTarefa(d.aId, d.turma, "2026-03-09");
+    return { antiga: naAntiga ? naAntiga.texto : "", atual: naAtual ? naAtual.texto : "" };
+  }, { aId: semeou.aId, antiga: mudou.antiga, turma: semeou.turma });
+  T("a entrega foi gravada na turma daquela aula",
+    /aula antiga/.test(ondeFoi.antiga), ondeFoi);
+  T("e não na turma de agora", ondeFoi.atual === "", ondeFoi);
+
   // ── no telefone, "Estudar" leva à mesma página ──────────────
   // A barra de baixo apontava para o caderno, que saiu do menu: a
   // aluna estuda no telefone, e a porta principal dela não pode levar
@@ -418,6 +556,39 @@ const P = require("./preparar.js");
     /O que eu estou entregando/.test(telaCel.texto)
     && !/meu caderno/i.test(telaCel.texto), telaCel.texto.slice(0, 500));
   T("com a aula tocando também no telefone", telaCel.iframes >= 1, telaCel);
+
+  // ── A AULA DE HOJE NÃO DEPENDE DA CHAMADA ───────────────────
+  //
+  // Exigir que ela apareça na chamada vale para turma ANTIGA, em que a
+  // presença é o que diz que a aula foi dela. Na turma de agora ela
+  // está matriculada: a aula é dela mesmo com a chamada por preencher
+  // — e é esse o caso da aula que a professora acabou de abrir.
+  const semChamadaAinda = await p.evaluate((s) => {
+    const C = window.ISRCRM;
+    // uma aula da turma DE AGORA, com chamada aberta e sem ninguém
+    // marcado ainda
+    C.salvarChamada(s.turma, "2027-02-15", {}, "Gabi Teste", {},
+      { topico: "Aula de hoje Teste", sessao: 9 });
+    return { ok: true };
+  }, semeou);
+  // de volta à tela larga: a conferência anterior deixou o telefone, e
+  // a faixa se desenha diferente lá
+  await p.setViewportSize({ width: 1280, height: 1400 });
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("A minha turma");
+  await p.waitForTimeout(1600);
+  const aindaAparece = await p.evaluate(() => {
+    const main = document.querySelector("main") || document.body;
+    return { datas: [...main.querySelectorAll("div")]
+      .filter((d) => /[★☆]/.test(d.textContent) && /\d{2}\/\d{2}/.test(d.textContent)
+        && d.children.length <= 3)
+      .map((d) => (d.textContent.match(/(\d{2}\/\d{2})/) || [])[1])
+      .filter(Boolean) };
+  });
+  T("a aula da turma de agora fica na lista mesmo sem chamada preenchida",
+    semChamadaAinda.ok && aindaAparece.datas.indexOf("15/02") >= 0,
+    aindaAparece.datas.slice(0, 16));
 
   T("nenhum erro de JavaScript no app da aluna", erros.length === 0, erros.slice(0, 2));
   await p.close();

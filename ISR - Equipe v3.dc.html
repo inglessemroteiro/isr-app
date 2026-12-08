@@ -97,15 +97,11 @@
           <span class="eq-email" style="font-size: 12px; color: var(--color-primary-800); word-break: break-all;">{{ mb.email }}</span>
           <span style="font-size: 12px; font-weight: 600; color: {{ mb.remCor }};">{{ mb.remuneracao }}</span>
           <div class="eq-acoes" style="justify-self: end; display: flex; gap: 2px; align-items: center;">
-            <!-- VER O APP COMO A ALUNA VÊ -->
-            <!-- Só no cartão de quem está logada: é uma porta para
-                 conferir o próprio produto, não para espiar a conta de
-                 outra pessoa da equipe. O nome de quem vai ser aberta
-                 está no botão — abrir "a visão da aluna" sem dizer de
-                 qual aluna é adivinhação. -->
-            <sc-if value="{{ mb.souEu }}">
-              <a href="{{ mb.verComoAluna }}" target="_blank" rel="noopener" title="{{ mb.verComoAlunaTitulo }}" style="font-size: 11px; font-weight: 600; color: var(--color-primary-500); text-decoration: none; padding: 6px 8px; white-space: nowrap">{{ mb.verComoAlunaLabel }}</a>
-            </sc-if>
+            <!-- A porta para ver o app como a aluna vê saiu daqui: ela
+                 passou para o "ver como" da barra lateral, junto dos
+                 cartões da equipe, que é onde a gestora já troca de
+                 olhos — e lá ela também escolhe QUAL aluna. Duas
+                 portas para o mesmo lugar só dividiriam a atenção. -->
             <button class="isr-botao isr-botao--texto" onclick="{{ mb.onEditar }}" style="color: {{ mb.editFg }}; font-size: 11px; padding: 6px 8px">{{ mb.editLabel }}</button>
             <button class="isr-botao isr-botao--texto" onclick="{{ mb.onRemover }}" style="color: var(--color-error); font-size: 11px; padding: 6px">remover</button>
           </div>
@@ -412,25 +408,6 @@ class Component extends DCLogic {
         const corDe = id => (this.PAPEIS.filter(p => p.id === id)[0] || {}).cor || "var(--color-tertiary-500)";
     const labelDe = id => (this.PAPEIS.filter(p => p.id === id)[0] || { label: id }).label;
 
-    // ── QUEM ESTÁ LOGADA, E QUAL ALUNA ELA ABRE ──────────────────
-    //
-    // A porta para o app da aluna fica no cartão de quem está logada:
-    // é para conferir o próprio produto, não para entrar na conta de
-    // outra pessoa da equipe.
-    //
-    // Qual aluna: a dela, se ela também for aluna da escola — é a
-    // conta dela mesma. Senão, a primeira aluna ativa, e o nome vai no
-    // botão: abrir "a visão da aluna" sem dizer de qual aluna é
-    // adivinhação, e a tela mudaria de dona sem avisar.
-    const euEmail = String(((CRM.gestaoUser && CRM.gestaoUser()) || {}).email || "")
-      .trim().toLowerCase();
-    const alunaParaVer = (() => {
-      const minha = euEmail && CRM.acessoPorEmail ? CRM.acessoPorEmail(euEmail) : null;
-      if (minha && minha.pessoa) return minha.pessoa;
-      return (CRM.getPessoas() || []).filter(p => p.status === "aluna" && p.turma)
-        .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || "")))[0] || null;
-    })();
-
     const membros = CRM.equipeLista().map(m => {
       const editando = this.state.editId === m.id;
       if (!this.edRefs[m.id]) {
@@ -556,18 +533,6 @@ class Component extends DCLogic {
             }
           };
         })(),
-
-        // a porta para o app da aluna, só no cartão de quem está logada
-        souEu: !!euEmail && String(m.email || "").trim().toLowerCase() === euEmail
-          && !!alunaParaVer,
-        verComoAluna: alunaParaVer
-          ? ("ISR%20-%20Aluna%20v4.dc.html?id=" + encodeURIComponent(alunaParaVer.id)) : "#",
-        verComoAlunaLabel: alunaParaVer
-          ? ("ver como " + CRM.firstName(alunaParaVer.nome)) : "",
-        verComoAlunaTitulo: alunaParaVer
-          ? ("Abre o app como " + alunaParaVer.nome + " vê, numa aba nova. "
-             + "É leitura do produto: o que você fizer ali é gravado na conta dela.")
-          : "",
 
         ehProfessora: !!marcados.professora,
         turmasAviso: "Marque as turmas desta pessoa. Ao salvar, elas passam para o nome dela e entram na folha de pagamento.",

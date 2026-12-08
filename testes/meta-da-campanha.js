@@ -180,54 +180,32 @@ const P = require("./preparar.js");
   T("nenhum erro de JavaScript em Matrículas do ciclo",
     erros2.length === 0, erros2.slice(0, 2));
 
-  console.log("\n— a visão da aluna, no cartão de quem está logada —");
+  // A porta para ver o app como a aluna vê saiu do cartão da Equipe:
+  // ela passou para o "ver como" da barra lateral, que é onde a
+  // gestora já troca de olhos — e lá ela também escolhe QUAL aluna.
+  // Quem guarda esse comportamento agora é testes/papel-novo-chega.js.
+  // O que fica aqui é a garantia de que a porta antiga não voltou, para
+  // não existirem duas para o mesmo lugar.
+  console.log("\n— a porta antiga, no cartão da Equipe, não voltou —");
   const p3 = await ctx.newPage();
   const erros3 = []; p3.on("pageerror", (e) => erros3.push(String(e).slice(0, 220)));
   await p3.goto(P.endereco("ISR - Equipe v3.dc.html"));
   await p3.waitForTimeout(3000);
-
-  // a porta só nasce no cartão de quem está logada: sem o endereço de
-  // acesso bater, não há porta nenhuma
-  const semMim = await p3.evaluate(() =>
-    [...document.querySelectorAll("a")].filter((a) => /ver como/.test(a.textContent || "")).length);
-  T("sem o cartão de quem está logada, nenhuma porta aparece",
-    semMim === 0, { portas: semMim });
-
-  const ligou = await p3.evaluate(() => {
+  const naEquipe = await p3.evaluate(() => {
     const C = window.ISRCRM;
     const eu = C.gestaoUser() || {};
     const m = C.equipeLista()[0];
-    if (!m) return { ok: false };
-    C.updateEquipe(m.id, { email: eu.email });
-    return { ok: true, nome: m.nome };
+    if (m) C.updateEquipe(m.id, { email: eu.email });
+    return { ok: !!m };
   });
   await p3.reload();
   await p3.waitForTimeout(3000);
-  const portas = await p3.evaluate(() => {
-    const as = [...document.querySelectorAll("a")]
-      .filter((a) => /ver como/.test(a.textContent || ""));
-    return { quantas: as.length,
-      label: as[0] ? as[0].textContent.trim() : "",
-      href: as[0] ? as[0].getAttribute("href") : "",
-      alvo: as[0] ? as[0].getAttribute("target") : "" };
-  });
-  T("o cartão de quem está logada ganha a porta", ligou.ok && portas.quantas === 1, portas);
-  T("e só esse cartão", portas.quantas === 1, portas);
-  T("a porta abre o app da aluna", /Aluna%20v4\.dc\.html\?id=/.test(portas.href || ""), portas);
-  T("numa aba nova, para não perder a tela da gestão",
-    portas.alvo === "_blank", portas);
-  // "ver a visão da aluna" sem dizer de qual aluna é adivinhação
-  T("dizendo de qual aluna é a visão",
-    /^ver como \S+/.test(portas.label) && portas.label !== "ver como", portas);
-
-  const abre = await p3.evaluate(async (href) => {
-    const id = decodeURIComponent(String(href).split("id=")[1] || "");
-    const p = window.ISRCRM.getPessoa(id);
-    return { existe: !!p, aluna: p ? p.status : "", temTurma: !!(p && p.turma) };
-  }, portas.href);
-  T("e a aluna que ela abre existe de verdade",
-    abre.existe && (abre.aluna === "aluna" || abre.aluna === "mvs"), abre);
-
+  const portas = await p3.evaluate(() =>
+    [...document.querySelectorAll("main a")]
+      .filter((a) => /ver como/.test(a.textContent || "")).length);
+  T("o cartão da equipe foi preparado", naEquipe.ok, naEquipe);
+  T("e a tela Equipe não tem mais a porta para o app da aluna",
+    portas === 0, { portas });
   T("nenhum erro de JavaScript na Equipe", erros3.length === 0, erros3.slice(0, 2));
 
   await b.close();

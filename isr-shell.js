@@ -315,6 +315,61 @@
         chips.appendChild(chip(o.nome, PERFIL_LABEL[o.perfil] || o.perfil,
           !!vendoComo && vendoComo.nome === o.nome, function () { trocar(o); }));
       });
+      // ── E PELOS OLHOS DE UMA ALUNA ────────────────────────────
+      //
+      // Os outros cartões trocam a identidade e recarregam a mesma
+      // tela. A aluna é outro caso: o app dela é outro endereço, e
+      // abrir ali dentro tiraria a gestora da gestão sem avisar. Então
+      // este cartão abre em aba nova.
+      //
+      // Clicar abre a LISTA, e não a última aluna direto: trocar de
+      // aluna é o que ela vem fazer quando alguma relata um problema,
+      // e esconder a troca atrás de um segundo controle seria pedir
+      // que ela procurasse. O nome da última fica no cartão, para
+      // voltar à mesma sem percorrer a lista inteira.
+      var alunas = [];
+      try { alunas = (window.ISRCRM && window.ISRCRM.alunasParaVer
+        ? window.ISRCRM.alunasParaVer() : []) || []; } catch (e) {}
+      if (alunas.length) {
+        var ultima = null;
+        try { ultima = window.ISRCRM.verComoAluna ? window.ISRCRM.verComoAluna() : null; }
+        catch (e) {}
+        var lista = null;
+        var fecharLista = function () {
+          if (lista && lista.parentNode) lista.parentNode.removeChild(lista);
+          lista = null;
+        };
+        var abrirLista = function () {
+          if (lista) { fecharLista(); return; }
+          lista = document.createElement("div");
+          lista.id = "isr-shell-alunas";
+          lista.style.cssText = "display:flex;flex-direction:column;gap:2px;max-height:230px;"
+            + "overflow-y:auto;background:rgba(0,0,0,0.22);border-radius:12px;padding:6px;";
+          alunas.forEach(function (a) {
+            var li = document.createElement("button");
+            li.type = "button";
+            li.className = "isr-shell-aluna";
+            li.style.cssText = "border:0;background:transparent;color:#fff;cursor:pointer;"
+              + "font-family:inherit;text-align:left;font-size:12px;padding:7px 9px;"
+              + "border-radius:9px;line-height:1.3;";
+            li.textContent = a.nome;
+            li.onmouseenter = function () { li.style.background = "rgba(255,255,255,0.10)"; };
+            li.onmouseleave = function () { li.style.background = "transparent"; };
+            li.onclick = function () {
+              try { window.ISRCRM.setVerComoAluna(a.id); } catch (e) {}
+              fecharLista();
+              window.open("ISR%20-%20Aluna%20v4.dc.html?id=" + encodeURIComponent(a.id), "_blank");
+            };
+            lista.appendChild(li);
+          });
+          vc.appendChild(lista);
+        };
+        var chipAluna = chip("Aluna", ultima ? ultima.nome : "escolher", false, abrirLista);
+        chipAluna.id = "isr-shell-ver-aluna";
+        chipAluna.title = "Abre o app como a aluna vê, em aba nova. O que for feito ali é "
+          + "gravado na conta dela.";
+        chips.appendChild(chipAluna);
+      }
       vc.appendChild(chips);
       aside.appendChild(vc);
     }
@@ -400,6 +455,7 @@
         ? ((diag ? "Falhou " + diag.etapa + ". " + diag.recado + " " : "")
            + "As suas alterações estão salvas neste aparelho e serão reenviadas."
            + (diag && diag.detalhe ? "\n\n" + diag.detalhe : "")
+           + (diag && diag.comoResolver ? "\n\n" + diag.comoResolver : "")
            + "\n\nToque para testar a conexão.")
         : (s === "local" ? "Sem banco central configurado: os dados ficam só neste aparelho."
                          : "Última sincronização: " + (st && st.em ? new Date(st.em).toLocaleString("pt-BR") : ""));
@@ -413,6 +469,14 @@
     var detalhe = document.createElement("div");
     detalhe.style.cssText = "display:none;font-size:11px;line-height:1.5;color:rgba(255,255,255,0.72);"
       + "background:rgba(0,0,0,0.22);border-radius:12px;padding:9px 11px;";
+    // O TEXTO MORA NUM FILHO, E NÃO NO PAINEL
+    //
+    // O painel reescrevia o próprio textContent para pôr "testando…" e
+    // depois o resultado — e textContent apaga os filhos. Qualquer
+    // botão posto aqui durava até a linha seguinte.
+    var detalheTexto = document.createElement("span");
+    detalheTexto.style.whiteSpace = "pre-wrap";
+    detalhe.appendChild(detalheTexto);
     sync.addEventListener("click", function () {
       var st = {};
       try { st = (window.ISRCRM && window.ISRCRM.syncEstado()) || {}; } catch (e) {}
@@ -420,19 +484,46 @@
       if (detalhe.style.display === "block") { detalhe.style.display = "none"; return; }
       var d = null;
       try { d = window.ISRCRM.syncDiagnostico(); } catch (e) {}
-      detalhe.textContent = d
-        ? ("Falhou " + d.etapa + ". " + d.recado + (d.detalhe ? " (" + d.detalhe + ")" : ""))
+      // O "como resolver" vem em campo próprio e entra em linha
+      // separada: no fim do detalhe ele era cortado justo na parte que
+      // diz onde mexer.
+      detalheTexto.textContent = d
+        ? ("Falhou " + d.etapa + ". " + d.recado + (d.detalhe ? " (" + d.detalhe + ")" : "")
+           + (d.comoResolver ? "\n\n" + d.comoResolver : ""))
         : "A última sincronização falhou.";
       detalhe.style.display = "block";
-      var antes = detalhe.textContent;
-      detalhe.textContent = antes + " · testando…";
+      // ── A SESSÃO VENCIDA TEM SAÍDA, E ELA FICA AQUI ───────────
+      //
+      // Dizer "entre de novo" sem a porta é mandar a pessoa procurar.
+      // O botão só nasce neste caso: controle escondido no DOM ainda é
+      // controle.
+      var antigo = document.getElementById("isr-shell-entrar-de-novo");
+      if (antigo && antigo.parentNode) antigo.parentNode.removeChild(antigo);
+      if (d && (d.motivo === "sem_sessao" || d.motivo === "sem_conta")) {
+        var entrar = document.createElement("button");
+        entrar.id = "isr-shell-entrar-de-novo";
+        entrar.textContent = "entrar de novo";
+        entrar.style.cssText = "margin-top:9px;border:0;background:#9ec970;color:#164951;"
+          + "font-size:11px;font-weight:700;font-family:inherit;padding:6px 13px;"
+          + "border-radius:999px;cursor:pointer;";
+        entrar.onclick = function () {
+          // pelo sairGestao: além da sessão, ele apaga o token do
+          // Identity, que é justamente o que está velho
+          try { window.ISRCRM.sairGestao(); }
+          catch (e) { try { localStorage.removeItem("isr_gestao_user"); } catch (e2) {} }
+          window.location.href = "gestao.html";
+        };
+        detalhe.appendChild(entrar);
+      }
+      var antes = detalheTexto.textContent;
+      detalheTexto.textContent = antes + " · testando…";
       try {
         window.ISRCRM.testarConexao().then(function (r) {
-          detalhe.textContent = antes + "\n\nTeste: " + r.recado
+          detalheTexto.textContent = antes + "\n\nTeste: " + r.recado
             + (r.detalhe ? " (" + r.detalhe + ")" : "")
             + (r.endereco ? "\nEndereço: " + r.endereco : "");
-        }).catch(function () { detalhe.textContent = antes; });
-      } catch (e) { detalhe.textContent = antes; }
+        }).catch(function () { detalheTexto.textContent = antes; });
+      } catch (e) { detalheTexto.textContent = antes; }
     });
     try { pintarSync(window.ISRCRM && window.ISRCRM.syncEstado ? window.ISRCRM.syncEstado() : null); }
     catch (e) { pintarSync(null); }
@@ -771,4 +862,26 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();
+
+  // ── O MENU SEGUE OS PAPÉIS ────────────────────────────────────
+  //
+  // O crm-data relê os papéis do cadastro e avisa quando eles mudam.
+  // O menu já está desenhado com os papéis velhos a essa altura, e
+  // render() não redesenha o que já existe — então aqui ele é
+  // desmontado e feito de novo.
+  //
+  // Desmontar e redesenhar, e não recarregar a página: recarregar
+  // apagaria o que a pessoa estivesse digitando numa tela aberta.
+  try {
+    window.addEventListener("isr-papeis", function () {
+      try {
+        real = JSON.parse(localStorage.getItem("isr_gestao_user")) || real;
+        ["isr-shell", "isr-shell-fundo", "isr-shell-topo"].forEach(function (id) {
+          var n = document.getElementById(id);
+          if (n && n.parentNode) n.parentNode.removeChild(n);
+        });
+        render();
+      } catch (e) {}
+    });
+  } catch (e) {}
 })();

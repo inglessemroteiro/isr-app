@@ -1861,6 +1861,113 @@
     });
   }
 
+  // ── O ACORDO QUE A ESCOLA FEZ COM A PESSOA ────────────────────
+  //
+  // O contrato nascia na matrícula e, depois, só o VALOR de cada
+  // parcela podia ser ajustado. Acordo que muda quantas parcelas são,
+  // ou quando cada uma vence, não cabia em lugar nenhum: a Érika
+  // combinava com a aluna e não tinha onde registrar.
+  //
+  // São quatro operações, e todas passam por aqui para o histórico
+  // ficar com elas: acrescentar uma parcela, cancelar uma parcela,
+  // mudar o vencimento de uma, e escrever o que foi combinado.
+  //
+  // Parcela PAGA não se mexe: ela é dinheiro que já entrou, e mudá-la
+  // desfaria o Caixa sem desfazer o pagamento.
+
+  // Qual contrato: o vigente é o primeiro da lista, e é o padrão. O
+  // índice existe para quem precisa mexer num anterior.
+  function contratoDe(p, contratoIdx) {
+    var cs = (p && p.contratos) || [];
+    var idx = contratoIdx === undefined || contratoIdx === null ? 0 : parseInt(contratoIdx, 10);
+    return cs[idx] || null;
+  }
+  function addParcela(pessoaId, dados, contratoIdx) {
+    dados = dados || {};
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      var moeda = c.moeda || p.moeda || "R$";
+      c.meses = c.meses || [];
+      // o mês: o que a escola escreveu, ou o seguinte ao último
+      var chave = String(dados.key || "").trim();
+      if (!/^\d{4}-\d{2}$/.test(chave)) {
+        var ultima = c.meses[c.meses.length - 1];
+        chave = ultima ? mesSeguinte(ultima.key).key : mesAtualKey();
+      }
+      // mês repetido não vira duas linhas: a escola quis corrigir o
+      // valor, e é isso que acontece
+      var existente = c.meses.filter(function (m) { return m.key === chave; })[0];
+      var valor = dados.valor !== undefined && dados.valor !== null && dados.valor !== ""
+        ? (/[R$€]/.test(String(dados.valor)) ? String(dados.valor)
+            : fmtMoney(moeda, parseMoney(dados.valor)))
+        : (c.parcelaValor || fmtMoney(moeda, 0));
+      if (existente) {
+        if (existente.cancelada) {
+          delete existente.cancelada;
+          pushHist(p, "contrato", "Parcela de " + existente.label + " devolvida ao contrato");
+        }
+        existente.valor = valor;
+      } else {
+        var pr = chave.split("-");
+        c.meses.push({ key: chave, label: MES_NOMES[parseInt(pr[1], 10) - 1],
+          valor: valor, pago: false });
+        c.meses.sort(function (a, b) { return a.key < b.key ? -1 : 1; });
+        pushHist(p, "contrato", "Parcela de " + MES_NOMES[parseInt(pr[1], 10) - 1]
+          + " acrescentada: " + valor);
+      }
+      c.parcelas = c.meses.filter(function (m) { return !m.cancelada; }).length;
+      c.valorTotal = fmtMoney(moeda, somaDoContrato(c));
+    });
+  }
+  function cancelarParcela(pessoaId, mesKey, contratoIdx) {
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      var moeda = c.moeda || p.moeda || "R$";
+      (c.meses || []).forEach(function (m) {
+        if (m.key !== mesKey) return;
+        // parcela paga é dinheiro que já entrou: cancelá-la desfaria o
+        // Caixa sem desfazer o pagamento
+        if (m.pago) return;
+        m.cancelada = true;
+        pushHist(p, "contrato", "Parcela de " + m.label + " cancelada no acordo");
+      });
+      c.parcelas = (c.meses || []).filter(function (m) { return !m.cancelada; }).length;
+      c.valorTotal = fmtMoney(moeda, somaDoContrato(c));
+    });
+  }
+  function setParcelaVencimento(pessoaId, mesKey, dataIso, contratoIdx) {
+    var d = String(dataIso || "").trim();
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      (c.meses || []).forEach(function (m) {
+        if (m.key !== mesKey) return;
+        var antes = m.venc || "";
+        if (d) m.venc = d; else delete m.venc;
+        pushHist(p, "contrato", "Vencimento de " + m.label + ": "
+          + (antes ? ddmm(antes) : "dia padrão") + " → " + (d ? ddmm(d) : "dia padrão"));
+      });
+    });
+  }
+  // O que foi combinado, escrito por quem combinou. Sem isto, o acordo
+  // vive na memória de uma pessoa e some quando ela sai de férias.
+  function setAcordoDoContrato(pessoaId, texto, contratoIdx, por) {
+    var t = String(texto == null ? "" : texto).trim().slice(0, 1200);
+    return mutate(pessoaId, function (p) {
+      var c = contratoDe(p, contratoIdx);
+      if (!c) return;
+      if (!t) {
+        if (c.acordo) { delete c.acordo; pushHist(p, "contrato", "Acordo removido"); }
+        return;
+      }
+      c.acordo = { texto: t, por: String(por || (gestaoUser() || {}).nome || ""),
+        em: new Date().toISOString() };
+      pushHist(p, "contrato", "Acordo registrado: " + t.slice(0, 120));
+    });
+  }
+
   // O total de um contrato é a soma das parcelas, não a multiplicação —
   // basta uma parcela diferente para os dois números se separarem. O sinal
   // soma sempre: ele é dinheiro que a pessoa paga. O que a marca "abatido"
@@ -6222,8 +6329,32 @@
     var daFuncao = "";
     return chamarFuncao("base", { body: Object.assign({ action: action }, corpo || {}) })
       .then(function (r) {
-        if (!r.ok) { daFuncao = "a função do site respondeu " + r.status; throw new Error(daFuncao); }
-        ultimaVia = { via: "funcao", nota: "" };
+        // A função diz, num cabeçalho, SE mandou a chave do sistema.
+        // Nunca o valor: ele é do servidor. É essa metade que separa
+        // "o Netlify não tem a chave" de "as duas existem e são
+        // diferentes" — duas causas que davam a mesma frase na tela.
+        var mandouChave = "";
+        try { mandouChave = r.headers.get("x-isr-chave") || ""; } catch (e) {}
+        if (!r.ok) {
+          daFuncao = r.status === 401
+            ? "a função do site não reconheceu a sessão (401)"
+            : "a função do site respondeu " + r.status;
+          var causa = r.status === 401 ? "sem_sessao" : "";
+          // o corpo do erro da função diz o que falta, e some se não
+          // for lido aqui
+          return r.text().then(function (t) {
+            try {
+              var j = JSON.parse(t);
+              if (j && j.erro) daFuncao += " (" + String(j.erro).slice(0, 120) + ")";
+            } catch (e2) {}
+            ultimaVia = { via: "direto", nota: daFuncao, chave: mandouChave, causa: causa };
+            throw new Error(daFuncao);
+          }, function () {
+            ultimaVia = { via: "direto", nota: daFuncao, chave: mandouChave, causa: causa };
+            throw new Error(daFuncao);
+          });
+        }
+        ultimaVia = { via: "funcao", nota: "", chave: mandouChave, causa: "" };
         return r.json();
       })
       .catch(function (e) {
@@ -6237,7 +6368,7 @@
         // frase na tela. São problemas diferentes: chave errada no
         // Netlify, ou função do site fora do ar e o navegador tentando
         // direto, sem chave nenhuma.
-        ultimaVia = { via: "direto", nota: daFuncao };
+        if (ultimaVia.via !== "direto") ultimaVia = { via: "direto", nota: daFuncao, chave: "" };
         return direto().catch(function (e2) {
           throw erroDaBase("base_fora",
             "O Apps Script não respondeu (" + (e2 && e2.message ? e2.message : "sem detalhe")
@@ -6248,15 +6379,42 @@
   // Por qual caminho a última conversa com a base passou. É o que
   // separa "a chave do Netlify está errada" de "a função do site está
   // fora e o navegador tentou direto, sem chave".
-  var ultimaVia = { via: "", nota: "" };
+  var ultimaVia = { via: "", nota: "", chave: "", causa: "" };
   function notaDaVia() {
+    // a sessão vencida tem recado próprio, e ele já diz tudo: repetir
+    // aqui o caminho percorrido só empurraria a instrução para longe
+    if (ultimaVia.causa === "sem_sessao") return "";
+    if (ultimaVia.via === "funcao") {
+      // ── QUAL DAS DUAS CAUSAS ────────────────────────────────
+      //
+      // A função respondeu, então o caminho está de pé. Se ela diz que
+      // NÃO mandou chave e o banco recusou por chave, o que falta é a
+      // variável do site — e não a string estar errada. Se ela mandou,
+      // as duas existem e são diferentes. São conferências diferentes,
+      // e a tela dizia a mesma frase para as duas.
+      if (ultimaVia.chave === "nao") {
+        return "A função do site respondeu, mas sem a chave do sistema: ISR_BASE_CHAVE não "
+          + "chegou até ela. No Netlify, confira se a variável existe E se o escopo dela "
+          + "inclui Functions — variável salva só para Builds não é vista pela função. "
+          + "Depois, publique o site de novo.";
+      }
+      if (ultimaVia.chave === "sim") {
+        return "A função do site mandou a chave e o banco central recusou: as duas existem e "
+          + "são DIFERENTES. Confira letra por letra, sem espaço no começo nem no fim e sem "
+          + "aspas, nos dois lados.";
+      }
+      return "";
+    }
     if (ultimaVia.via !== "direto") return "";
     return "A resposta veio do Apps Script direto, porque " + (ultimaVia.nota || "a função do "
       + "site não respondeu") + ". O navegador não tem a chave do sistema e nem pode ter: "
       + "quem precisa voltar a funcionar é a função do site. Confira ISR_BASE_URL no Netlify "
       + "e se a sessão da gestão está aberta.";
   }
-  function viaDaBase() { return { via: ultimaVia.via, nota: ultimaVia.nota, recado: notaDaVia() }; }
+  function viaDaBase() {
+    return { via: ultimaVia.via, nota: ultimaVia.nota, chave: ultimaVia.chave,
+      recado: notaDaVia() };
+  }
   // Um erro que carrega o porquê. Error puro só tem a mensagem, e a
   // tela precisa separar "não está configurado" de "respondeu errado"
   // para dizer o que fazer.
@@ -6356,13 +6514,60 @@
       + "chave certa. Ela tem de ser a MESMA string nos dois lados: no Apps Script, em "
       + "Configurações do projeto → Propriedades do script, e no Netlify, em Site "
       + "configuration → Environment variables, as duas com o nome ISR_BASE_CHAVE. "
-      + "Depois de salvar no Netlify é preciso publicar o site de novo (Trigger deploy)."
+      + "Depois de salvar no Netlify é preciso publicar o site de novo (Trigger deploy).",
+    // ── A SESSÃO DO SITE, QUE CADUCA SOZINHA ──────────────────
+    //
+    // A entrada na gestão e a sessão do Netlify Identity são duas
+    // coisas, e elas se separam: o app continua aberto com o nome da
+    // pessoa, o token vence, e tudo o que precisa do servidor passa a
+    // falhar. A função do site responde 401, o pedido cai no caminho
+    // direto, e o Apps Script recusa por falta de chave — então a tela
+    // dizia "chave do sistema", que é consequência, não causa.
+    sem_sessao: "A sua entrada no site expirou. As suas alterações continuam salvas neste "
+      + "aparelho e sobem assim que você entrar de novo: use o botão \"entrar de novo\" e "
+      + "informe o seu e-mail. Não é a chave do sistema — ela nem chegou a ser usada.",
+    // ── ENTROU SEM SENHA, PELA PORTA DE TRANSIÇÃO ─────────────
+    //
+    // O portão tem uma entrada que se abre quando o Identity diz que
+    // não existe conta para aquele e-mail: a pessoa entra sem senha e
+    // o aparelho fica com a sessão da escola, mas SEM token nenhum.
+    // Daí em diante toda chamada às funções do site responde 401, e
+    // responde para sempre — sair e entrar pela mesma porta repete o
+    // mesmo estado. Nenhuma troca de chave resolve isso.
+    //
+    // É diferente de sessão vencida, e precisava de frase própria:
+    // "entre de novo" mandava a pessoa repetir exatamente o que a
+    // deixou assim.
+    sem_conta: "Este aparelho entrou sem senha, porque o site não tem conta criada para o "
+      + "seu e-mail. A entrada vale para ver o sistema, mas nada é enviado ao banco central: "
+      + "é por isso que a sincronização falha mesmo com a chave correta. Para resolver, é "
+      + "preciso criar a conta do seu e-mail no site (convite da Equipe) e entrar com senha."
   };
   // A recusa vem com o texto do Apps Script. Separar a recusa de chave
   // das outras é o que transforma "respondeu sem dados" em uma frase
   // que diz onde mexer.
   function recusaDeChave(txt) {
     return /chave do sistema/i.test(String(txt == null ? "" : txt));
+  }
+  // ── CAUSA, E NÃO CONSEQUÊNCIA ─────────────────────────────────
+  //
+  // Quando a função do site responde 401, o pedido cai no caminho
+  // direto e o Apps Script recusa por falta de chave. A frase que
+  // chegava à tela era sobre a chave — e a chave está certa; ela nem
+  // chegou a ser usada. O que caducou foi a sessão.
+  //
+  // Então quem decide o motivo é o CAMINHO, e não o texto da última
+  // recusa.
+  function motivoDaRecusa(txt, padrao) {
+    if (ultimaVia && ultimaVia.causa === "sem_sessao") {
+      // Sessão VENCIDA e aparelho que nunca teve sessão são coisas
+      // diferentes, e davam a mesma frase: "entre de novo" mandava
+      // quem entrou sem senha repetir exatamente o que o deixou assim.
+      // Quem distingue é a existência do token guardado.
+      return tokenGestaoGuardado() ? "sem_sessao" : "sem_conta";
+    }
+    if (recusaDeChave(txt)) return "chave_invalida";
+    return padrao;
   }
   function syncDiagnostico() {
     var st = syncEstado();
@@ -6372,8 +6577,14 @@
     return {
       erro: true,
       etapa: st.etapa === "gravar" ? "ao gravar" : "ao ler",
+      // o motivo sai junto: é por ele que a tela sabe se há uma saída
+      // para oferecer — entrar de novo, no caso da sessão vencida
+      motivo: st.motivo || "",
       recado: base,
       detalhe: st.detalhe || "",
+      // a frase que diz ONDE MEXER. Separada do detalhe porque ela é
+      // mais longa que o corte dele, e era a primeira a sumir
+      comoResolver: st.comoResolver || "",
       em: st.em || ""
     };
   }
@@ -6389,7 +6600,7 @@
     return chamarBase("sistemaLoad").then(function (d) {
       if (!d || !d.ok) {
         var txtL = (d && d.error) ? String(d.error).slice(0, 120) : "";
-        throw erroDaBase(recusaDeChave(txtL) ? "chave_invalida" : "resposta_vazia",
+        throw erroDaBase(motivoDaRecusa(txtL, "resposta_vazia"),
           "A leitura respondeu sem dados" + (txtL ? ": " + txtL : "."));
       }
       // a gravação é testada com o que acabou de ser lido, mesclado —
@@ -6398,7 +6609,7 @@
       return chamarBase("sistemaSave", { data: m.data }).then(function (r) {
         if (r && r.ok === false) {
           var tg = r.error ? String(r.error).slice(0, 120) : "";
-          var eg = erroDaBase(recusaDeChave(tg) ? "chave_invalida" : "base_recusou",
+          var eg = erroDaBase(motivoDaRecusa(tg, "base_recusou"),
             "A gravação foi recusada" + (tg ? ": " + tg : "."));
           // a metade que falhou viaja no erro, e não é deduzida do
           // motivo: a recusa de chave acontece nas duas
@@ -7354,9 +7565,13 @@
         // a RECUSA, não a base vazia.
         if (!d || d.ok === false) {
           var txt = (d && d.error) ? String(d.error).slice(0, 120) : "";
-          throw erroDaBase(recusaDeChave(txt) ? "chave_invalida" : "resposta_vazia",
-            "A leitura foi recusada" + (txt ? ": " + txt : ".")
-            + (notaDaVia() ? " " + notaDaVia() : ""));
+          // O "como resolver" vai em campo PRÓPRIO, e não no fim do
+          // detalhe: o detalhe é cortado em 220 caracteres, e era
+          // justamente a frase que diz onde mexer que ficava de fora.
+          var eL = erroDaBase(motivoDaRecusa(txt, "resposta_vazia"),
+            "A leitura foi recusada" + (txt ? ": " + txt : "."));
+          eL.comoResolver = notaDaVia();
+          throw eL;
         }
         var m = mesclarComRemoto(d.data);
         aplicarRemoto(m.data);            // o local já fica com o resultado da mesclagem
@@ -7369,9 +7584,10 @@
             // gravado, que é a pior das falhas: silenciosa.
             if (r && r.ok === false) {
               var t = r.error ? String(r.error).slice(0, 120) : "";
-              throw erroDaBase(recusaDeChave(t) ? "chave_invalida" : "base_recusou",
-                "O banco central recusou a gravação" + (t ? ": " + t : ".")
-                + (notaDaVia() ? " " + notaDaVia() : ""));
+              var eG = erroDaBase(motivoDaRecusa(t, "base_recusou"),
+                "O banco central recusou a gravação" + (t ? ": " + t : "."));
+              eG.comoResolver = notaDaVia();
+              throw eG;
             }
             marcarPendente(false);
             setSyncEstado({ status: "ok", em: m.data.atualizadoEm, conflitos: m.conflitos });
@@ -7380,7 +7596,10 @@
       .catch(function (e) {
         setSyncEstado({ status: "erro", em: new Date().toISOString(),
           etapa: etapa, motivo: (e && e.motivo) || "erro",
-          detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "" });
+          detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "",
+          // onde mexer, em campo próprio: no fim do detalhe ele era
+          // cortado justo na parte que resolve
+          comoResolver: (e && e.comoResolver) ? String(e.comoResolver).slice(0, 400) : "" });
       })
       .then(function () { syncEmCurso = false; });
   }
@@ -7394,7 +7613,9 @@
       setSyncEstado(ok ? { status: "ok", em: em || new Date().toISOString() }
                        : { status: "erro", em: new Date().toISOString(), etapa: "ler",
                            motivo: (e && e.motivo) || "erro",
-                           detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "" });
+                           detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "",
+                           comoResolver: (e && e.comoResolver)
+                             ? String(e.comoResolver).slice(0, 400) : "" });
       if (cb) cb(ok);
     };
     try {
@@ -7438,10 +7659,11 @@
             carimbar(true, d.data.atualizadoEm);
           } else {
             var txtP = (d && d.error) ? String(d.error).slice(0, 120) : "";
-            carimbar(false, null, erroDaBase(
-              recusaDeChave(txtP) ? "chave_invalida" : "resposta_vazia",
-              "O banco central respondeu sem dados" + (txtP ? ": " + txtP : ".")
-              + (notaDaVia() ? " " + notaDaVia() : "")));
+            var eP = erroDaBase(
+              motivoDaRecusa(txtP, "resposta_vazia"),
+              "O banco central respondeu sem dados" + (txtP ? ": " + txtP : "."));
+            eP.comoResolver = notaDaVia();
+            carimbar(false, null, eP);
           }
         }).catch(function (e) { carimbar(false, null, e); });
     } catch (e) { carimbar(false, null, e); }
@@ -7642,6 +7864,52 @@
     try { return JSON.parse(localStorage.getItem("isr_gestao_user")) || null; } catch (e) { return null; }
   }
 
+  // ── OS PAPÉIS DA SESSÃO NÃO PODEM ENVELHECER ──────────────────
+  //
+  // A sessão guardava os papéis do MOMENTO DO LOGIN. Acrescentar um
+  // papel a alguém na tela Equipe não mudava nada para ela: a Carla
+  // ganhou "comercial", continuou vendo só o Painel do professor, e
+  // não havia nada na tela que explicasse por quê. A única saída era
+  // sair e entrar de novo, e ninguém tinha como saber disso.
+  //
+  // Aqui a sessão relê o cadastro a cada carregamento e depois de cada
+  // sincronização. Quem some da Equipe NÃO é desligado por esta
+  // função: tirar o acesso no meio do trabalho é outra decisão, e
+  // fazê-la em silêncio seria pior do que a que se está corrigindo.
+  function atualizarPapeisDaSessao() {
+    var u = gestaoUser();
+    if (!u || !u.email) return null;
+    var e = String(u.email).toLowerCase().trim();
+    var m = GESTAO_EMAILS[e];
+    var eq = equipeLista().filter(function (x) { return mesmoEmail(x.email, e); })[0];
+    if (!m && !eq) return null;
+    var papeis, perfil, nome;
+    if (m) {
+      papeis = [m.perfil];
+      if (eq) (eq.papeis || []).forEach(function (pp) {
+        if (papeis.indexOf(pp) < 0) papeis.push(pp);
+      });
+      perfil = m.perfil;
+      nome = m.nome;
+    } else {
+      papeis = (eq.papeis || []).slice();
+      perfil = perfilDosPapeis(papeis);
+      // prestadora pura não tem acesso: aqui isso não desliga ninguém,
+      // só deixa a sessão como está
+      if (!perfil) return null;
+      nome = eq.nome;
+    }
+    var igual = u.perfil === perfil && u.nome === nome
+      && (u.papeis || []).slice().sort().join(",") === papeis.slice().sort().join(",");
+    if (igual) return u;
+    var novo = { email: e, perfil: perfil, nome: nome, papeis: papeis };
+    try { localStorage.setItem("isr_gestao_user", JSON.stringify(novo)); } catch (e2) {}
+    // o menu já foi desenhado com os papéis velhos: sem este aviso a
+    // mudança só apareceria no carregamento seguinte
+    try { window.dispatchEvent(new CustomEvent("isr-papeis")); } catch (e2) {}
+    return novo;
+  }
+
   // ── VER COMO ──────────────────────────────────────────────────
   //
   // Quem cuida da escola precisa conseguir olhar o sistema pelos
@@ -7670,6 +7938,45 @@
       return v;
     } catch (e) { return null; }
   }
+  // ── VER O APP COMO UMA ALUNA VÊ ───────────────────────────────
+  //
+  // O "ver como" troca os olhos da gestora pelos de outra pessoa da
+  // equipe, e as telas são as mesmas. A aluna é outro caso: o app dela
+  // é outro endereço. Então aqui não se troca a identidade; abre-se o
+  // app dela, e guarda-se qual foi a última, para a gestora voltar à
+  // mesma sem procurar na lista toda.
+  //
+  // Guardar é do aparelho, e não da escola: é preferência de quem está
+  // conferindo, não dado da aluna. Por isso não entra no pacote que
+  // vai ao banco.
+  var VER_COMO_ALUNA_KEY = "isr_ver_como_aluna";
+  function alunasParaVer() {
+    return loadPessoas().filter(function (p) {
+      return (p.status === "aluna" || p.status === "mvs") && p.turma;
+    }).map(function (p) {
+      return { id: p.id, nome: p.nome, turma: p.turma };
+    }).sort(function (a, b) {
+      return String(a.nome || "").localeCompare(String(b.nome || ""));
+    });
+  }
+  function verComoAluna() {
+    var id = "";
+    try { id = localStorage.getItem(VER_COMO_ALUNA_KEY) || ""; } catch (e) {}
+    if (!id) return null;
+    var p = getPessoa(id);
+    // aluna que saiu da escola não é mais uma porta: a escolha guardada
+    // deixa de valer sozinha, em vez de abrir uma tela vazia
+    if (!p || (p.status !== "aluna" && p.status !== "mvs")) return null;
+    return { id: p.id, nome: p.nome, turma: p.turma || "" };
+  }
+  function setVerComoAluna(id) {
+    try {
+      if (id) localStorage.setItem(VER_COMO_ALUNA_KEY, String(id));
+      else localStorage.removeItem(VER_COMO_ALUNA_KEY);
+    } catch (e) {}
+    return verComoAluna();
+  }
+
   function setVerComo(v) {
     var u = gestaoUser();
     if (!u || u.perfil !== "gestora") return null;
@@ -19579,6 +19886,7 @@
     salvarModelo: salvarModelo, novoModelo: novoModelo, excluirModelo: excluirModelo,
     restaurarModelo: restaurarModelo, ehModeloCustom: ehModeloCustom,
     gestaoUser: gestaoUser, liberarGestao: liberarGestao, sairGestao: sairGestao,
+    atualizarPapeisDaSessao: atualizarPapeisDaSessao,
     FUSOS_ESCOLA: FUSOS_ESCOLA, fusoDoNavegador: fusoDoNavegador, fusoLabel: fusoLabel,
     instanteDe: instanteDe, horaNoFuso: horaNoFuso, horaParaVoce: horaParaVoce,
     papeisDeGestao: papeisDeGestao, ehEquipeEAluna: ehEquipeEAluna,
@@ -19589,6 +19897,8 @@
     soProfessora: soProfessora,
     verComo: verComo, setVerComo: setVerComo,
     verComoOpcoes: verComoOpcoes,
+    alunasParaVer: alunasParaVer, verComoAluna: verComoAluna,
+    setVerComoAluna: setVerComoAluna,
     guardarTokenGestao: guardarTokenGestao, tokenGestao: tokenGestao,
     temTokenGestao: function () { return !!tokenGestaoGuardado(); }, chamarFuncao: chamarFuncao,
     categorias: function () { var seen = {}, out = []; templatesMerged().forEach(function (t) { if (!seen[t.categoria]) { seen[t.categoria] = 1; out.push(t.categoria); } }); return out; },
@@ -19602,6 +19912,10 @@
     getCobranca: getCobranca, alunasSemPlano: alunasSemPlano,
     cobrancaStatus: cobrancaStatus, cobrancaResumo: cobrancaResumo,
     setParcelaPaga: setParcelaPaga, setParcelaValor: setParcelaValor,
+    // o acordo: acrescentar, cancelar, remarcar e registrar o combinado
+    addParcela: addParcela, cancelarParcela: cancelarParcela,
+    setParcelaVencimento: setParcelaVencimento,
+    setAcordoDoContrato: setAcordoDoContrato,
     setSinal: setSinal, somaDoContrato: somaDoContrato, entradasPrevistas: entradasPrevistas,
     MES_NOMES: MES_NOMES, mesSeguinte: mesSeguinte, mesAnterior: mesAnterior,
     parseMoney: parseMoney, fmtMoney: fmtMoney, mesAtualKey: mesAtualKey,
@@ -20016,4 +20330,14 @@
   // primeiro script de toda página, e erro solto antes disto não
   // entraria em relatório nenhum.
   try { prenderErrosJs(); } catch (e) {}
+
+  // Os papéis da sessão são relidos do cadastro ao carregar, e de novo
+  // quando a sincronização traz dados novos: quem ganhou um papel na
+  // Equipe passa a vê-lo sem ter de sair e entrar.
+  try {
+    atualizarPapeisDaSessao();
+    window.addEventListener("isr-dados", function () {
+      try { atualizarPapeisDaSessao(); } catch (e) {}
+    });
+  } catch (e) {}
 })();
