@@ -6131,10 +6131,21 @@
     return chamarFuncao("base", { body: Object.assign({ action: action }, corpo || {}) })
       .then(function (r) {
         if (!r.ok) { daFuncao = "a função do site respondeu " + r.status; throw new Error(daFuncao); }
+        ultimaVia = { via: "funcao", nota: "" };
         return r.json();
       })
       .catch(function (e) {
         if (!daFuncao) daFuncao = "a função do site não respondeu";
+        // POR QUAL CAMINHO A RESPOSTA VEIO
+        //
+        // Isto era guardado só para o caso de os DOIS caminhos
+        // falharem. Mas quando a função do site falha e o Apps Script
+        // responde recusando, a resposta chega como se fosse normal e
+        // o caminho usado se perde — e as duas causas viram a mesma
+        // frase na tela. São problemas diferentes: chave errada no
+        // Netlify, ou função do site fora do ar e o navegador tentando
+        // direto, sem chave nenhuma.
+        ultimaVia = { via: "direto", nota: daFuncao };
         return direto().catch(function (e2) {
           throw erroDaBase("base_fora",
             "O Apps Script não respondeu (" + (e2 && e2.message ? e2.message : "sem detalhe")
@@ -6142,6 +6153,18 @@
         });
       });
   }
+  // Por qual caminho a última conversa com a base passou. É o que
+  // separa "a chave do Netlify está errada" de "a função do site está
+  // fora e o navegador tentou direto, sem chave".
+  var ultimaVia = { via: "", nota: "" };
+  function notaDaVia() {
+    if (ultimaVia.via !== "direto") return "";
+    return "A resposta veio do Apps Script direto, porque " + (ultimaVia.nota || "a função do "
+      + "site não respondeu") + ". O navegador não tem a chave do sistema e nem pode ter: "
+      + "quem precisa voltar a funcionar é a função do site. Confira ISR_BASE_URL no Netlify "
+      + "e se a sessão da gestão está aberta.";
+  }
+  function viaDaBase() { return { via: ultimaVia.via, nota: ultimaVia.nota, recado: notaDaVia() }; }
   // Um erro que carrega o porquê. Error puro só tem a mensagem, e a
   // tela precisa separar "não está configurado" de "respondeu errado"
   // para dizer o que fazer.
@@ -6228,8 +6251,27 @@
       + "publicada para quem não tem conta Google.",
     base_recusou: "O banco central respondeu e recusou. Normalmente é a chave do "
       + "sistema ligada no Apps Script e não no site, ou o contrário.",
-    resposta_vazia: "O banco central respondeu sem os dados da escola."
+    resposta_vazia: "O banco central respondeu sem os dados da escola.",
+    // A CHAVE DO SISTEMA, QUE TEM DE ESTAR IGUAL NOS DOIS LADOS
+    //
+    // O Apps Script passa a exigir a chave no instante em que a
+    // propriedade existe nele. A partir daí quem não a manda é
+    // recusado — e o navegador nunca a tem, porque ela é do servidor.
+    // Com a chave só de um lado, nenhum aparelho sincroniza, e o que
+    // aparecia na tela era "respondeu sem os dados da escola", que não
+    // diz onde mexer.
+    chave_invalida: "O banco central está exigindo a chave do sistema e não recebeu a "
+      + "chave certa. Ela tem de ser a MESMA string nos dois lados: no Apps Script, em "
+      + "Configurações do projeto → Propriedades do script, e no Netlify, em Site "
+      + "configuration → Environment variables, as duas com o nome ISR_BASE_CHAVE. "
+      + "Depois de salvar no Netlify é preciso publicar o site de novo (Trigger deploy)."
   };
+  // A recusa vem com o texto do Apps Script. Separar a recusa de chave
+  // das outras é o que transforma "respondeu sem dados" em uma frase
+  // que diz onde mexer.
+  function recusaDeChave(txt) {
+    return /chave do sistema/i.test(String(txt == null ? "" : txt));
+  }
   function syncDiagnostico() {
     var st = syncEstado();
     if (st.status !== "erro") return { erro: false, status: st.status };
@@ -6254,25 +6296,35 @@
     var curto = url.length > 60 ? url.slice(0, 40) + "…" + url.slice(-12) : url;
     return chamarBase("sistemaLoad").then(function (d) {
       if (!d || !d.ok) {
-        throw erroDaBase("resposta_vazia",
-          "A leitura respondeu sem dados" + (d && d.error ? ": " + d.error : "."));
+        var txtL = (d && d.error) ? String(d.error).slice(0, 120) : "";
+        throw erroDaBase(recusaDeChave(txtL) ? "chave_invalida" : "resposta_vazia",
+          "A leitura respondeu sem dados" + (txtL ? ": " + txtL : "."));
       }
       // a gravação é testada com o que acabou de ser lido, mesclado —
       // é exatamente o que o sync faz, e não um dado inventado
       var m = mesclarComRemoto(d.data);
       return chamarBase("sistemaSave", { data: m.data }).then(function (r) {
         if (r && r.ok === false) {
-          throw erroDaBase("base_recusou", "A gravação foi recusada"
-            + (r.error ? ": " + String(r.error).slice(0, 120) : "."));
+          var tg = r.error ? String(r.error).slice(0, 120) : "";
+          var eg = erroDaBase(recusaDeChave(tg) ? "chave_invalida" : "base_recusou",
+            "A gravação foi recusada" + (tg ? ": " + tg : "."));
+          // a metade que falhou viaja no erro, e não é deduzida do
+          // motivo: a recusa de chave acontece nas duas
+          eg.etapa = "gravar";
+          throw eg;
         }
-        return { ok: true, endereco: curto, etapa: "",
+        return { ok: true, endereco: curto, etapa: "", via: viaDaBase().via,
           recado: "O banco central lê e grava." };
       });
     }).catch(function (e) {
-      return { ok: false, endereco: curto,
-        etapa: (e && e.motivo === "base_recusou") ? "gravar" : "ler",
+      // o caminho usado entra no resultado do teste: é a metade que
+      // faltava para a frase dizer onde mexer
+      var via = viaDaBase();
+      return { ok: false, endereco: curto, via: via.via,
+        etapa: (e && e.etapa) || ((e && e.motivo === "base_recusou") ? "gravar" : "ler"),
         recado: SYNC_RECADOS[(e && e.motivo) || ""] || "Não foi possível falar com o banco central.",
-        detalhe: (e && e.message) ? String(e.message).slice(0, 220) : "" };
+        detalhe: ((e && e.message) ? String(e.message).slice(0, 220) : "")
+          + (via.recado ? " " + via.recado : "") };
     });
   }
 
@@ -7183,7 +7235,25 @@
     var etapa = "ler";
     chamarBase("sistemaLoad")
       .then(function (d) {
-        var m = mesclarComRemoto(d && d.ok ? d.data : null);
+        // ── LEITURA RECUSADA NÃO VIRA GRAVAÇÃO ──────────────────
+        //
+        // Isto mesclava com `null` quando a leitura era recusada: o
+        // remoto passava a valer como vazio, o local ganhava inteiro, e
+        // em seguida subia POR CIMA da escola. Com a chave do sistema
+        // faltando a gravação também é recusada, e por isso não houve
+        // estrago — mas basta uma recusa só na leitura para um aparelho
+        // apagar o trabalho de todos, em silêncio.
+        //
+        // Base nova e vazia é outra coisa: ela responde ok com data
+        // vazio, e a primeira gravação tem de acontecer. O que aborta é
+        // a RECUSA, não a base vazia.
+        if (!d || d.ok === false) {
+          var txt = (d && d.error) ? String(d.error).slice(0, 120) : "";
+          throw erroDaBase(recusaDeChave(txt) ? "chave_invalida" : "resposta_vazia",
+            "A leitura foi recusada" + (txt ? ": " + txt : ".")
+            + (notaDaVia() ? " " + notaDaVia() : ""));
+        }
+        var m = mesclarComRemoto(d.data);
         aplicarRemoto(m.data);            // o local já fica com o resultado da mesclagem
         etapa = "gravar";
         return chamarBase("sistemaSave", { data: m.data })
@@ -7193,9 +7263,10 @@
             // como sucesso marcava "sincronizado" sem nada ter sido
             // gravado, que é a pior das falhas: silenciosa.
             if (r && r.ok === false) {
-              throw erroDaBase("base_recusou",
-                "O banco central recusou a gravação"
-                + (r.error ? ": " + String(r.error).slice(0, 120) : "."));
+              var t = r.error ? String(r.error).slice(0, 120) : "";
+              throw erroDaBase(recusaDeChave(t) ? "chave_invalida" : "base_recusou",
+                "O banco central recusou a gravação" + (t ? ": " + t : ".")
+                + (notaDaVia() ? " " + notaDaVia() : ""));
             }
             marcarPendente(false);
             setSyncEstado({ status: "ok", em: m.data.atualizadoEm, conflitos: m.conflitos });
@@ -7261,9 +7332,11 @@
             }
             carimbar(true, d.data.atualizadoEm);
           } else {
-            carimbar(false, null, erroDaBase("resposta_vazia",
-              "O banco central respondeu sem dados"
-              + (d && d.error ? ": " + String(d.error).slice(0, 120) : ".")));
+            var txtP = (d && d.error) ? String(d.error).slice(0, 120) : "";
+            carimbar(false, null, erroDaBase(
+              recusaDeChave(txtP) ? "chave_invalida" : "resposta_vazia",
+              "O banco central respondeu sem dados" + (txtP ? ": " + txtP : ".")
+              + (notaDaVia() ? " " + notaDaVia() : "")));
           }
         }).catch(function (e) { carimbar(false, null, e); });
     } catch (e) { carimbar(false, null, e); }
@@ -19544,6 +19617,7 @@
     conexaoPadrao: conexaoPadrao, conectarPadrao: conectarPadrao, baseVazia: baseVazia,
     syncEstado: syncEstado, syncDiagnostico: syncDiagnostico, testarConexao: testarConexao,
     mesclarLista: mesclarLista, mesclarMapa: mesclarMapa, carimbar: carimbar,
+    viaDaBase: viaDaBase,
     // o pacote que vai ao banco: as suítes conferem o que viaja
     payloadLocal: payloadLocal,
     // reportar um erro, e o que a escola faz com o que foi reportado

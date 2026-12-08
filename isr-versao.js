@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-b",
+  numero: "2026.12.08-c",
   data: "08/12/2026",
-  nota: "Reportar um erro de dentro do sistema, com o contexto já junto"
+  nota: "Leitura recusada não grava por cima, e o aviso diz onde a chave se configura"
 };

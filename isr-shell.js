@@ -526,6 +526,15 @@
     //
     // O botão fica aqui, junto do selo de sincronização e da versão,
     // porque é onde a pessoa já está olhando quando algo deu errado.
+    //
+    // A CAIXA SÓ EXISTE DEPOIS DE ABERTA
+    //
+    // Ela nascia escondida em toda página, e um controle escondido no
+    // DOM ainda é um controle: entra em busca, em leitor de tela e em
+    // qualquer conferência automática. Com um textarea escondido no
+    // topo de toda tela, quem procurasse "o primeiro campo de texto da
+    // página" passava a achar este — e não o da tela. É a mesma regra
+    // do botão "meu app de aluna", aqui em cima.
     var repBt = document.createElement("button");
     repBt.id = "isr-shell-reportar";
     repBt.textContent = "reportar um erro";
@@ -534,7 +543,7 @@
       + "border-radius:999px;cursor:pointer;align-self:flex-start;";
     var repCx = document.createElement("div");
     repCx.id = "isr-shell-reportar-caixa";
-    repCx.style.cssText = "display:none;flex-direction:column;gap:7px;background:rgba(0,0,0,0.22);"
+    repCx.style.cssText = "display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,0.22);"
       + "border-radius:12px;padding:10px 11px;";
     var repTxt = document.createElement("textarea");
     repTxt.id = "isr-shell-reportar-texto";
@@ -590,9 +599,11 @@
       } catch (e) { repJunto.textContent = ""; }
     }
     repBt.onclick = function () {
-      var aberto = repCx.style.display === "flex";
-      repCx.style.display = aberto ? "none" : "flex";
-      if (!aberto) { repDescrever(); repRecado.style.display = "none"; repTxt.focus(); }
+      if (repCx.parentNode) { repCx.parentNode.removeChild(repCx); return; }
+      pe.appendChild(repCx);
+      repDescrever();
+      repRecado.style.display = "none";
+      repTxt.focus();
     };
     repEnviar.onclick = function () {
       var oQue = repTxt.value.trim();
@@ -653,7 +664,6 @@
       repTxt.value = texto; repTxt.select(); feito();
     };
     pe.appendChild(repBt);
-    pe.appendChild(repCx);
 
     // os erros que a tela solta sozinha entram no relatório: sem isto,
     // "a tela ficou branca" chega sem a mensagem que explica por quê

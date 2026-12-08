@@ -157,15 +157,39 @@ const P = require("./preparar.js");
   const botao = await p.evaluate(() => {
     const bt = document.getElementById("isr-shell-reportar");
     if (!bt) return { tem: false };
+    // ANTES DE ABRIR, A CAIXA NÃO EXISTE NO DOM
+    //
+    // Ela nascia escondida em toda página, e com isso um textarea do
+    // menu ficava antes do campo da tela: quem procurasse "o primeiro
+    // campo de texto" achava o do menu. Controle escondido ainda é
+    // controle — entra em busca, em leitor de tela e em conferência
+    // automática.
+    const antes = { caixa: !!document.getElementById("isr-shell-reportar-caixa"),
+      campo: !!document.getElementById("isr-shell-reportar-texto"),
+      primeiroCampoEDoMenu: /^isr-shell-/.test(
+        ((document.querySelectorAll("textarea")[0] || {}).id) || "") };
     bt.click();
     const cx = document.getElementById("isr-shell-reportar-caixa");
     const txt = document.getElementById("isr-shell-reportar-texto");
-    return { tem: true, abriu: cx && cx.style.display === "flex",
+    const depoisDeFechar = (function () {
+      bt.click();
+      const fechou = !document.getElementById("isr-shell-reportar-caixa");
+      bt.click();   // deixa aberta para as conferências seguintes
+      return fechou;
+    })();
+    return { tem: true, abriu: !!cx, temCampo: !!txt,
       diz: cx ? cx.innerText.replace(/\s+/g, " ") : "",
-      temCampo: !!txt };
+      naoExistiaAntes: !antes.caixa, campoAntes: antes.campo,
+      primeiroCampoEDoMenu: antes.primeiroCampoEDoMenu,
+      fechaDeNovo: depoisDeFechar };
   });
   T("o menu tem o botão de reportar", botao.tem, botao);
+  T("antes de abrir, a caixa não existe na página", botao.naoExistiaAntes, botao);
+  T("nem o campo de texto dela", !botao.campoAntes, botao);
+  T("e o primeiro campo de texto da página é o da tela, não o do menu",
+    botao.primeiroCampoEDoMenu === false, botao);
   T("e ele abre a caixa", botao.abriu, botao);
+  T("e fecha de novo, tirando-a da página", botao.fechaDeNovo, botao);
   T("com o campo do que a pessoa estava fazendo", botao.temCampo, botao);
   T("e dizendo o que vai junto, antes de enviar",
     /Vai junto/.test(botao.diz) && /Sincroniza/i.test(botao.diz), botao.diz.slice(0, 300));
