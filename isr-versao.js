@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-g",
+  numero: "2026.12.08-h",
   data: "08/12/2026",
-  nota: "O aviso da chave diz qual das causas é, e a frase que resolve não é mais cortada"
+  nota: "Sessão vencida é dita como sessão vencida, com o botão de entrar de novo ali"
 };

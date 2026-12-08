@@ -414,6 +414,14 @@
     var detalhe = document.createElement("div");
     detalhe.style.cssText = "display:none;font-size:11px;line-height:1.5;color:rgba(255,255,255,0.72);"
       + "background:rgba(0,0,0,0.22);border-radius:12px;padding:9px 11px;";
+    // O TEXTO MORA NUM FILHO, E NÃO NO PAINEL
+    //
+    // O painel reescrevia o próprio textContent para pôr "testando…" e
+    // depois o resultado — e textContent apaga os filhos. Qualquer
+    // botão posto aqui durava até a linha seguinte.
+    var detalheTexto = document.createElement("span");
+    detalheTexto.style.whiteSpace = "pre-wrap";
+    detalhe.appendChild(detalheTexto);
     sync.addEventListener("click", function () {
       var st = {};
       try { st = (window.ISRCRM && window.ISRCRM.syncEstado()) || {}; } catch (e) {}
@@ -424,20 +432,43 @@
       // O "como resolver" vem em campo próprio e entra em linha
       // separada: no fim do detalhe ele era cortado justo na parte que
       // diz onde mexer.
-      detalhe.textContent = d
+      detalheTexto.textContent = d
         ? ("Falhou " + d.etapa + ". " + d.recado + (d.detalhe ? " (" + d.detalhe + ")" : "")
            + (d.comoResolver ? "\n\n" + d.comoResolver : ""))
         : "A última sincronização falhou.";
       detalhe.style.display = "block";
-      var antes = detalhe.textContent;
-      detalhe.textContent = antes + " · testando…";
+      // ── A SESSÃO VENCIDA TEM SAÍDA, E ELA FICA AQUI ───────────
+      //
+      // Dizer "entre de novo" sem a porta é mandar a pessoa procurar.
+      // O botão só nasce neste caso: controle escondido no DOM ainda é
+      // controle.
+      var antigo = document.getElementById("isr-shell-entrar-de-novo");
+      if (antigo && antigo.parentNode) antigo.parentNode.removeChild(antigo);
+      if (d && d.motivo === "sem_sessao") {
+        var entrar = document.createElement("button");
+        entrar.id = "isr-shell-entrar-de-novo";
+        entrar.textContent = "entrar de novo";
+        entrar.style.cssText = "margin-top:9px;border:0;background:#9ec970;color:#164951;"
+          + "font-size:11px;font-weight:700;font-family:inherit;padding:6px 13px;"
+          + "border-radius:999px;cursor:pointer;";
+        entrar.onclick = function () {
+          // pelo sairGestao: além da sessão, ele apaga o token do
+          // Identity, que é justamente o que está velho
+          try { window.ISRCRM.sairGestao(); }
+          catch (e) { try { localStorage.removeItem("isr_gestao_user"); } catch (e2) {} }
+          window.location.href = "gestao.html";
+        };
+        detalhe.appendChild(entrar);
+      }
+      var antes = detalheTexto.textContent;
+      detalheTexto.textContent = antes + " · testando…";
       try {
         window.ISRCRM.testarConexao().then(function (r) {
-          detalhe.textContent = antes + "\n\nTeste: " + r.recado
+          detalheTexto.textContent = antes + "\n\nTeste: " + r.recado
             + (r.detalhe ? " (" + r.detalhe + ")" : "")
             + (r.endereco ? "\nEndereço: " + r.endereco : "");
-        }).catch(function () { detalhe.textContent = antes; });
-      } catch (e) { detalhe.textContent = antes; }
+        }).catch(function () { detalheTexto.textContent = antes; });
+      } catch (e) { detalheTexto.textContent = antes; }
     });
     try { pintarSync(window.ISRCRM && window.ISRCRM.syncEstado ? window.ISRCRM.syncEstado() : null); }
     catch (e) { pintarSync(null); }

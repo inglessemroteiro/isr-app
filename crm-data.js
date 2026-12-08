@@ -6229,7 +6229,10 @@
         var mandouChave = "";
         try { mandouChave = r.headers.get("x-isr-chave") || ""; } catch (e) {}
         if (!r.ok) {
-          daFuncao = "a função do site respondeu " + r.status;
+          daFuncao = r.status === 401
+            ? "a função do site não reconheceu a sessão (401)"
+            : "a função do site respondeu " + r.status;
+          var causa = r.status === 401 ? "sem_sessao" : "";
           // o corpo do erro da função diz o que falta, e some se não
           // for lido aqui
           return r.text().then(function (t) {
@@ -6237,11 +6240,14 @@
               var j = JSON.parse(t);
               if (j && j.erro) daFuncao += " (" + String(j.erro).slice(0, 120) + ")";
             } catch (e2) {}
-            ultimaVia = { via: "direto", nota: daFuncao, chave: mandouChave };
+            ultimaVia = { via: "direto", nota: daFuncao, chave: mandouChave, causa: causa };
             throw new Error(daFuncao);
-          }, function () { throw new Error(daFuncao); });
+          }, function () {
+            ultimaVia = { via: "direto", nota: daFuncao, chave: mandouChave, causa: causa };
+            throw new Error(daFuncao);
+          });
         }
-        ultimaVia = { via: "funcao", nota: "", chave: mandouChave };
+        ultimaVia = { via: "funcao", nota: "", chave: mandouChave, causa: "" };
         return r.json();
       })
       .catch(function (e) {
@@ -6266,8 +6272,11 @@
   // Por qual caminho a última conversa com a base passou. É o que
   // separa "a chave do Netlify está errada" de "a função do site está
   // fora e o navegador tentou direto, sem chave".
-  var ultimaVia = { via: "", nota: "", chave: "" };
+  var ultimaVia = { via: "", nota: "", chave: "", causa: "" };
   function notaDaVia() {
+    // a sessão vencida tem recado próprio, e ele já diz tudo: repetir
+    // aqui o caminho percorrido só empurraria a instrução para longe
+    if (ultimaVia.causa === "sem_sessao") return "";
     if (ultimaVia.via === "funcao") {
       // ── QUAL DAS DUAS CAUSAS ────────────────────────────────
       //
@@ -6398,13 +6407,38 @@
       + "chave certa. Ela tem de ser a MESMA string nos dois lados: no Apps Script, em "
       + "Configurações do projeto → Propriedades do script, e no Netlify, em Site "
       + "configuration → Environment variables, as duas com o nome ISR_BASE_CHAVE. "
-      + "Depois de salvar no Netlify é preciso publicar o site de novo (Trigger deploy)."
+      + "Depois de salvar no Netlify é preciso publicar o site de novo (Trigger deploy).",
+    // ── A SESSÃO DO SITE, QUE CADUCA SOZINHA ──────────────────
+    //
+    // A entrada na gestão e a sessão do Netlify Identity são duas
+    // coisas, e elas se separam: o app continua aberto com o nome da
+    // pessoa, o token vence, e tudo o que precisa do servidor passa a
+    // falhar. A função do site responde 401, o pedido cai no caminho
+    // direto, e o Apps Script recusa por falta de chave — então a tela
+    // dizia "chave do sistema", que é consequência, não causa.
+    sem_sessao: "A sua entrada no site expirou. As suas alterações continuam salvas neste "
+      + "aparelho e sobem assim que você entrar de novo: use o botão \"entrar de novo\" e "
+      + "informe o seu e-mail. Não é a chave do sistema — ela nem chegou a ser usada."
   };
   // A recusa vem com o texto do Apps Script. Separar a recusa de chave
   // das outras é o que transforma "respondeu sem dados" em uma frase
   // que diz onde mexer.
   function recusaDeChave(txt) {
     return /chave do sistema/i.test(String(txt == null ? "" : txt));
+  }
+  // ── CAUSA, E NÃO CONSEQUÊNCIA ─────────────────────────────────
+  //
+  // Quando a função do site responde 401, o pedido cai no caminho
+  // direto e o Apps Script recusa por falta de chave. A frase que
+  // chegava à tela era sobre a chave — e a chave está certa; ela nem
+  // chegou a ser usada. O que caducou foi a sessão.
+  //
+  // Então quem decide o motivo é o CAMINHO, e não o texto da última
+  // recusa.
+  function motivoDaRecusa(txt, padrao) {
+    if (ultimaVia && ultimaVia.causa === "sem_sessao") return "sem_sessao";
+    if (recusaDeChave(txt)) return "chave_invalida";
+    return padrao;
   }
   function syncDiagnostico() {
     var st = syncEstado();
@@ -6414,6 +6448,9 @@
     return {
       erro: true,
       etapa: st.etapa === "gravar" ? "ao gravar" : "ao ler",
+      // o motivo sai junto: é por ele que a tela sabe se há uma saída
+      // para oferecer — entrar de novo, no caso da sessão vencida
+      motivo: st.motivo || "",
       recado: base,
       detalhe: st.detalhe || "",
       // a frase que diz ONDE MEXER. Separada do detalhe porque ela é
@@ -6434,7 +6471,7 @@
     return chamarBase("sistemaLoad").then(function (d) {
       if (!d || !d.ok) {
         var txtL = (d && d.error) ? String(d.error).slice(0, 120) : "";
-        throw erroDaBase(recusaDeChave(txtL) ? "chave_invalida" : "resposta_vazia",
+        throw erroDaBase(motivoDaRecusa(txtL, "resposta_vazia"),
           "A leitura respondeu sem dados" + (txtL ? ": " + txtL : "."));
       }
       // a gravação é testada com o que acabou de ser lido, mesclado —
@@ -6443,7 +6480,7 @@
       return chamarBase("sistemaSave", { data: m.data }).then(function (r) {
         if (r && r.ok === false) {
           var tg = r.error ? String(r.error).slice(0, 120) : "";
-          var eg = erroDaBase(recusaDeChave(tg) ? "chave_invalida" : "base_recusou",
+          var eg = erroDaBase(motivoDaRecusa(tg, "base_recusou"),
             "A gravação foi recusada" + (tg ? ": " + tg : "."));
           // a metade que falhou viaja no erro, e não é deduzida do
           // motivo: a recusa de chave acontece nas duas
@@ -7402,7 +7439,7 @@
           // O "como resolver" vai em campo PRÓPRIO, e não no fim do
           // detalhe: o detalhe é cortado em 220 caracteres, e era
           // justamente a frase que diz onde mexer que ficava de fora.
-          var eL = erroDaBase(recusaDeChave(txt) ? "chave_invalida" : "resposta_vazia",
+          var eL = erroDaBase(motivoDaRecusa(txt, "resposta_vazia"),
             "A leitura foi recusada" + (txt ? ": " + txt : "."));
           eL.comoResolver = notaDaVia();
           throw eL;
@@ -7418,7 +7455,7 @@
             // gravado, que é a pior das falhas: silenciosa.
             if (r && r.ok === false) {
               var t = r.error ? String(r.error).slice(0, 120) : "";
-              var eG = erroDaBase(recusaDeChave(t) ? "chave_invalida" : "base_recusou",
+              var eG = erroDaBase(motivoDaRecusa(t, "base_recusou"),
                 "O banco central recusou a gravação" + (t ? ": " + t : "."));
               eG.comoResolver = notaDaVia();
               throw eG;
@@ -7494,7 +7531,7 @@
           } else {
             var txtP = (d && d.error) ? String(d.error).slice(0, 120) : "";
             var eP = erroDaBase(
-              recusaDeChave(txtP) ? "chave_invalida" : "resposta_vazia",
+              motivoDaRecusa(txtP, "resposta_vazia"),
               "O banco central respondeu sem dados" + (txtP ? ": " + txtP : "."));
             eP.comoResolver = notaDaVia();
             carimbar(false, null, eP);
