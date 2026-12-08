@@ -645,6 +645,14 @@
           </sc-if>
           <sc-if value="{{ aulaSemGravacao }}">
             <div style="background:rgba(255,255,255,.08);border-radius:16px;padding:16px 18px;font-size:14px;line-height:1.55;color:var(--color-neutral-0);opacity:.85">{{ aulaSemGravacaoTexto }}</div>
+            <!-- A PASTA, QUANDO A AULA NÃO TEM LINK PRÓPRIO -->
+            <!-- A escola guarda todas as gravações numa pasta só. Sem
+                 o link da aula, a aluna ficava sem caminho nenhum aqui
+                 — e a pasta estava do outro lado do app, no início.
+                 Ela não toca na página, porque pasta não é vídeo. -->
+            <sc-if value="{{ aulaTemPasta }}">
+              <a href="{{ aulaPastaLink }}" target="_blank" rel="noopener" style="align-self:flex-start;padding:0 6px;font-size:12.5px;font-weight:700;color:var(--color-button-primary);text-decoration:none">{{ L.abrirPastaDasGravacoes }} →</a>
+            </sc-if>
           </sc-if>
         </section>
 
@@ -1513,7 +1521,7 @@ class Component extends DCLogic {
             repAviso: "", repAvisoBom: true,
             // a página da turma: qual aula está aberta, o filtro das
             // marcadas, e o recado da entrega
-            aulaN: 0, aulaFiltro: "todas", entregaAviso: "", entregaAvisoBom: true,
+            aulaChave: "", aulaFiltro: "todas", entregaAviso: "", entregaAvisoBom: true,
             arquivoSubindo: false };
   notaRef = React.createRef(); senhaRef = React.createRef();
   repRef = React.createRef(); entregaRef = React.createRef();
@@ -1841,6 +1849,8 @@ class Component extends DCLogic {
       aulaSemFavorita: T("No class marked yet. Use the star on a class to find it here later.",
                          "Nenhuma aula marcada ainda. Use a estrela de uma aula para encontrá-la aqui depois."),
       abrirNoServico: T("Open where it is stored", "Abrir onde está guardada"),
+      abrirPastaDasGravacoes: T("Open the recordings folder",
+                                "Abrir a pasta das gravações"),
       tarefaDeCasa: T("homework", "tarefa de casa"),
       aulaSemHw: T("No homework in this class.", "Sem tarefa de casa nesta aula."),
       minhaEntrega: T("What I am sending", "O que eu estou entregando"),
@@ -1981,6 +1991,7 @@ class Component extends DCLogic {
       aulaPresencaBg: "", aulaPresencaFg: "",
       aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#",
       aulaSemGravacao: true, aulaSemGravacaoTexto: "",
+      aulaTemPasta: false, aulaPastaLink: "#",
       aulaTemHw: false, aulaHw: "", aulaSemHw: true,
       aulaEntregaRef: this.entregaRef, aulaEntregaMax: 4000,
       onEntregaEnviar: () => {}, aulaTemEntrega: false, aulaEntregaEm: "",
@@ -2533,7 +2544,11 @@ class Component extends DCLogic {
       : DIAS_L[hojeD.getDay()] + ", " + hojeD.getDate() + " de " + MES_L[hojeD.getMonth()];
 
     // ── caderno e review ──
-    const cad = (CRM.cadernoDaAluna && CRM.cadernoDaAluna(p.id, 180)) || [];
+    // 400 dias, e não 180: o ciclo da escola passa de seis meses, e a
+    // página da turma mostra as aulas que ela teve. Com a janela curta,
+    // quem começou no primeiro semestre perdia o começo do próprio
+    // caminho.
+    const cad = (CRM.cadernoDaAluna && CRM.cadernoDaAluna(p.id, 400)) || [];
 
     // ── a aula ao vivo ──
     // A professora abre o caderno da aula; enquanto ele está aberto, a
@@ -3335,24 +3350,68 @@ class Component extends DCLogic {
       isAula: page === "aula",
       ...(() => {
         const hojeIsoA = CRM.iso ? CRM.iso(new Date()) : new Date().toISOString().slice(0, 10);
-        const porDataA = {};
-        (cadLista || []).forEach(c => { if (c.data) porDataA[c.data] = c; });
-        const todas = (cadSessoes || []).map(s => {
+        // ── SÃO AS AULAS DELA, E NÃO AS DA TURMA DE HOJE ────────
+        //
+        // A lista era montada a partir do PLANO DA TURMA ATUAL. Quem
+        // mudou de turma, ou cuja turma foi recriada para o ciclo
+        // novo, perdia tudo: as chamadas antigas estão registradas sob
+        // o nome da turma antiga, nenhuma batia com a de agora, e a
+        // tela projetava as dez sessões para a frente — "S1 · 14/12 ·
+        // a vir" para quem tem aula desde setembro.
+        //
+        // É a mesma regra que as gravações já seguem: a aula é dela se
+        // ela aparece na chamada. O passado vem das aulas DELA, em
+        // qualquer turma; o que ainda vem, do plano da turma de agora.
+        const chaveDe = (turma, data) => String(turma || "") + "|" + String(data || "");
+        const jaTem = {};
+        const todas = [];
+        (cadLista || []).slice()
+          .sort((a, b) => (String(a.data || "") < String(b.data || "") ? -1 : 1))
+          .forEach(c => {
+            if (!c || !c.data) return;
+            const k = chaveDe(c.turma, c.data);
+            if (jaTem[k]) return;
+            jaTem[k] = true;
+            todas.push({
+              n: c.sessao || 0, chave: k, turma: c.turma, data: c.data, dada: true,
+              titulo: c.tituloSessao || c.topico || "",
+              objetivo: c.objetivo || "", aula: c,
+              favorita: !!(CRM.ehFavorita && CRM.ehFavorita(p.id, c.turma, c.data))
+            });
+          });
+        // e as que ainda vêm, do plano da turma de agora. Sessão já
+        // dada em que ela NÃO estava não entra: não é aula dela.
+        (cadSessoes || []).forEach(s => {
           const d = (cadDatas || {})[s.n] || (cadDatas || {})[String(s.n)] || null;
           const data = d ? d.data : "";
-          return { n: s.n, titulo: s.titulo || "", objetivo: s.objetivo || "",
-            data, dada: !!(d && d.dada), aula: (data && porDataA[data]) || null,
-            favorita: !!(data && CRM.ehFavorita && CRM.ehFavorita(p.id, p.turma, data)) };
+          if (d && d.dada) return;
+          const k = chaveDe(p.turma, data);
+          if (data && jaTem[k]) return;
+          jaTem[k] = true;
+          todas.push({ n: s.n, chave: k, turma: p.turma, data: data, dada: false,
+            titulo: s.titulo || "", objetivo: s.objetivo || "", aula: null,
+            favorita: !!(data && CRM.ehFavorita && CRM.ehFavorita(p.id, p.turma, data)) });
+        });
+        // sem data vai para o fim: é sessão que a escola ainda não
+        // encaixou no calendário
+        todas.sort((a, b) => {
+          if (!a.data) return 1;
+          if (!b.data) return -1;
+          return a.data < b.data ? -1 : 1;
         });
         const filtro = this.state.aulaFiltro === "favoritas" ? "favoritas" : "todas";
         const visiveis = filtro === "favoritas" ? todas.filter(x => x.favorita) : todas;
         // qual abre: a escolhida, senão a última já dada (é a que tem
         // gravação e tarefa), senão a primeira da lista
-        const escolhida = this.state.aulaN || 0;
-        const sel = visiveis.filter(x => x.n === escolhida)[0]
+        // a escolhida é guardada pela CHAVE (turma e data), e não pelo
+        // número da sessão: duas turmas têm sessão 1, e o número
+        // sozinho abriria a aula errada
+        const escolhida = this.state.aulaChave || "";
+        const sel = visiveis.filter(x => x.chave === escolhida)[0]
           || visiveis.filter(x => x.dada).pop()
           || visiveis[0] || null;
-        const planoA = sel ? CRM.planoPublicadoDaAula(p.turma, sel.n) : null;
+        // o plano é o da turma DAQUELA aula, não o da turma de agora
+        const planoA = sel && sel.n ? CRM.planoPublicadoDaAula(sel.turma, sel.n) : null;
 
         // a gravação: a mesma consulta que o resto do app usa, para a
         // aula só aparecer se ela esteve nela
@@ -3360,11 +3419,11 @@ class Component extends DCLogic {
         const emb = linkGrav && CRM.videoIncorporado ? CRM.videoIncorporado(linkGrav) : null;
 
         const entrega = (sel && sel.data && CRM.entregaDaTarefa)
-          ? CRM.entregaDaTarefa(p.id, p.turma, sel.data) : null;
+          ? CRM.entregaDaTarefa(p.id, sel.turma, sel.data) : null;
         // o que ela já entregou volta para o campo quando a aula aberta
         // muda: sem isso, trocar uma palavra era digitar tudo de novo
         if (page === "aula" && sel) {
-          this.carregarEntrega(p.turma + "|" + (sel.data || sel.n),
+          this.carregarEntrega(sel.chave,
             entrega ? entrega.texto : "");
         }
 
@@ -3384,9 +3443,10 @@ class Component extends DCLogic {
         // saiu da tela por decisão da escola; o texto dela não sai com
         // ele — perder o que ela escreveu não foi o que se pediu.
         const minhasA = (sel && sel.data && CRM.respostasDaAluna)
-          ? CRM.respostasDaAluna(p.id, p.turma, sel.data)
+          ? CRM.respostasDaAluna(p.id, sel.turma, sel.data)
           : { respostas: {}, comentarios: {} };
-        const perguntas = ((planoA && planoA.atividades) || [])
+        const perguntas = ((planoA && planoA.atividades)
+          || (sel && sel.aula && sel.aula.atividades) || [])
           .filter(a2 => a2 && String(a2.pergunta || "").trim());
         const respostas = perguntas.map((a2, i) => {
           const r = minhasA.respostas[String(i)] || null;
@@ -3415,21 +3475,23 @@ class Component extends DCLogic {
             label,
             bg: filtro === id ? "var(--color-primary-900)" : "var(--color-neutral-0)",
             fg: filtro === id ? "var(--color-neutral-0)" : "var(--color-tertiary-700)",
-            go: () => this.setState({ aulaFiltro: id, aulaN: 0 })
+            go: () => this.setState({ aulaFiltro: id, aulaChave: "" })
           })),
           aulaLista: visiveis.map(x => {
             const e = EST_A[x.dada ? "dada" : "avir"];
             return {
-              rotulo: "S" + x.n,
+              // sessão sem número — chamada que não disse qual foi —
+              // mostra a data, e não um "S0" que não quer dizer nada
+              rotulo: x.n ? ("S" + x.n) : T("class", "aula"),
               quando: x.data ? CRM.ddmm(x.data) : T("no date", "sem data"),
               estado: e[0], bg: e[1], fg: e[2],
-              borda: sel && x.n === sel.n ? "var(--color-primary-900)" : e[1],
+              borda: sel && x.chave === sel.chave ? "var(--color-primary-900)" : e[1],
               estrela: x.favorita ? "★" : "☆",
               estrelaTitulo: x.favorita ? L.estrelaDesmarcar : L.estrelaMarcar,
-              go: () => this.setState({ aulaN: x.n, entregaAviso: "" }),
+              go: () => this.setState({ aulaChave: x.chave, entregaAviso: "" }),
               onEstrela: () => {
                 if (!x.data || !CRM.favoritarAula) return;
-                CRM.favoritarAula(p.id, p.turma, x.data);
+                CRM.favoritarAula(p.id, x.turma, x.data);
                 this.bump();
               }
             };
@@ -3437,7 +3499,9 @@ class Component extends DCLogic {
 
           aulaSel: !!sel,
           aulaTitulo: sel
-            ? (T("Session ", "Sessão ") + sel.n + (sel.titulo ? " · " + sel.titulo : ""))
+            ? (sel.n
+                ? (T("Session ", "Sessão ") + sel.n + (sel.titulo ? " · " + sel.titulo : ""))
+                : (sel.titulo || T("Class", "Aula")))
             : "",
           aulaQuando: sel
             ? (sel.data
@@ -3461,6 +3525,10 @@ class Component extends DCLogic {
                   "A escola ainda não publicou a gravação desta aula.")
               : T("The recording appears here after the class.",
                   "A gravação aparece aqui depois da aula."),
+          // a pasta onde a escola guarda todas as gravações: é o
+          // caminho que sobra quando a aula não tem link próprio
+          aulaTemPasta: !!pastaGravadas,
+          aulaPastaLink: pastaGravadas || "#",
 
           // o homework é campo próprio do plano, escrito pela
           // professora: não é o roteiro da aula repetido
@@ -3489,7 +3557,7 @@ class Component extends DCLogic {
               return;
             }
             if (!sel || !sel.data || !CRM.entregarTarefa) return;
-            CRM.entregarTarefa(p.id, p.turma, sel.data, { texto: txt });
+            CRM.entregarTarefa(p.id, sel.turma, sel.data, { texto: txt });
             this.setState({ entregaAvisoBom: true, entregaAviso: L.entregaOk });
             this.bump();
           },
@@ -3503,7 +3571,7 @@ class Component extends DCLogic {
             tamanho: a2.tamanho ? (Math.round(a2.tamanho / 1024) + " kB") : "",
             onRemover: () => {
               if (!sel || !sel.data) return;
-              CRM.entregarTarefa(p.id, p.turma, sel.data, { removerArquivo: a2.url });
+              CRM.entregarTarefa(p.id, sel.turma, sel.data, { removerArquivo: a2.url });
               this.bump();
             }
           })),
@@ -3527,7 +3595,7 @@ class Component extends DCLogic {
                   entregaAviso: semLugar ? L.arquivoSemLugar : L.arquivoFalhou });
                 return;
               }
-              CRM.entregarTarefa(p.id, p.turma, sel.data, { arquivo: r });
+              CRM.entregarTarefa(p.id, sel.turma, sel.data, { arquivo: r });
               this.setState({ arquivoSubindo: false, entregaAvisoBom: true,
                 entregaAviso: L.arquivoOk });
               this.bump();
