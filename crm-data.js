@@ -359,7 +359,7 @@
     return (t && t.modalidade === "presencial") ? "presencial" : "online";
   }
   function turmasSave(list) {
-    carimbarLista(list);
+    carimbarMudados(list, TURMAS_KEY);
     // devolve as lápides ao gravar: um save comum não ressuscita turma
     var vivas = {};
     (list || []).forEach(function (t) { if (t && t.id) vivas[t.id] = true; });
@@ -1317,12 +1317,72 @@
   }
   // Carimbo de versão: é o que permite mesclar edições de duas pessoas
   // sem uma apagar a outra. Todo registro alterado leva a hora da alteração.
+  // O carimbo nunca anda para trás nem empata com ele mesmo.
+  //
+  // Date.now() tem resolução de um milissegundo: duas edições no mesmo
+  // milissegundo saíam com o MESMO carimbo, e a mesclagem, no empate,
+  // fica com a versão que o aparelho já tem. É o mesmo silêncio de
+  // sempre, por outra porta — e acontece de verdade quando uma
+  // rotina escreve vários registros em sequência.
+  function proximoCarimbo(anterior) {
+    var agora = Date.now();
+    var velho = parseInt(anterior, 10) || 0;
+    return agora > velho ? agora : velho + 1;
+  }
   function carimbar(reg) {
-    if (reg && typeof reg === "object") reg._v = Date.now();
+    if (reg && typeof reg === "object") reg._v = proximoCarimbo(reg._v);
     return reg;
   }
   function carimbarLista(lista) {
-    (lista || []).forEach(function (r) { if (r && !r._v) r._v = Date.now(); });
+    (lista || []).forEach(function (r) { if (r && !r._v) r._v = proximoCarimbo(r._v); });
+    return lista;
+  }
+  // ── CARIMBAR O QUE MUDOU ──────────────────────────────────────
+  //
+  // carimbarLista só carimba registro SEM carimbo. Registro que já
+  // tinha um ficava com o mesmo para sempre: editar um registro num
+  // aparelho não mexia no carimbo dele, e a mesclagem, no empate,
+  // fica com a versão que o aparelho já tem. Cada aparelho guardava a
+  // sua, em silêncio, sem conflito registrado.
+  //
+  // Foi assim que a turma sumiu do painel da professora. Trocar o
+  // nome de alguém da equipe reescreve o campo `teacher` de todas as
+  // turmas dela (renomearNaEquipe) e grava sem carimbar — o aparelho
+  // de quem renomeou passou a ver a turma com o nome novo, o das
+  // outras continuou com o antigo, e o painel, que mostra a turma de
+  // quem está logada, deixou de encontrá-la.
+  //
+  // Aqui o carimbo sobe quando o CONTEÚDO do registro é outro. A
+  // comparação é com o que está no armazenamento, que é de onde a
+  // lista foi lida: sem mudança, o texto é o mesmo byte a byte, e o
+  // carimbo não se mexe. Carimbo que sobe à toa é tão ruim quanto o
+  // que não sobe — faria este aparelho ganhar de uma edição mais nova
+  // feita em outro.
+  function semCarimbo(reg) {
+    var copia = {}, k;
+    for (k in reg) {
+      if (!Object.prototype.hasOwnProperty.call(reg, k)) continue;
+      if (k === "_v" || k === "_vm") continue;
+      copia[k] = reg[k];
+    }
+    try { return JSON.stringify(copia); } catch (e) { return ""; }
+  }
+  function carimbarMudados(lista, chave, campoId) {
+    var id = campoId || "id";
+    var antes = {};
+    try {
+      var guardado = JSON.parse(localStorage.getItem(chave)) || [];
+      guardado.forEach(function (r) {
+        if (r && r[id] !== undefined && r[id] !== null) antes[r[id]] = semCarimbo(r);
+      });
+    } catch (e) {}
+    (lista || []).forEach(function (r) {
+      if (!r || typeof r !== "object") return;
+      var velho = (r[id] !== undefined && r[id] !== null) ? antes[r[id]] : undefined;
+      if (velho === undefined) { if (!r._v) r._v = proximoCarimbo(r._v); return; }
+      if (velho !== semCarimbo(r)) r._v = proximoCarimbo(r._v);
+      else if (!r._v) r._v = proximoCarimbo(r._v);
+    });
     return lista;
   }
   // historico é append-only — toda escrita relevante passa por aqui
@@ -2017,7 +2077,7 @@
     try { var l = JSON.parse(localStorage.getItem(TOQUES_KEY)); if (l && l.length) return l; } catch (e) {}
     return [];
   }
-  function toquesSave(l) { carimbarLista(l); try { localStorage.setItem(TOQUES_KEY, JSON.stringify(l)); } catch (e) {} agendarSync(); }
+  function toquesSave(l) { carimbarMudados(l, TOQUES_KEY); try { localStorage.setItem(TOQUES_KEY, JSON.stringify(l)); } catch (e) {} agendarSync(); }
   function registrarToque(pessoaId, tipo, nota, por) {
     var l = toquesLista();
     var t = { id: "tq" + Date.now() + Math.floor(Math.random() * 1000), pessoaId: pessoaId,
@@ -2051,7 +2111,7 @@
     try { var l = JSON.parse(localStorage.getItem(PULSOS_KEY)); if (l && l.length) return l; } catch (e) {}
     return [];
   }
-  function pulsosSave(l) { carimbarLista(l); try { localStorage.setItem(PULSOS_KEY, JSON.stringify(l)); } catch (e) {} agendarSync(); }
+  function pulsosSave(l) { carimbarMudados(l, PULSOS_KEY); try { localStorage.setItem(PULSOS_KEY, JSON.stringify(l)); } catch (e) {} agendarSync(); }
   function registrarPulso(pessoaId, nota, comentario, por) {
     var n = parseInt(nota, 10);
     if (!(n >= 1 && n <= 5)) return null;
@@ -2802,7 +2862,7 @@
     return programasRaw().filter(function (p) { return !(p && p.apagado); });
   }
   function programasSave(l) {
-    carimbarLista(l);
+    carimbarMudados(l, PROGRAMAS_KEY);
     // quem salva recebeu a lista sem as lápides — devolvê-las aqui é o
     // que impede um save qualquer de ressuscitar a turma apagada
     var vivos = {};
@@ -3620,7 +3680,7 @@
   function tarefasLista() { return tarefasRaw().filter(function (tf) { return !(tf && tf.apagada); }); }
   function tarefasSave(l) {
     var lapides = tarefasRaw().filter(function (tf) { return tf && tf.apagada; });
-    carimbarLista(l);
+    carimbarMudados(l, TAREFAS_KEY);
     try { localStorage.setItem(TAREFAS_KEY, JSON.stringify(l.concat(lapides))); } catch (e) {}
     agendarSync();
   }
@@ -6356,6 +6416,10 @@
     // deixa de fora não é cópia de tudo
     "isr_bookclub_aula_v1", "isr_ciclos_v1", "isr_clubes_v1",
     "isr_caderno_v1", "isr_palavras_v1",
+    // as gravações das aulas: a biblioteca da aluna não existe em
+    // nenhuma outra chave, e ficava de fora de uma cópia que se chama
+    // "contém tudo"
+    "isr_gravacoes_v1",
     // o syllabus é o trabalho pedagógico do ciclo e o plano é o que a
     // professora ajustou nele: perder isso é perder o planejamento
     "isr_syllabus_v1", "isr_planos_v1", "isr_materiais_v1"];
@@ -6774,6 +6838,11 @@
       // "feito" na fila do dia é decisão de quem trabalhou, não do
       // aparelho: sem viajar, o item voltava no celular da mesma pessoa
       marcasFila: marcasFilaRaw(),
+      // a gravação é publicada no aparelho da professora e assistida no
+      // da aluna: sem viajar, o link ficava onde foi escrito. A meta do
+      // período é combinada entre a gestão e quem vende, e valia a mesma
+      // coisa. As duas vão CRUAS, com as lápides
+      gravacoes: gravacoesRaw(), metasPeriodo: metasPeriodoRaw(),
       atualizadoEm: new Date().toISOString(), por: (gestaoUser() || {}).email || ""
     };
   }
@@ -6803,6 +6872,7 @@
     grava(PROGRAMAS_EST_KEY, d.programasEstudo);
     grava(MATERIAIS_KEY, d.materiais);
     grava(MARCAS_KEY, d.marcasFila);
+    grava(GRAVACOES_KEY, d.gravacoes); grava(METAS_PERIODO_KEY, d.metasPeriodo);
     if (d.ciclos) { try { localStorage.setItem(CICLOS_KEY, JSON.stringify(d.ciclos)); } catch (e) {} janelasCache = null; }
     if (d.assinaturaCfg) { try { localStorage.setItem(ASSIN_CFG_KEY, JSON.stringify(d.assinaturaCfg)); } catch (e) {} }
     if (d.bookclub) { try { localStorage.setItem(BOOKCLUB_KEY, String(d.bookclub)); } catch (e) {} }
@@ -6875,6 +6945,10 @@
       syllabus: lista("syllabus"),
       programasEstudo: lista("programasEstudo"),
       marcasFila: lista("marcasFila"),
+      // cada gravação e cada meta do período tem id e carimbo: mesclam
+      // como lista, e a lápide de uma apagada atravessa como nas outras
+      gravacoes: lista("gravacoes"),
+      metasPeriodo: lista("metasPeriodo"),
       planos: mesclarMapa(local.planos, remoto.planos),
       materiais: mesclarMapa(local.materiais, remoto.materiais),
       assinaturaCfg: local.assinaturaCfg, bookclub: local.bookclub, bookclubAula: local.bookclubAula,
@@ -7304,7 +7378,7 @@
     return equipeRaw().filter(function (m) { return !(m && m.apagado); });
   }
   function equipeSave(l) {
-    carimbarLista(l);
+    carimbarMudados(l, EQUIPE_KEY);
     // quem salva recebeu a lista sem as lápides — devolvê-las aqui é o
     // que impede um save qualquer de ressuscitar quem saiu
     var vivos = {};
@@ -7655,7 +7729,7 @@
   function eventosLista() {
     try { return JSON.parse(localStorage.getItem(EVENTOS_KEY)) || []; } catch (e) { return []; }
   }
-  function eventosSave(l) { carimbarLista(l); try { localStorage.setItem(EVENTOS_KEY, JSON.stringify(l)); } catch (e) {} agendarSync(); }
+  function eventosSave(l) { carimbarMudados(l, EVENTOS_KEY); try { localStorage.setItem(EVENTOS_KEY, JSON.stringify(l)); } catch (e) {} agendarSync(); }
   function addEvento(dados) {
     var l = eventosLista();
     var ev = { id: novoId("ev"), titulo: dados.titulo, data: dados.data, hora: dados.hora || "",
@@ -8145,12 +8219,23 @@
     livre:     { label: "Outra coisa (conto eu)", conta: false }
   };
 
-  function metasPeriodoAll() {
+  // A meta do período é combinada entre a gestão e quem vende: ela
+  // chamava agendarSync() como as outras listas, mas não estava no
+  // payloadLocal — ficava no aparelho em que foi escrita. Agora viaja,
+  // e por isso apagar deixa lápide, como nas outras.
+  function metasPeriodoRaw() {
     try { return JSON.parse(localStorage.getItem(METAS_PERIODO_KEY)) || []; } catch (e) { return []; }
   }
+  function metasPeriodoAll() {
+    return metasPeriodoRaw().filter(function (m) { return !(m && m.apagada); });
+  }
   function metasPeriodoSave(l) {
-    carimbarLista(l);
-    try { localStorage.setItem(METAS_PERIODO_KEY, JSON.stringify(l)); } catch (e) {}
+    var lapides = metasPeriodoRaw().filter(function (m) { return m && m.apagada; });
+    var vivas = {};
+    (l || []).forEach(function (m) { if (m && m.id) vivas[m.id] = true; });
+    var manter = lapides.filter(function (m) { return !vivas[m.id]; });
+    carimbarMudados(l, METAS_PERIODO_KEY);
+    try { localStorage.setItem(METAS_PERIODO_KEY, JSON.stringify((l || []).concat(manter))); } catch (e) {}
     agendarSync();
   }
   function addMetaPeriodo(dados) {
@@ -8168,8 +8253,13 @@
     metasPeriodoSave(l); return l;
   }
   function removeMetaPeriodo(id) {
-    var l = metasPeriodoAll().filter(function (m) { return m.id !== id; });
-    metasPeriodoSave(l); return l;
+    var l = metasPeriodoRaw();
+    l.forEach(function (m) {
+      if (m && m.id === id) { m.apagada = new Date().toISOString(); carimbar(m); }
+    });
+    try { localStorage.setItem(METAS_PERIODO_KEY, JSON.stringify(l)); } catch (e) {}
+    agendarSync();
+    return metasPeriodoAll();
   }
 
   // Quanto já foi feito de uma meta. O que o sistema sabe contar, ele conta;
@@ -10033,13 +10123,48 @@
   // quem está naquela turma.
   var GRAVACOES_KEY = "isr_gravacoes_v1";
 
-  function gravacoesLista() {
+  // ── A GRAVAÇÃO TEM DE VIAJAR ──────────────────────────────────
+  //
+  // A professora publica o link no aparelho dela e a aluna assiste no
+  // dela: são dois aparelhos sempre, nunca um. A lista chamava
+  // agendarSync() como as outras, mas não estava no payloadLocal —
+  // então nada dela subia ao banco, e a aula gravada ficava onde foi
+  // publicada. Também não estava na cópia de segurança.
+  //
+  // E como as outras listas que viajam, apagar aqui deixa lápide: sem
+  // ela, o aparelho que ainda tem a gravação devolve na mesclagem
+  // seguinte o link que alguém tirou.
+  function gravacoesRaw() {
     try { return JSON.parse(localStorage.getItem(GRAVACOES_KEY)) || []; } catch (e) { return []; }
   }
+  function gravacoesLista() {
+    return gravacoesRaw().filter(function (g) { return !(g && g.apagada); });
+  }
   function gravacoesSave(l) {
-    carimbarLista(l);
+    var lapides = gravacoesRaw().filter(function (g) { return g && g.apagada; });
+    // quem salva recebeu a lista sem as lápides — devolvê-las aqui é o
+    // que impede um save qualquer de ressuscitar a gravação removida
+    var vivas = {};
+    (l || []).forEach(function (g) { if (g && g.id) vivas[g.id] = true; });
+    var manter = lapides.filter(function (g) { return !vivas[g.id]; });
+    carimbarMudados(l, GRAVACOES_KEY);
+    try { localStorage.setItem(GRAVACOES_KEY, JSON.stringify((l || []).concat(manter))); } catch (e) {}
+    agendarSync();
+  }
+  function gravacaoApagar(id) {
+    var l = gravacoesRaw();
+    var achou = false;
+    l.forEach(function (g) {
+      if (!g || g.id !== id) return;
+      g.apagada = new Date().toISOString();
+      g.link = "";
+      carimbar(g);
+      achou = true;
+    });
+    if (!achou) return false;
     try { localStorage.setItem(GRAVACOES_KEY, JSON.stringify(l)); } catch (e) {}
     agendarSync();
+    return true;
   }
   function addGravacao(dados) {
     var l = gravacoesLista();
@@ -10054,7 +10179,7 @@
     l.push(g); gravacoesSave(l); return g;
   }
   function removeGravacao(id) {
-    gravacoesSave(gravacoesLista().filter(function (g) { return g.id !== id; }));
+    return gravacaoApagar(id);
   }
   function gravacaoDaAula(turmaLabel, dataIso) {
     return gravacoesLista().filter(function (g) {
@@ -10077,9 +10202,16 @@
       return addGravacao({ tipo: "turma", turma: turmaLabel, data: dataIso,
         link: link, titulo: titulo || "Aula de " + ddmm(dataIso) });
     }
-    if (achou && !link) l = l.filter(function (g) {
-      return !(g.tipo === "turma" && g.turma === turmaLabel && g.data === dataIso);
-    });
+    if (achou && !link) {
+      // tirar o link é apagar a gravação, e apagar deixa lápide: sem
+      // ela o outro aparelho devolve o link na mesclagem seguinte
+      var alvos = l.filter(function (g) {
+        return g.tipo === "turma" && g.turma === turmaLabel && g.data === dataIso;
+      });
+      gravacoesSave(l);
+      alvos.forEach(function (g) { gravacaoApagar(g.id); });
+      return gravacaoDaAula(turmaLabel, dataIso);
+    }
     gravacoesSave(l);
     return gravacaoDaAula(turmaLabel, dataIso);
   }
@@ -10849,7 +10981,7 @@
     try { return JSON.parse(localStorage.getItem(SYLLABUS_KEY)) || []; } catch (e) { return []; }
   }
   function syllabusSave(l) {
-    carimbarLista(l);
+    carimbarMudados(l, SYLLABUS_KEY);
     try { localStorage.setItem(SYLLABUS_KEY, JSON.stringify(l)); } catch (e) {}
     agendarSync();
   }
@@ -11201,7 +11333,7 @@
     try { return JSON.parse(localStorage.getItem(PROGRAMAS_EST_KEY)) || []; } catch (e) { return []; }
   }
   function programasEstudoSave(l) {
-    carimbarLista(l);
+    carimbarMudados(l, PROGRAMAS_EST_KEY);
     try { localStorage.setItem(PROGRAMAS_EST_KEY, JSON.stringify(l)); } catch (e) {}
     agendarSync();
   }
@@ -14196,7 +14328,7 @@
     try { return JSON.parse(localStorage.getItem(RESGATES_KEY)) || []; } catch (e) { return []; }
   }
   function resgatesSave(l) {
-    carimbarLista(l);
+    carimbarMudados(l, RESGATES_KEY);
     try { localStorage.setItem(RESGATES_KEY, JSON.stringify(l)); } catch (e) {}
     agendarSync();
   }
@@ -14320,8 +14452,11 @@
   function clubeGravar(lista, i, qual) {
     var reg = lista[i];
     if (reg) {
-      if (qual === "inscritas") reg._vm = Date.now();
-      else reg._v = Date.now();
+      // proximoCarimbo, e não Date.now(): duas gravações no mesmo
+      // milissegundo saíam com o mesmo carimbo, e o empate fica com a
+      // cópia que o aparelho já tem.
+      if (qual === "inscritas") reg._vm = proximoCarimbo(reg._vm);
+      else reg._v = proximoCarimbo(reg._v);
     }
     clubesSalvar(lista);
   }
@@ -15325,7 +15460,7 @@
     try { return JSON.parse(localStorage.getItem(ANUNCIOS_KEY)) || []; } catch (e) { return []; }
   }
   function anunciosSalvar(l) {
-    carimbarLista(l);
+    carimbarMudados(l, ANUNCIOS_KEY);
     try { localStorage.setItem(ANUNCIOS_KEY, JSON.stringify(l || [])); } catch (e) {}
     agendarSync();
   }
@@ -16258,7 +16393,10 @@
     "isr_chamadas_v1", "isr_tarefas_v1", "isr_moedas_v1", "isr_lancamentos_v1",
     "isr_toques_v1", "isr_pulsos_v1", "isr_programas_v1", "isr_avisos_v1",
     "isr_custos_v1", "isr_resgates_v1", "isr_folha_paga_v1", "isr_acessos_v1",
-    "isr_extrato_reg_v1", "isr_orcamento_v1"
+    "isr_extrato_reg_v1", "isr_orcamento_v1",
+    // a gravação é da aula que aconteceu: é conteúdo, e sai junto com a
+    // chamada quando se limpa o exemplo
+    "isr_gravacoes_v1"
   ];
   var CHAVES_CONFIG = [
     "isr_equipe_v1", "isr_templates_v1", "isr_metas_v1", "isr_calc_v1",
@@ -16495,7 +16633,7 @@
   }
   function lancamentosSave(l) {
     var lapides = lancamentosRaw().filter(function (x) { return x && x.apagado; });
-    carimbarLista(l);
+    carimbarMudados(l, LANC_KEY);
     try { localStorage.setItem(LANC_KEY, JSON.stringify(l.concat(lapides))); } catch (e) {}
     agendarSync();
   }
@@ -18624,7 +18762,7 @@
     try { var l = JSON.parse(localStorage.getItem(PRECOS_KEY)); if (l && l.length) return l; } catch (e) {}
     return PRECOS_PADRAO.map(function (p) { return Object.assign({}, p); });
   }
-  function precosSave(list) { carimbarLista(list); try { localStorage.setItem(PRECOS_KEY, JSON.stringify(list)); } catch (e) {} agendarSync(); }
+  function precosSave(list) { carimbarMudados(list, PRECOS_KEY); try { localStorage.setItem(PRECOS_KEY, JSON.stringify(list)); } catch (e) {} agendarSync(); }
   function updatePreco(id, patch) {
     var l = precosLista();
     l.forEach(function (p) { if (p.id === id) { Object.assign(p, patch); carimbar(p); } });
@@ -19028,7 +19166,8 @@
     programasAbertos: programasAbertos, resumoProgramas: resumoProgramas,
     agendaComercial: agendaComercial,
     comentarPulso: comentarPulso,
-    gravacoesLista: gravacoesLista, addGravacao: addGravacao, removeGravacao: removeGravacao,
+    gravacoesLista: gravacoesLista, gravacoesRaw: gravacoesRaw,
+    addGravacao: addGravacao, removeGravacao: removeGravacao,
     gravacaoDaAula: gravacaoDaAula, setGravacaoDaAula: setGravacaoDaAula,
     gravacoesParaAluna: gravacoesParaAluna, tarefasDeCasa: tarefasDeCasa,
     flinUrl: flinUrl, setFlinUrl: setFlinUrl, flinDaAluna: flinDaAluna, liberarFlin: liberarFlin,
@@ -19196,6 +19335,8 @@
     conexaoPadrao: conexaoPadrao, conectarPadrao: conectarPadrao, baseVazia: baseVazia,
     syncEstado: syncEstado, syncDiagnostico: syncDiagnostico, testarConexao: testarConexao,
     mesclarLista: mesclarLista, mesclarMapa: mesclarMapa, carimbar: carimbar,
+    // o pacote que vai ao banco: as suítes conferem o que viaja
+    payloadLocal: payloadLocal,
     recorrentesDoMes: recorrentesDoMes,
     registrarPagamentoDePessoa: registrarPagamentoDePessoa,
     parcelasPagasSemExtrato: parcelasPagasSemExtrato,
