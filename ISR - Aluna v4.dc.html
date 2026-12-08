@@ -1254,6 +1254,22 @@
               <span style="font-size:12.5px;font-weight:700;line-height:1.5;color:{{ senhaAvisoCor }}">{{ senhaAviso }}</span>
             </sc-if>
           </div>
+          <!-- REPORTAR UM ERRO -->
+          <!-- O que chegava era "não está funcionando" por WhatsApp, e
+               faltava sempre a mesma coisa: em qual tela, em qual
+               versão, com qual conta. Isso o aparelho responde sozinho;
+               a aluna escreve só o que estava fazendo. -->
+          <div style="padding:11px 0;border-bottom:1px solid var(--color-button-secondary);display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:14px;font-weight:700">{{ L.reportar }}</span>
+            <span style="font-size:12.5px;color:var(--color-tertiary-700);line-height:1.6">{{ L.reportarTexto }}</span>
+            <textarea ref="{{ repRef }}" rows="3" placeholder="{{ L.reportarCampo }}" style="width:100%;box-sizing:border-box;border:1px solid var(--color-border);background:var(--color-neutral-0);color:var(--color-primary-900);border-radius:12px;padding:11px 13px;font-size:13.5px;font-family:inherit;resize:vertical"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button onclick="{{ onReportar }}" style="flex:none;border:none;background:var(--color-primary-900);color:var(--color-neutral-0);border-radius:999px;padding:11px 18px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.reportarBotao }}</button>
+            </div>
+            <sc-if value="{{ temRepAviso }}">
+              <span style="font-size:12.5px;font-weight:700;line-height:1.5;color:{{ repAvisoCor }}">{{ repAviso }}</span>
+            </sc-if>
+          </div>
           <div><button onclick="{{ onSair }}" style="border:1px solid var(--color-border);background:var(--color-neutral-0);color:var(--color-primary-900);border-radius:999px;padding:11px 18px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.sair }}</button></div>
         </section>
       </div>
@@ -1314,8 +1330,11 @@ class Component extends DCLogic {
             virada: false, palavraErro: "", palavraSalva: false, revisando: 0,
             // a senha definida de dentro do app: o aviso do que
             // aconteceu, e se foi bom ou ruim
-            senhaAviso: "", senhaAvisoBom: true };
+            senhaAviso: "", senhaAvisoBom: true,
+            // o erro reportado por ela: o que aconteceu, e se foi bom
+            repAviso: "", repAvisoBom: true };
   notaRef = React.createRef(); senhaRef = React.createRef();
+  repRef = React.createRef();
   pvPalavraRef = React.createRef(); pvTraducaoRef = React.createRef();
   pvExemploRef = React.createRef();
   bioRef = React.createRef(); fotoRef = React.createRef(); aniRef = React.createRef();
@@ -1615,6 +1634,24 @@ class Component extends DCLogic {
       senhaBotao: T("Save", "Salvar"),
       senhaOk: T("Password saved. You can sign in with it from now on.",
                  "Senha salva. A partir de agora você pode entrar com ela."),
+      // ── reportar um erro ──
+      reportar: T("Report a problem", "Reportar um erro"),
+      reportarTexto: T("Write what you were doing. The rest goes in automatically: which screen, which version, and whether the app was able to sync.",
+                       "Escreva o que você estava fazendo. O resto vai junto automaticamente: em qual tela, em qual versão e se o app conseguiu sincronizar."),
+      reportarCampo: T("What were you doing when it went wrong?",
+                       "O que você estava fazendo quando deu errado?"),
+      reportarBotao: T("Send", "Enviar"),
+      reportarVazio: T("Write what you were doing: this field is required.",
+                       "Escreva o que você estava fazendo: este campo é obrigatório."),
+      reportarOk: T("Sent. The school can see it.",
+                    "Enviado. A escola consegue ver."),
+      // A verdade sobre o caminho: sem sincronização o relatório não
+      // sai do aparelho, e prometer que chegou seria a pior resposta
+      // possível justamente aqui.
+      reportarPreso: T("Saved on this device. It has not reached the school yet, because the app cannot sync right now — please also send a message on WhatsApp.",
+                       "Salvo neste aparelho. Ele ainda não chegou à escola, porque o app não está conseguindo sincronizar — mande também uma mensagem no WhatsApp."),
+      reportarFalhou: T("It was not possible to save here. Please send a message on WhatsApp.",
+                        "Não foi possível salvar aqui. Mande uma mensagem no WhatsApp."),
       areaEquipe: T("School team area", "Área da equipe"),
       semLinkPag: T("Open instalments are paid with the school on WhatsApp.",
         "A parcela em aberto é paga com a escola, no WhatsApp."),
@@ -1740,6 +1777,8 @@ class Component extends DCLogic {
       temDocs: false, docs: [], langTabs: [], goPerfil: () => {}, linkSenha: "aluna.html",
       senhaRef: this.senhaRef, onSalvarSenha: () => {},
       temSenhaAviso: false, senhaAviso: "", senhaAvisoCor: "var(--color-primary-800)",
+      repRef: this.repRef, onReportar: () => {},
+      temRepAviso: false, repAviso: "", repAvisoCor: "var(--color-primary-800)",
       tambemEquipe: false,
       semLinkPag: false,
       temMetas: false, semMetas: true, metas: [], metasBarras: [],
@@ -3616,6 +3655,38 @@ class Component extends DCLogic {
               this.setState({ senhaAvisoBom: !!r.ok,
                 senhaAviso: r.ok ? L.senhaOk : (r.erro || "") });
             });
+          },
+          // ── reportar um erro ──
+          // O relatório se monta sozinho: tela, versão, conta e o que o
+          // selo de sincronização dizia. Ela escreve só o que estava
+          // fazendo. E o recado diz a verdade sobre o caminho: com a
+          // sincronização fora, o relatório fica preso no aparelho, e
+          // prometer que chegou seria a pior resposta possível.
+          repRef: this.repRef,
+          temRepAviso: !!this.state.repAviso,
+          repAviso: this.state.repAviso || "",
+          repAvisoCor: this.state.repAvisoBom
+            ? "var(--color-success-dark)" : "var(--color-error-dark)",
+          onReportar: () => {
+            const campo = this.repRef.current;
+            const oQue = ((campo && campo.value) || "").trim();
+            if (!oQue) {
+              this.setState({ repAvisoBom: false, repAviso: L.reportarVazio });
+              return;
+            }
+            let r = null;
+            try {
+              r = CRM.reportarErro({ oQue: oQue, quem: p.nome || "", email: p.email || "",
+                papel: "aluna" });
+            } catch (e) {}
+            if (!r) {
+              this.setState({ repAvisoBom: false, repAviso: L.reportarFalhou });
+              return;
+            }
+            if (campo) campo.value = "";
+            const st = (r.reporte.sync || {}).status;
+            this.setState({ repAvisoBom: true,
+              repAviso: (st === "erro" || st === "local") ? L.reportarPreso : L.reportarOk });
           },
           // ela é colaboradora também? então tem porta para a gestão
           tambemEquipe: !!(CRM.papeisDeGestao && CRM.papeisDeGestao(p.email || "").length)

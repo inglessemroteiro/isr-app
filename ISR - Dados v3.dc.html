@@ -40,6 +40,36 @@
       </sc-for>
     </div>
 
+    <!-- ERROS REPORTADOS -->
+    <!-- O que chegava da escola era "não está funcionando". O relatório
+         se monta sozinho no aparelho de quem reporta — tela, versão,
+         conta e o que o selo de sincronização dizia naquele momento — e
+         chega aqui. Fica no topo porque é a única coisa desta tela que
+         alguém está esperando resposta. -->
+    <sc-if value="{{ temReportes }}">
+      <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 18px; margin-bottom: 12px; border: 1px solid var(--color-warning-light);">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Erros reportados · {{ reportesTitulo }}</div>
+        <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">O que a professora ou a aluna escreveu, e o que o aparelho dela registrou automaticamente. Quando a sincronização está fora, o relatório fica preso no aparelho de quem reportou e não chega aqui — por isso o botão de copiar existe também lá.</p>
+        <sc-for list="{{ reportes }}" as="rp" hint-placeholder-count="2">
+          <div style="padding: 12px 0; border-bottom: 1px solid var(--color-divider);">
+            <div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;">
+              <span style="font-size: 13px; font-weight: 700; color: {{ rp.cor }};">{{ rp.quem }}</span>
+              <span style="font-size: 11.5px; color: var(--color-tertiary-500);">{{ rp.quando }}</span>
+              <span style="font-size: 11.5px; color: var(--color-tertiary-500);">{{ rp.tela }}</span>
+            </div>
+            <p style="margin: 6px 0 0; font-size: 13px; color: var(--color-primary-900); line-height: 1.6;">{{ rp.oQue }}</p>
+            <div style="margin-top: 6px; font-size: 11.5px; color: var(--color-tertiary-500); line-height: 1.6; white-space: pre-wrap;">{{ rp.contexto }}</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+              <button class="isr-botao isr-botao--pilula" onclick="{{ rp.onResolver }}" style="background: var(--color-primary-50); color: var(--color-primary-500); font-size: 11.5px; padding: 7px 14px">{{ rp.resolverLabel }}</button>
+              <button class="isr-botao isr-botao--pilula" onclick="{{ rp.onCopiar }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11.5px; padding: 7px 14px">Copiar o relatório</button>
+              <button onclick="{{ rp.onApagar }}" style="font-family: inherit; border: none; background: transparent; color: var(--color-tertiary-200); font-size: 15px; cursor: pointer; padding: 2px 6px;">×</button>
+            </div>
+          </div>
+        </sc-for>
+        <p style="margin: 10px 0 0; font-size: 11.5px; color: {{ reportesAvisoCor }};">{{ reportesAviso }}</p>
+      </section>
+    </sc-if>
+
     <!-- CÓPIAS -->
     <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 18px; margin-bottom: 12px;">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
@@ -178,7 +208,8 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: &quot;860px&quot;, &quot;height&quot;: &quot;100vh&quot;}}">
 class Component extends DCLogic {
-  state = { tick: 0, copiado: false, aviso: "", erro: "", flinSalvo: false, portalCopiado: false };
+  state = { tick: 0, copiado: false, aviso: "", erro: "", flinSalvo: false, portalCopiado: false,
+    repRecado: "" };
   flinRef = React.createRef();
   matSyllabusRef = React.createRef();
   // um ref por nível, criado sob demanda: os níveis vêm das turmas, e
@@ -205,7 +236,9 @@ class Component extends DCLogic {
       copiarLabel: "Copiar", tamanho: "",
       matCiclo: "", matNiveis: [], matSyllabusRef: this.matSyllabusRef,
       matSyllabusAtual: "", matAviso: "", matAvisoCor: "", onSalvarMateriais: () => {},
-      recompensas: [], recCartazLinha: "" };
+      recompensas: [], recCartazLinha: "",
+      temReportes: false, reportes: [], reportesTitulo: "",
+      reportesAviso: "", reportesAvisoCor: "var(--color-tertiary-300)" };
 
     const bks = CRM.backupsLista();
     const arq = CRM.exportarTudo();
@@ -221,7 +254,51 @@ class Component extends DCLogic {
 
     const flinAtual = CRM.flinUrl ? CRM.flinUrl() : "";
     const gravadasAtual = CRM.gravadasUrl ? CRM.gravadasUrl() : "";
+
+    // ── os erros reportados ──
+    // Resolvido não some: é o histórico que diz se um defeito voltou.
+    // Fica abaixo dos abertos, apagado.
+    const reps = CRM.reportesLista ? CRM.reportesLista() : [];
+    const abertos = reps.filter(r => !r.resolvido).length;
     return {
+      temReportes: reps.length > 0,
+      reportesTitulo: abertos
+        ? (abertos === 1 ? "1 esperando resposta" : abertos + " esperando resposta")
+        : "nenhum esperando",
+      reportesAviso: this.state.repRecado || "",
+      reportesAvisoCor: "var(--color-tertiary-300)",
+      reportes: reps.map(r => {
+        const s = r.sync || {};
+        const linhas = ["v" + (r.versao || "?")
+          + " · sincronização " + (s.status || "—")
+          + (s.etapa ? " (falhou ao " + s.etapa + ")" : "")
+          + (r.pendente ? " · há alterações esperando para subir" : "")];
+        if (s.recado) linhas.push(s.recado + (s.detalhe ? " (" + s.detalhe + ")" : ""));
+        linhas.push((r.aparelho || "") + (r.fuso ? " · " + r.fuso : ""));
+        (r.errosJs || []).forEach(e => linhas.push("erro de tela: " + e.msg));
+        return {
+          quem: (r.quem || "alguém") + (r.papel ? " · " + r.papel : ""),
+          quando: this.quando(r.em),
+          tela: r.tela || "",
+          oQue: r.oQue || "(sem descrição)",
+          contexto: linhas.filter(Boolean).join("\n"),
+          cor: r.resolvido ? "var(--color-tertiary-200)" : "var(--color-primary-900)",
+          resolverLabel: r.resolvido ? "Reabrir" : "Marcar como resolvido",
+          onResolver: () => { CRM.resolverReporte(r.id); this.bump(); },
+          onApagar: () => { CRM.apagarReporte(r.id); this.bump(); },
+          onCopiar: () => {
+            const texto = CRM.relatorioTexto(r);
+            const feito = () => this.setState({ repRecado: "Relatório copiado." });
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(texto).then(feito).catch(feito);
+                return;
+              }
+            } catch (e) {}
+            feito();
+          }
+        };
+      }),
       gravadasRef: this.gravadasRef,
       gravadasAtual: gravadasAtual || "https://drive.google.com/…",
       gravadasAviso: gravadasAtual
