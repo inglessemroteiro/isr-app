@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-e",
+  numero: "2026.12.10-f",
   data: "10/12/2026",
-  nota: "Um programa pode servir a todos os níveis, para o ciclo em que as dez sessões são as mesmas"
+  nota: "A pasta do Drive preenche as gravações de todas as aulas da turma de uma vez"
 };
