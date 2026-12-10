@@ -704,12 +704,19 @@
           </sc-if>
           <!-- serviço que não sabemos tocar aqui: o link honesto, e não
                um quadro preto -->
+          <!-- PASTA NÃO É VÍDEO -->
+          <!-- Quando a escola cola o endereço da pasta do Drive no
+               lugar do endereço do arquivo, o que a aluna recebe é uma
+               lista de arquivos para procurar dentro. A tela dizia "a
+               gravação desta aula" assim mesmo. Dizer "a pasta" não
+               conserta o link, mas para de prometer o que ele não
+               entrega — e a aluna chega sabendo que vai procurar. -->
           <sc-if value="{{ aulaSoLink }}">
             <a href="{{ aulaLink }}" target="_blank" rel="noopener" style="display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.08);border-radius:16px;padding:16px 18px;text-decoration:none">
-              <span style="font-size:24px">▷</span>
+              <span style="font-size:24px">{{ aulaLinkIcone }}</span>
               <div>
-                <div style="font-size:15px;font-weight:800;color:var(--color-neutral-0)">{{ L.gravacaoDaAula }}</div>
-                <div style="font-size:12.5px;font-weight:600;color:var(--color-button-primary)">{{ L.abrirNoServico }} →</div>
+                <div style="font-size:15px;font-weight:800;color:var(--color-neutral-0)">{{ aulaLinkTitulo }}</div>
+                <div style="font-size:12.5px;font-weight:600;color:var(--color-button-primary)">{{ aulaLinkAcao }} →</div>
               </div>
             </a>
           </sc-if>
@@ -1826,6 +1833,10 @@ class Component extends DCLogic {
       quase: T("Almost", "Quase"),
       sei: T("Yes!", "Sei!"),
       pulsoPular: T("no, thanks", "não, obrigada"),
+      // ── quando o link da aula é uma pasta, e não um vídeo ──
+      pastaDestaAula: T("folder of this class", "a pasta desta aula"),
+      abrirPastaDestaAula: T("open and look for the recording inside",
+        "abrir e procurar a gravação dentro"),
       // ── o clube de hoje, na barra do início ──
       clubeHoje: T("club today", "clube hoje"),
       entrarNoEncontro: T("Join the meeting", "Entrar no encontro"),
@@ -2186,6 +2197,7 @@ class Component extends DCLogic {
       aulaTitulo: "", aulaQuando: "", aulaTemPresenca: false, aulaPresenca: "",
       aulaPresencaBg: "", aulaPresencaFg: "",
       aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#",
+      aulaLinkIcone: "▷", aulaLinkTitulo: "", aulaLinkAcao: "",
       aulaSemGravacao: true, aulaSemGravacaoTexto: "",
       aulaTemPasta: false, aulaPastaLink: "#",
       aulaTemHw: false, aulaHw: "", aulaSemHw: true,
@@ -3718,6 +3730,7 @@ class Component extends DCLogic {
         // aula só aparecer se ela esteve nela
         const linkGrav = (sel && sel.aula && sel.aula.gravacao) || "";
         const emb = linkGrav && CRM.videoIncorporado ? CRM.videoIncorporado(linkGrav) : null;
+        const ehPastaA = !!(linkGrav && CRM.ehPastaDoDrive && CRM.ehPastaDoDrive(linkGrav));
 
         const entrega = (sel && sel.data && CRM.entregaDaTarefa)
           ? CRM.entregaDaTarefa(p.id, sel.turma, sel.data) : null;
@@ -3787,7 +3800,9 @@ class Component extends DCLogic {
                                                        : T(" classes", " aulas"))].join(" · ");
           })(),
           aulaLista: visiveis.map(x => {
-            const temG = !!(x.aula && x.aula.gravacao);
+            const linkX = (x.aula && x.aula.gravacao) || "";
+            const temG = !!linkX;
+            const pastaX = !!(linkX && CRM.ehPastaDoDrive && CRM.ehPastaDoDrive(linkX));
             const atual = !!(sel && x.chave === sel.chave);
             return {
               titulo: x.n
@@ -3796,11 +3811,12 @@ class Component extends DCLogic {
               // a linha de baixo diz a data e o que há na aula; sem ela
               // a lista vira uma lista de nomes
               sub: [x.data ? CRM.ddmm(x.data) : T("no date", "sem data"),
-                    temG ? T("recording available", "gravação publicada")
-                         : (x.dada ? T("no recording", "sem gravação")
-                                   : T("still to happen", "ainda vai acontecer"))]
+                    pastaX ? T("folder of this class", "pasta desta aula")
+                      : temG ? T("recording available", "gravação publicada")
+                             : (x.dada ? T("no recording", "sem gravação")
+                                       : T("still to happen", "ainda vai acontecer"))]
                 .join(" · "),
-              marca: temG ? "▶" : (x.dada ? "◌" : "·"),
+              marca: pastaX ? "▣" : (temG ? "▶" : (x.dada ? "◌" : "·")),
               marcaBg: temG ? "var(--color-secondary-100)" : "var(--color-button-secondary)",
               marcaFg: temG ? "var(--color-secondary-900)" : "var(--color-tertiary-700)",
               linhaBg: atual ? "var(--color-button-secondary)" : "transparent",
@@ -3873,6 +3889,10 @@ class Component extends DCLogic {
           aulaPlayerSrc: emb ? emb.src : "",
           aulaSoLink: !!linkGrav && !emb,
           aulaLink: linkGrav || "#",
+          // pasta do Drive não é vídeo: a tela diz o que o link é
+          aulaLinkIcone: ehPastaA ? "▣" : "▷",
+          aulaLinkTitulo: ehPastaA ? L.pastaDestaAula : L.gravacaoDaAula,
+          aulaLinkAcao: ehPastaA ? L.abrirPastaDestaAula : L.abrirNoServico,
           aulaSemGravacao: !linkGrav,
           aulaSemGravacaoTexto: !sel ? ""
             : sel.dada

@@ -1347,6 +1347,10 @@
           <button class="isr-botao" onclick="{{ onSalvarGravacao }}" title="A gravação fica visível só para as alunas desta turma" style="flex: none; background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 12px; padding: 11px 14px; border-radius: 12px">{{ gravacaoBtn }}</button>
         </div>
         <span style="font-size: 12.5px; color: var(--color-tertiary-500);">{{ resumoChamada }}</span>
+        <!-- o link que foi colado é de uma pasta, e não de um arquivo -->
+        <sc-if value="{{ gravacaoEhPasta }}">
+          <span style="flex-basis: 100%; font-size: 12.5px; line-height: 1.55; color: var(--color-warning-dark);">{{ gravacaoAvisoPasta }}</span>
+        </sc-if>
         <sc-if value="{{ salvouAgora }}">
           <span style="font-size: 12.5px; color: var(--color-success-dark); font-weight: 600;">Chamada salva. Faltas registradas na linha do tempo das alunas.</span>
         </sc-if>
@@ -1950,6 +1954,7 @@ class Component extends DCLogic {
     const CRM = window.ISRCRM;
     if (!CRM) return { abas: [], ptHoje: true, ptListaTurmas: false, turmaAberta: false,
       ptParticulares: false, ptClubes: false,
+      gravacaoEhPasta: false, gravacaoAvisoPasta: "",
       onVoltarTurmas: () => {}, turmaAbertaNome: "", turmaAbertaSub: "", tAbas: [],
       tituloPainel: "Painel do professor", turmaAbertaHref: "#",
       tGeral: false, tAlunas: false, tChamadas: false, tMateriais: false,
@@ -4525,6 +4530,25 @@ class Component extends DCLogic {
         const g = turmaSel && dataSel && CRM.gravacaoDaAula ? CRM.gravacaoDaAula(turmaSel, dataSel) : null;
         return g && g.link ? Tr("Replace", "Trocar") : Tr("Save recording", "Salvar gravação");
       })(),
+      // ── PASTA NÃO É GRAVAÇÃO ────────────────────────────────────
+      //
+      // O endereço da pasta do Drive e o do arquivo são parecidos, e
+      // copiar o da pasta é o engano fácil: no Drive, estar dentro da
+      // pasta e clicar em Compartilhar dá o link DELA. O link
+      // funciona, e por isso ninguém percebe — mas a aluna cai numa
+      // lista de arquivos para procurar dentro, e a tela dela diz "a
+      // gravação desta aula".
+      //
+      // A pasta continua valendo, porque há aula com mais de um
+      // arquivo. O que muda é que quem colou fica sabendo o que
+      // acabou de publicar.
+      gravacaoEhPasta: (() => {
+        const g = turmaSel && dataSel && CRM.gravacaoDaAula
+          ? CRM.gravacaoDaAula(turmaSel, dataSel) : null;
+        return !!(g && g.link && CRM.ehPastaDoDrive && CRM.ehPastaDoDrive(g.link));
+      })(),
+      gravacaoAvisoPasta: Tr("This is a folder, not a file: the student opens a list and looks for the recording inside. To send her straight to the video, open the file in Drive and copy the link from there.",
+        "Isto é uma pasta, e não um arquivo: a aluna abre uma lista e procura a gravação dentro. Para levá-la direto ao vídeo, abra o arquivo no Drive e copie o link de lá."),
       onSalvarGravacao: () => {
         const link = (this.gravacaoRef.current && this.gravacaoRef.current.value || "").trim();
         if (!turmaSel || !dataSel) return;

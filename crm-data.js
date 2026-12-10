@@ -13398,6 +13398,20 @@
   // O que isto exige do lado do Drive: o arquivo precisa estar
   // compartilhado com "qualquer pessoa com o link". Sem isso o quadro
   // carrega e pede login, que é pior do que um link honesto.
+  // ── PASTA NÃO É VÍDEO ─────────────────────────────────────────
+  //
+  // A escola às vezes cola, no campo da gravação, o endereço da PASTA
+  // do Drive em vez do endereço do arquivo. O link funciona, mas o que
+  // a aluna recebe é uma lista de arquivos para procurar dentro, e a
+  // tela ao redor dele promete "a gravação desta aula".
+  //
+  // Promessa que o link não cumpre é o mesmo defeito do botão que leva
+  // a uma sala vazia. Quem sabe que é pasta pode escrever "pasta" na
+  // tela, e é só para isso que esta função existe.
+  function ehPastaDoDrive(link) {
+    return /drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//
+      .test(String(link == null ? "" : link).trim());
+  }
   function videoIncorporado(link) {
     var u = String(link == null ? "" : link).trim();
     if (!u) return null;
@@ -20227,7 +20241,7 @@
     agendaComercial: agendaComercial,
     comentarPulso: comentarPulso,
     // a gravação que toca na página, a aula favorita e a tarefa entregue
-    videoIncorporado: videoIncorporado,
+    videoIncorporado: videoIncorporado, ehPastaDoDrive: ehPastaDoDrive,
     favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,
     favoritarAula: favoritarAula, chaveDaAula: chaveDaAula,
     entregaDaTarefa: entregaDaTarefa, entregarTarefa: entregarTarefa,
