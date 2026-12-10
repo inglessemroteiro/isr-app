@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-d",
+  numero: "2026.12.10-e",
   data: "10/12/2026",
-  nota: "A aluna também vê a versão que está rodando, na coluna e na tela Conta"
+  nota: "Um programa pode servir a todos os níveis, para o ciclo em que as dez sessões são as mesmas"
 };

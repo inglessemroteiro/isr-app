@@ -72,7 +72,14 @@ const P = require("./preparar.js");
   });
   T("programa novo nasce com nome e nível", criado.ok === true, criado);
   T("sem nome não nasce", criado.semNome === false, criado);
-  T("sem nível também não", criado.semNivel === false, criado);
+  // O nível deixou de ser obrigatório. No ciclo que começa em outubro
+  // de 2026 as dez sessões são as mesmas em todos os níveis, e exigir
+  // um nível obrigava a escolher um por acaso — o que tirava o
+  // programa da escolha das turmas de todos os outros. Programa sem
+  // nível quer dizer "serve a qualquer turma", e quem tem o programa
+  // de um nível só continua escolhendo o nível.
+  T("sem nível nasce, e isso quer dizer todos os níveis",
+    criado.semNivel === true, criado);
   T("e as sessões entram nele", criado.sessoes === 2, criado);
 
   const dup = await p.evaluate((c) => {

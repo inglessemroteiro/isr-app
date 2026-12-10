@@ -392,7 +392,10 @@ class Component extends DCLogic {
       if (filtro === "arquivados") { if (!p.arquivado) return false; }
       else if (p.arquivado) return false;
       if (filtro === "vazios") { if (p.sessoes) return false; }
-      else if (filtro !== "todos" && filtro !== "arquivados" && p.nivel !== filtro) return false;
+      // programa sem nível serve a qualquer turma: aparece em todos os
+      // filtros de nível, e não só em "Todos"
+      else if (filtro !== "todos" && filtro !== "arquivados"
+        && p.nivel && p.nivel !== filtro) return false;
       if (!busca) return true;
       return (p.nome + " " + p.nivel + " " + p.descricao).toLowerCase().indexOf(busca) >= 0;
     });
@@ -536,10 +539,14 @@ class Component extends DCLogic {
 
       // ── programa novo ──
       criando: !!this.state.criando,
-      onNovo: () => this.setState({ criando: !this.state.criando, novoErro: "",
-        novoNivel: this.state.novoNivel || niveis[0] || "" }),
-      novoNiveis: niveis.map(n => ({ id: n, label: n,
-        sel: n === (this.state.novoNivel || niveis[0] || "") })),
+      // O programa novo nasce em "todos os níveis", que é o vazio. Era o
+      // primeiro nível da lista, por acaso, e quem não reparasse no
+      // campo criava um programa do First Steps sem querer.
+      onNovo: () => this.setState({ criando: !this.state.criando, novoErro: "" }),
+      novoNiveis: [{ id: "", label: "todos os níveis",
+        sel: !this.state.novoNivel }]
+        .concat(niveis.map(n => ({ id: n, label: n,
+          sel: n === this.state.novoNivel }))),
       onNovoNivel: (e) => this.setState({ novoNivel: e.target.value }),
       novoTemErro: !!this.state.novoErro, novoErro: this.state.novoErro || "",
       onCancelarNovo: () => this.setState({ criando: false, novoErro: "" }),
@@ -547,7 +554,7 @@ class Component extends DCLogic {
         const el = this.novoNomeRef.current;
         const r = CRM.salvarProgramaEstudo({
           nome: (el && el.value) || "",
-          nivel: this.state.novoNivel || niveis[0] || "" });
+          nivel: this.state.novoNivel || "" });
         if (!r.ok) return this.setState({ novoErro: r.erro || "Não foi possível." });
         if (el) el.value = "";
         this.setState({ criando: false, novoErro: "", aberto: r.programa.id });
@@ -560,8 +567,14 @@ class Component extends DCLogic {
       abNome: rLer("nome", abertoPg ? abertoPg.nome : ""),
       onAbNome: (e) => rEscrever("nome", e.target.value),
       onAbNomeFim: () => rFechar("nome", (v) => salvarCampo("nome", v)),
-      abNiveis: niveis.map(n => ({ id: n, label: n,
-        sel: !!abertoPg && n === abertoPg.nivel })),
+      // A primeira opção é "todos os níveis", e ela é o vazio. O ciclo
+      // em que as dez sessões são as mesmas do First Steps ao Advanced
+      // não tem um nível para escolher, e escolher um por acaso tirava
+      // o programa da lista das turmas dos outros.
+      abNiveis: [{ id: "", label: "todos os níveis",
+        sel: !!abertoPg && !abertoPg.nivel }]
+        .concat(niveis.map(n => ({ id: n, label: n,
+          sel: !!abertoPg && n === abertoPg.nivel }))),
       onAbNivel: (e) => salvarCampo("nivel", e.target.value),
       abDescricao: rLer("descricao", abertoPg ? (abertoPg.descricao || "") : ""),
       onAbDescricao: (e) => rEscrever("descricao", e.target.value),
@@ -612,7 +625,7 @@ class Component extends DCLogic {
       // ── a lista ──
       programas: visiveis.map(p => ({
         nome: p.nome,
-        nivel: p.nivel || "sem nível",
+        nivel: p.nivel || "todos os níveis",
         nivelBg: CRM.corDoNivel ? CRM.corDoNivel(p.nivel) : "var(--color-button-secondary)",
         temDescricao: !!p.descricao, descricao: p.descricao,
         arquivado: !!p.arquivado,

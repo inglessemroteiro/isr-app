@@ -12298,7 +12298,17 @@
     var nome = String(dados.nome || "").trim().slice(0, PROGRAMA_LIMITES.nome);
     var nivel = String(dados.nivel || "").trim();
     if (!nome) return { ok: false, erro: "Escreva o nome do programa." };
-    if (!nivel) return { ok: false, erro: "Escolha o nível do programa." };
+    // ── PROGRAMA SEM NÍVEL É PROGRAMA DE TODOS OS NÍVEIS ──────────
+    //
+    // O nível era obrigatório, e isso partia do princípio de que cada
+    // nível ensina coisa diferente na mesma semana. O ciclo de
+    // dezembro de 2026 é o contrário: as dez sessões são as mesmas do
+    // First Steps ao Advanced, com o mesmo conteúdo. Obrigar um nível
+    // ali faz a escola escolher um por acaso, e o programa some da
+    // escolha das turmas dos outros níveis.
+    //
+    // Vazio quer dizer "serve a qualquer turma". Quem escreve um
+    // programa de um nível só continua escolhendo o nível.
     var l = programasEstudoRaw();
     var reg = dados.id ? l.filter(function (p) { return p && p.id === dados.id; })[0] : null;
     if (dados.id && !reg) return { ok: false, erro: "Programa não encontrado." };
@@ -12970,10 +12980,15 @@
     dados = dados || {};
     var nivel = String(dados.nivel || "").trim();
     var n = parseInt(dados.n, 10);
-    if (!nivel) return { ok: false, erro: "Diga o nível da sessão." };
-    if (!isFinite(n) || n < 1) return { ok: false, erro: "A sessão precisa de um número." };
     var ciclo = String(dados.ciclo || metasAtuais().cicloLabel || "").trim();
     var pgId = String(dados.programaId || "");
+    // O nível é o que identifica a sessão SOLTA: sem programa, é por
+    // nível e ciclo que a turma acha o syllabus dela. Dentro de um
+    // programa quem identifica é o programa, e o programa pode não ter
+    // nível — é o caso do ciclo em que as dez sessões são as mesmas em
+    // todos os níveis.
+    if (!nivel && !pgId) return { ok: false, erro: "Diga o nível da sessão." };
+    if (!isFinite(n) || n < 1) return { ok: false, erro: "A sessão precisa de um número." };
     var l = syllabusAll().filter(function (s) { return s && !s.apagado; });
     var reg = dados.id ? l.filter(function (s) { return s.id === dados.id; })[0] : null;
     if (!reg) {

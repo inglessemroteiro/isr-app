@@ -1642,7 +1642,9 @@ class Component extends DCLogic {
         const comSessoes = lista.filter(x => x.sessoes > 0);
         const achados = comSessoes.filter(x => !busca
           || (x.nome + " " + x.nivel).toLowerCase().indexOf(busca) >= 0);
-        const meta = (x) => [x.nivel, x.sessoes
+        // programa sem nível serve a qualquer turma, e a tela precisa
+        // dizer isso: vazio aqui parecia programa mal cadastrado
+        const meta = (x) => [x.nivel || "todos os níveis", x.sessoes
           + (x.sessoes === 1 ? Tr(" session", " sessão") : Tr(" sessions", " sessões"))]
           .filter(Boolean).join(" · ");
         const escolhido = !!u.programaId;
@@ -1680,7 +1682,10 @@ class Component extends DCLogic {
             if (!atual || nDoAtual) {
               return { pgSemSessoes: false, pgSemSessoesTexto: "", pgTrocaRapida: [] };
             }
-            const doNivel = comSessoes.filter(x => !atual.nivel || x.nivel === atual.nivel);
+            // o do mesmo nível, e também o que não tem nível nenhum:
+            // esse serve a qualquer turma
+            const doNivel = comSessoes.filter(x => !atual.nivel || !x.nivel
+              || x.nivel === atual.nivel);
             return {
               pgSemSessoes: true,
               pgSemSessoesTexto: doNivel.length
