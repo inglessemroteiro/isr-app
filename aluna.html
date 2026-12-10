@@ -101,13 +101,13 @@
     <button class="link" onclick="mostrar('telaLogin')">Voltar</button>
   </div>
 
-  <!-- chegou pelo link do convite: criar a senha -->
-  <div class="tela" id="telaConvite">
-    <p>Escolha uma senha para entrar no seu app.</p>
-    <input id="conviteSenha" type="password" placeholder="Senha (mínimo 8 caracteres)" autocomplete="new-password" />
-    <button id="btConvite" onclick="aceitarConvite()">Criar senha</button>
-    <p class="erro" id="conviteErro"></p>
-  </div>
+  <!-- A TELA DE CRIAR SENHA NO CONVITE FOI REMOVIDA.
+       O convite entra direto, por aceitarConviteSemSenha(). Enquanto
+       essa tela existia no HTML, ela era um caminho esperando para
+       voltar: bastava uma linha mandando mostrá-la para a primeira
+       coisa que uma aluna nova visse ser um pedido de senha — e é
+       disso que a escola ouve reclamação.
+       testes/convite-sem-senha.js guarda a ausência dela. -->
 
   <!-- chegou pelo link de redefinição: nova senha -->
   <div class="tela" id="telaRecovery">
@@ -167,7 +167,7 @@
 
 </div>
 <script>
-  var TELAS = ["telaCarregando", "telaAbrir", "telaLink", "telaLogin", "telaEsqueci", "telaConvite", "telaRecovery", "telaReativar", "telaNaoEncontrada", "telaSemBase", "telaEmail", "telaEscolher"];
+  var TELAS = ["telaCarregando", "telaAbrir", "telaLink", "telaLogin", "telaEsqueci", "telaRecovery", "telaReativar", "telaNaoEncontrada", "telaSemBase", "telaEmail", "telaEscolher"];
   // O título era "Área da aluna" em cima de TODAS as telas — e o
   // e-mail de convite e de redefinição de senha do Netlify aponta para
   // a raiz do site, que é esta página, tanto para a aluna quanto para a
@@ -175,7 +175,7 @@
   // "Área da aluna": a Carla parou aí, achando que o link estava
   // errado. O título passa a dizer o que a tela faz; depois de salvar,
   // decidirDestino já manda cada uma para a sua área.
-  var TITULOS = { telaLink: "Entrar", telaAbrir: "Entrar", telaConvite: "Criar sua senha",
+  var TITULOS = { telaLink: "Entrar", telaAbrir: "Entrar",
     telaRecovery: "Nova senha", telaEsqueci: "Trocar a senha",
     telaLogin: "Entrar com senha" };
   function mostrar(id) {
@@ -408,31 +408,6 @@
       document.getElementById("btLogin").disabled = false;
       texto("loginErro", String(e.message).indexOf("credenciais") >= 0
         ? "E-mail ou senha incorretos."
-        : "Falha de conexão. Tente novamente.");
-    });
-  }
-
-  function aceitarConvite() {
-    var senha = valor("conviteSenha");
-    texto("conviteErro", "");
-    if (senha.length < 8) { texto("conviteErro", "A senha precisa ter pelo menos 8 caracteres."); return; }
-    document.getElementById("btConvite").disabled = true;
-    fetch(API + "/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: hashToken[2], type: "signup", password: senha })
-    }).then(function (r) {
-      if (!r.ok) throw new Error("convite");
-      return r.json();
-    }).then(function (d) {
-      guardarSessao(d);
-      return emailDoToken(d.access_token);
-    }).then(function (email) {
-      decidirDestino(email);
-    }).catch(function (e) {
-      document.getElementById("btConvite").disabled = false;
-      texto("conviteErro", String(e.message).indexOf("convite") >= 0
-        ? "Link expirado ou já usado. Peça um novo convite à escola."
         : "Falha de conexão. Tente novamente.");
     });
   }

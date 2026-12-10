@@ -264,12 +264,12 @@ const P = require("./preparar.js");
     const t = document.body.innerText.replace(/\s+/g, " ");
     return { texto: t,
       temCaderno: /Meu caderno/.test(t), temReview: /\bReview\b/.test(t),
-      temTurma: /A minha turma/.test(t) };
+      temTurma: /Gravações das Aulas/.test(t) };
   });
   T("o menu tem uma porta só em estudar: a turma", menu.temTurma, menu.texto.slice(0, 300));
   T("e \"Meu caderno\" saiu do menu", !menu.temCaderno, menu.texto.slice(0, 300));
 
-  const abriu = await tocar("A minha turma");
+  const abriu = await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   T("a página da turma abre", abriu, { abriu });
 
@@ -308,7 +308,7 @@ const P = require("./preparar.js");
   }, semeou);
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const comPasta = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
@@ -332,7 +332,7 @@ const P = require("./preparar.js");
   }, semeou);
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const voltou = await p.evaluate(() => ({
     iframes: [...document.querySelectorAll("iframe")].map((f) => f.getAttribute("src")),
@@ -382,7 +382,7 @@ const P = require("./preparar.js");
   }, semeou);
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const comCorrecao = await p.evaluate(() => ({
     texto: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ")
@@ -469,7 +469,7 @@ const P = require("./preparar.js");
   await p.setViewportSize({ width: 1280, height: 1400 });
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const comPassado = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
@@ -490,9 +490,19 @@ const P = require("./preparar.js");
   // antiga abre a lista, em vez de ser jogada para o fim.
   T("a aula antiga abre a lista, e não fica no fim",
     comPassado.datas[0] === "09/03", comPassado.datas.slice(0, 14));
+  // As datas da turma de agora são semeadas em relação a HOJE, então
+  // fixar "10/11" e "01/12" aqui fazia a suíte quebrar sozinha dois
+  // dias depois de escrita. A conferência é de ORDEM: o rótulo é
+  // dia/mês, sem ano, e um ciclo que atravessa o ano colocaria
+  // janeiro antes de dezembro se comparado como texto. Por isso
+  // janeiro e fevereiro contam como mês 13 e 14.
+  const ordem = (s) => {
+    const p = s.split("/"), d = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    return (m <= 2 ? m + 12 : m) * 100 + d;
+  };
+  const daTurma = comPassado.datas.slice(1).map(ordem);
   T("e as aulas da turma de agora vêm depois dela, na ordem",
-    comPassado.datas.indexOf("10/11") > 0
-    && comPassado.datas.indexOf("10/11") < comPassado.datas.indexOf("01/12"),
+    daTurma.length >= 3 && daTurma.every((v, i) => i === 0 || v > daTurma[i - 1]),
     comPassado.datas.slice(0, 14));
 
   const abriuAntiga = await p.evaluate(() => {
@@ -576,7 +586,7 @@ const P = require("./preparar.js");
   await p.setViewportSize({ width: 1280, height: 1400 });
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const aindaAparece = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;

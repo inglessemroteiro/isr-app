@@ -138,7 +138,7 @@ const P = require("./preparar.js");
   // mudou é que ela chega para LER, e não para escrever ali.
   await p.evaluate(() => {
     const e = [...document.querySelectorAll("aside div, aside a, aside button, nav div")]
-      .filter(x => /^A minha turma/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
+      .filter(x => /^Gravações das Aulas/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
     if (e) e.click();
   });
   await p.waitForTimeout(1800);

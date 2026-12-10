@@ -89,6 +89,18 @@
       </section>
 
       <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:stretch">
+        <!-- A BIBLIOTECA · o material de estudo independente
+             Uma das cinco coisas que a aluna vem procurar, e que até
+             agora não tinha porta nenhuma. O cartão diz "em breve"
+             enquanto a Biblioteca está em construção, e leva à tela
+             que explica o que vem e recebe a sugestão dela. -->
+        <section onclick="{{ goBiblioteca }}" style="flex:1 1 280px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;cursor:pointer">
+          <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.bibCartao }}</div>
+          <div style="font-size:20px;font-weight:800;letter-spacing:-0.03em">{{ L.bibCartaoVal }}</div>
+          <div style="font-size:14px;color:var(--color-primary-800);line-height:1.5">{{ L.bibCartaoLinha }}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--color-primary-500);margin-top:auto">{{ L.bibCartaoIr }} →</div>
+        </section>
+
         <section onclick="{{ goProgress }}" style="flex:1 1 280px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;cursor:pointer">
           <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.meuProgresso }}</div>
           <div style="font-size:20px;font-weight:800;letter-spacing:-0.03em">{{ prog.level }}</div>
@@ -158,6 +170,43 @@
           </sc-if>
         </section>
       </sc-if>
+    </sc-if>
+
+    <!-- BIBLIOTECA · EM CONSTRUÇÃO -->
+    <!-- A tela existe antes do conteúdo porque a porta tem de existir:
+         a aluna procura material de estudo independente e não achava
+         nada. Não há exercício de mentira aqui, nem botão que não leva
+         a lugar nenhum. A tela diz o que vem, quando vem, e abre o
+         campo em que ela escreve o que gostaria de praticar. -->
+    <sc-if value="{{ isBiblioteca }}">
+      <section style="background:var(--color-primary-900);color:var(--color-neutral-0);border-radius:32px;padding:26px 28px;display:flex;flex-direction:column;gap:12px">
+        <span style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:20px;flex:none">▤</span>
+        <div style="font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-0.04em">{{ L.bibTitulo }}</div>
+        <div style="font-size:15px;line-height:1.55;color:var(--color-primary-50);max-width:640px">{{ L.bibLinha2 }}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--color-button-primary)">{{ L.bibQuando }}</div>
+      </section>
+
+      <section style="background:var(--color-neutral-0);border-radius:28px;padding:26px 28px;display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="font-size:19px;font-weight:800;letter-spacing:-0.03em">{{ L.bibSugTitulo }}</div>
+          <div style="margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--color-tertiary-700)">{{ L.bibSugLinha }}</div>
+        </div>
+        <sc-if value="{{ bibPerguntando }}">
+          <textarea ref="{{ bibRef }}" rows="4" maxlength="1200" placeholder="{{ L.bibSugPh }}" style="width:100%;box-sizing:border-box;background:var(--color-bg-cell);border:1px solid var(--color-border);border-radius:14px;padding:12px 14px;font-size:15px;font-family:inherit;line-height:1.55;color:var(--color-primary-900);resize:vertical"></textarea>
+          <sc-if value="{{ bibErro }}">
+            <div style="font-size:13.5px;font-weight:700;color:var(--color-error)">{{ bibErroTexto }}</div>
+          </sc-if>
+          <div>
+            <button onclick="{{ onBibEnviar }}" style="border:0;background:var(--color-primary-900);color:var(--color-neutral-0);box-shadow:0 3px 0 var(--color-primary-950);border-radius:999px;padding:13px 24px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer">{{ L.bibEnviar }}</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ bibEnviada }}">
+          <div style="background:var(--color-button-secondary);border-radius:16px;padding:14px 16px;font-size:15px;font-weight:800;color:var(--color-primary-900)">{{ L.bibRecebida }}</div>
+          <div>
+            <button onclick="{{ onBibOutra }}" style="border:0;background:none;color:var(--color-primary-500);border-radius:999px;padding:10px 0;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.bibOutra }}</button>
+          </div>
+        </sc-if>
+      </section>
     </sc-if>
 
     <!-- PROGRESSO -->
@@ -1522,10 +1571,13 @@ class Component extends DCLogic {
             // a página da turma: qual aula está aberta, o filtro das
             // marcadas, e o recado da entrega
             aulaChave: "", aulaFiltro: "todas", entregaAviso: "", entregaAvisoBom: true,
-            arquivoSubindo: false };
+            arquivoSubindo: false,
+            // a Biblioteca, enquanto está em construção: a sugestão
+            // enviada e o que a gravação recusou
+            bibEnviada: false, bibErro: "" };
   notaRef = React.createRef(); senhaRef = React.createRef();
   repRef = React.createRef(); entregaRef = React.createRef();
-  arquivoRef = React.createRef();
+  arquivoRef = React.createRef(); bibRef = React.createRef();
 
   // ── O QUE ELA JÁ ENTREGOU VOLTA PARA O CAMPO ──────────────────
   //
@@ -1671,6 +1723,29 @@ class Component extends DCLogic {
       quase: T("Almost", "Quase"),
       sei: T("Yes!", "Sei!"),
       pulsoPular: T("no, thanks", "não, obrigada"),
+      // ── biblioteca, enquanto está em construção ──
+      // O texto é o da Gabi, palavra por palavra.
+      bibTitulo: T("The Library is being prepared", "Biblioteca em construção"),
+      bibLinha2: T("Here you will be able to study independently and complement what was learnt in the group classes.",
+        "Aqui você vai poder estudar de forma independente e complementar o que foi aprendido nas aulas em grupo."),
+      bibQuando: T("Opening in January 2027, with the next cycle.",
+        "Previsão de abertura: janeiro de 2027, junto com o próximo ciclo."),
+      bibSugTitulo: T("Leave your suggestion of activities to go into our library",
+        "Deixe aqui a sua sugestão de atividades para integrar a nossa biblioteca"),
+      bibSugLinha: T("It goes straight to Gabi, with your name and your class.",
+        "Ela vai direto para a Gabi, com o seu nome e a sua turma."),
+      bibSugPh: T("For example: pronunciation exercises, or texts about work.",
+        "Por exemplo: exercícios de pronúncia, ou textos sobre trabalho."),
+      bibEnviar: T("Send", "Enviar"),
+      bibRecebida: T("Suggestion received! Thank you for contributing!",
+        "Sugestão recebida! Obrigada por contribuir!"),
+      bibOutra: T("Send another", "Enviar outra"),
+      bibVazio: T("Write your suggestion.", "Escreva a sua sugestão."),
+      bibCartao: T("library", "biblioteca"),
+      bibCartaoVal: T("Coming soon", "Em breve"),
+      bibCartaoLinha: T("Exercises to practise on your own what each session worked on.",
+        "Exercícios para praticar por conta o que cada sessão trabalhou."),
+      bibCartaoIr: T("See more", "Saber mais"),
       // ── caderno, arquivo 02 ──
       vaiSaber: T("today you will…", "hoje você vai…"),
       semPlano: T("Your teacher has not published this session yet. When she does, what you will learn and the activities appear here.",
@@ -1758,7 +1833,7 @@ class Component extends DCLogic {
       semBio: T("You have not written your bio yet.", "Você ainda não escreveu a sua bio."),
 
       buscar: T("Search people / clubs…", "Buscar alunas / clubes…"),
-      abrirCaderno: T("Open my class", "Abrir a minha turma"),
+      abrirCaderno: T("See the recordings", "Ver as gravações"),
       entrarSala: T("Join live room", "Entrar na sala"),
       estaSemana: T("This week", "Esta semana"),
       semSemana: T("No class with a date this week.", "Nenhuma aula marcada para esta semana."),
@@ -1984,6 +2059,10 @@ class Component extends DCLogic {
       semAvisos: true, L,
       isHome: true, isProgress: false, isClubs: false, isAccount: false,
       isShop: false, isProfile: false, isNotebook: false, isReview: false,
+      // ── biblioteca ──
+      isBiblioteca: false, bibEnviada: false, bibPerguntando: true,
+      bibErro: false, bibErroTexto: "", bibRef: this.bibRef,
+      onBibEnviar: () => {}, onBibOutra: () => {}, goBiblioteca: () => {},
       // ── a minha turma ──
       isAula: false, aulaTemAulas: false, aulaSemAulas: true, aulaSemFavorita: false,
       aulaLista: [], aulaFiltros: [], aulaSel: false,
@@ -2656,9 +2735,20 @@ class Component extends DCLogic {
       // nome da turma, com a hora no relógio dela — e não as duas
       // horas escritas à mão, que só servem a quem está nesses dois
       // países.
-      aula: { label: T("My class", "A minha turma"), icon: "▷",
+      // O menu dizia "A minha turma", que é o nome de um lugar e não o
+      // de uma coisa. O que a aluna vem buscar aqui tem nome próprio:
+      // a gravação da aula.
+      aula: { label: T("Class recordings", "Gravações das Aulas"), icon: "▷",
         eyebrow: T("study", "estudar"),
-        title: subNomeCurto || T("My class", "A minha turma") },
+        title: subNomeCurto || T("Class recordings", "Gravações das Aulas") },
+      // ── BIBLIOTECA ──
+      // O material de estudo independente é uma das cinco coisas que a
+      // aluna vem procurar, e até agora não tinha porta nenhuma. A
+      // porta existe desde já, em construção: ela abre, diz o que vem,
+      // e pergunta à aluna o que ela gostaria de praticar.
+      biblioteca: { label: T("Library", "Biblioteca"), icon: "▤",
+        eyebrow: T("study", "estudar"),
+        title: T("Library", "Biblioteca") },
       clubs: { label: T("Clubs", "Clubes"), icon: "◎", eyebrow: T("community", "comunidade"),
         title: T("Clubs", "Clubes") },
       profile: { label: T("My Profile", "Meu perfil"), icon: "☺", eyebrow: T("community", "comunidade"),
@@ -2670,17 +2760,32 @@ class Component extends DCLogic {
       account: { label: T("Account", "Conta"), icon: "◍", eyebrow: T("me", "eu"),
         title: T("My account", "Minha conta") }
     };
+    // Os grupos ficaram só para o telefone, onde a coluna lateral não
+    // existe: eles dizem qual das quatro abas de baixo está acesa e
+    // quais são as telas vizinhas da que está aberta.
     const GRUPOS = [
-      { h: "", ids: ["home"] },
+      { ids: ["home"] },
       // Uma porta só em "estudar". "Meu caderno" e "Review" eram duas,
       // e a aluna tinha de saber de antemão em qual delas estava o que
       // ela queria. As duas páginas continuam existindo — a da turma
       // leva para o review, e o que foi escrito no caderno está na
       // aula, em leitura.
-      { h: T("study", "estudar"), ids: ["aula"] },
-      { h: T("community", "comunidade"), ids: ["clubs", "profile"] },
-      { h: T("me", "eu"), ids: ["progress", "shop", "account"] }
+      { ids: ["aula", "biblioteca"] },
+      { ids: ["clubs"] },
+      // "Eu" era o nome da quarta aba, e era rótulo nosso. A aba passa
+      // a abrir o perfil, que é uma coisa com nome, e as vizinhas dela
+      // aparecem nas pílulas de cima.
+      { ids: ["progress", "shop", "profile", "account"] }
     ];
+    // ── A COLUNA LATERAL É UMA LISTA, E NADA MAIS ─────────────────
+    //
+    // "estudar", "comunidade" e "eu" eram títulos nossos, e não o nome
+    // de nada que a aluna procura. Ela procura a aula, a gravação, o
+    // clube e o material — e tinha de adivinhar embaixo de qual dos
+    // três rótulos cada um estava. A lista agora é só a lista, na
+    // ordem do que ela mais abre.
+    const NAV_IDS = ["home", "aula", "biblioteca", "clubs",
+                     "progress", "shop", "profile", "account"];
     // as quatro que ainda não têm dado, e de onde o dado virá
     // Vazio: as oito páginas existem. O que ainda falta dentro de cada
     // uma está dito na própria página, que é onde a pergunta nasce.
@@ -2717,15 +2822,15 @@ class Component extends DCLogic {
         const v = e.target.value;
         this.setState(st => ({ busca: v, page: v ? "clubs" : st.page, clubTab: v ? "catalog" : st.clubTab }));
       },
-      navSections: GRUPOS.map(gr => ({ hasH: !!gr.h, h: gr.h, items: gr.ids.map(item) })),
+      navSections: [{ hasH: false, h: "", items: NAV_IDS.map(item) }],
       // As quatro abas de baixo são os GRUPOS do arquivo 00, não quatro
       // páginas soltas. Eram home/clubs/progress/account, e com isso o
       // Caderno e o Review — que são o centro do produto — não tinham
       // como ser abertos no telefone, que é onde a aluna estuda.
       tabs: [["home", T("Home", "Início"), "⌂"],
              ["aula", T("Study", "Estudar"), "▷"],
-             ["clubs", T("Community", "Comunidade"), "◎"],
-             ["progress", T("Me", "Eu"), "◉"]].map(([id, label, icon]) => {
+             ["clubs", T("Clubs", "Clubes"), "◎"],
+             ["profile", T("Profile", "Perfil"), "☺"]].map(([id, label, icon]) => {
         const grupo = GRUPOS.filter(g => g.ids.indexOf(id) >= 0)[0];
         const aqui = !!grupo && grupo.ids.indexOf(page) >= 0;
         return { label, icon,
@@ -3339,6 +3444,32 @@ class Component extends DCLogic {
       emObra: !!EM_OBRA[page], emObraTexto: EM_OBRA[page] || "",
       emObraTitulo: T("Not here yet", "Ainda não está aqui"),
 
+      // ══ BIBLIOTECA ══════════════════════════════════════════════
+      //
+      // A tela da Biblioteca enquanto a Biblioteca não abre. Não há
+      // exercício de mentira nem botão que não leva a lugar nenhum: a
+      // tela diz o que vem, quando vem, e abre o campo da sugestão.
+      //
+      // A sugestão é gravada com nome, turma e nível da ficha dela, e
+      // aparece na tela Dados ao lado dos erros reportados. É esse o
+      // caminho para a Gabi receber as recomendações.
+      isBiblioteca: page === "biblioteca",
+      bibEnviada: !!this.state.bibEnviada,
+      bibPerguntando: !this.state.bibEnviada,
+      bibErro: !!this.state.bibErro, bibErroTexto: this.state.bibErro || "",
+      bibRef: this.bibRef,
+      onBibEnviar: () => {
+        const campo = this.bibRef.current;
+        const r = CRM.enviarSugestaoBiblioteca(p.id, campo ? campo.value : "");
+        if (!r || !r.ok) {
+          this.setState({ bibErro: (r && r.erro) || L.bibVazio });
+          return;
+        }
+        if (campo) campo.value = "";
+        this.setState({ bibEnviada: true, bibErro: "" });
+      },
+      onBibOutra: () => this.setState({ bibEnviada: false, bibErro: "" }),
+
       // ══ A MINHA TURMA ═══════════════════════════════════════════
       //
       // A página que substituiu "Meu caderno" e "Review": a lista de
@@ -3704,6 +3835,7 @@ class Component extends DCLogic {
       },
       goProgress: () => this.setState({ page: "progress", notif: false }),
       goClubs: () => this.setState({ page: "clubs", notif: false }),
+      goBiblioteca: () => this.setState({ page: "biblioteca", notif: false }),
 
       clubesCartaoTitulo: cl.meus.length
         ? cl.meus.length + (cl.meus.length === 1 ? T(" club", " clube") : T(" clubs", " clubes"))

@@ -210,14 +210,16 @@ const P = require("./preparar.js");
   });
   await pa.reload();
   await pa.waitForTimeout(3000);
-  // a conta fica dentro de "eu", na terceira aba
+  // A barra lateral da aluna é uma lista só, e a Conta está nela. No
+  // telefone, ela fica atrás da aba "Perfil", que antes se chamava
+  // "Eu" — rótulo nosso, e não o nome de nada que a aluna procura.
   const tocar = (rotulo) => pa.evaluate((r) => {
     const e = [...document.querySelectorAll("*")]
       .filter((x) => x.children.length === 0 && x.textContent.trim() === r)[0];
     if (e) { e.click(); return true; }
     return false;
   }, rotulo);
-  await tocar("Eu");
+  await tocar("Perfil");
   await pa.waitForTimeout(1200);
   const abriuConta = await tocar("Conta");
   await pa.waitForTimeout(1600);

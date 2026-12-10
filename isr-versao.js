@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.08-m",
-  data: "08/12/2026",
-  nota: "O acordo de pagamento cabe no contrato: parcela a mais, parcela a menos, vencimento próprio e o que foi combinado"
+  numero: "2026.12.10-b",
+  data: "10/12/2026",
+  nota: "A Biblioteca abre em construção e recebe sugestões, e a barra lateral da aluna virou uma lista só"
 };

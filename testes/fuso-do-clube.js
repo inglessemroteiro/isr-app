@@ -105,9 +105,31 @@ const P = require("./preparar.js");
     const erros = []; p.on("pageerror", (e) => erros.push(String(e).slice(0, 200)));
     await p.goto(P.endereco("ISR - Painel v3.dc.html"));
     await p.waitForTimeout(2500);
+    // ── O ENCONTRO É POSTO AQUI, E NÃO HERDADO DA SEMENTE ──
+    //
+    // Antes esta suíte contava com um encontro do Movie Lovers já
+    // semeado numa data futura. As datas da semente envelhecem: ao
+    // passarem, proximoEncontroDoClube devolve nulo, a semana da
+    // aluna fica sem o encontro e seis verificações caíam de uma vez,
+    // sem nada ter mudado no sistema. Agora a suíte põe o encontro no
+    // próximo sábado, que é o dia do clube, e confere a relação entre
+    // os dois relógios.
     const id = await p.evaluate(() => {
       const C = window.ISRCRM;
       const a = C.getPessoas().filter((x) => x.status === "aluna")[0];
+      const cl = C.clubesLista().filter((c) => /movie lovers/i.test(c.nome || ""))[0];
+      if (cl) {
+        const d = new Date(); d.setHours(0, 0, 0, 0);
+        const ate = (6 - d.getDay() + 7) % 7 || 7;   // o sábado que vem
+        const p2 = (n) => (n < 10 ? "0" : "") + n;
+        const dia = (n) => {
+          const x = new Date(d); x.setDate(x.getDate() + n * 7);
+          return x.getFullYear() + "-" + p2(x.getMonth() + 1) + "-" + p2(x.getDate());
+        };
+        d.setDate(d.getDate() + ate);
+        C.clubeSalvar({ id: cl.id, encontros: [0, 1, 2, 3].map((k) => ({
+          data: dia(k), hora: cl.hora || "20:30", tema: (cl.encontros || [])[k] && cl.encontros[k].tema || "" })) });
+      }
       return a ? a.id : "";
     });
     await p.goto(P.endereco("ISR - Aluna v4.dc.html") + "?id=" + id);
