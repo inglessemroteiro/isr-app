@@ -179,7 +179,7 @@ const P = require("./preparar.js");
     !/\bestudar\b/i.test(lateral) && !/\bcomunidade\b/i.test(lateral)
     && !/^\s*eu\s*$/im.test(lateral), lateral.slice(0, 260));
   T("e continua tendo a aula, os clubes e a conta",
-    /A minha turma/.test(lateral) && /Clubes/.test(lateral) && /Conta/.test(lateral),
+    /Gravações das Aulas/.test(lateral) && /Clubes/.test(lateral) && /Conta/.test(lateral),
     lateral.slice(0, 260));
 
   // ── o cartão da Home leva à Biblioteca ──
@@ -197,8 +197,11 @@ const P = require("./preparar.js");
   T("a tela diz que a Biblioteca está em construção",
     /em constru(ç|c)(ã|a)o/i.test(tela), tela.slice(0, 300));
   T("e diz quando abre", /janeiro de 2027/.test(tela), tela.slice(0, 400));
-  T("e diz o que vai ter dentro",
-    /interpreta(ç|c)(ã|a)o de texto/i.test(tela) && /ditado/i.test(tela), tela.slice(0, 500));
+  // A lista dos tipos de exercício saiu da tela a pedido da escola: a
+  // aluna não precisa da ementa para entender que a porta existe. O
+  // que a tela tem de dizer é para que a Biblioteca serve.
+  T("e diz para que a Biblioteca serve",
+    /estudar de forma independente/i.test(tela), tela.slice(0, 500));
   T("não há exercício de mentira na tela",
     !/Come(ç|c)ar/i.test(tela) && !/Refazer/i.test(tela), tela.slice(0, 400));
 

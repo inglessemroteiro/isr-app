@@ -110,7 +110,7 @@ const P = require("./preparar.js");
   // nela — é o que esta suíte guarda, e não em qual tela ela aparece.
   await p.evaluate(() => {
     const e = [...document.querySelectorAll("aside div, aside a, aside button, nav div")]
-      .filter(x => /^A minha turma/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
+      .filter(x => /^Gravações das Aulas/.test(x.textContent.trim().replace(/^\W+\s*/, "")))[0];
     if (e) e.click();
   });
   await p.waitForTimeout(1600);

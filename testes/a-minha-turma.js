@@ -264,12 +264,12 @@ const P = require("./preparar.js");
     const t = document.body.innerText.replace(/\s+/g, " ");
     return { texto: t,
       temCaderno: /Meu caderno/.test(t), temReview: /\bReview\b/.test(t),
-      temTurma: /A minha turma/.test(t) };
+      temTurma: /Gravações das Aulas/.test(t) };
   });
   T("o menu tem uma porta só em estudar: a turma", menu.temTurma, menu.texto.slice(0, 300));
   T("e \"Meu caderno\" saiu do menu", !menu.temCaderno, menu.texto.slice(0, 300));
 
-  const abriu = await tocar("A minha turma");
+  const abriu = await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   T("a página da turma abre", abriu, { abriu });
 
@@ -308,7 +308,7 @@ const P = require("./preparar.js");
   }, semeou);
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const comPasta = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
@@ -332,7 +332,7 @@ const P = require("./preparar.js");
   }, semeou);
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const voltou = await p.evaluate(() => ({
     iframes: [...document.querySelectorAll("iframe")].map((f) => f.getAttribute("src")),
@@ -382,7 +382,7 @@ const P = require("./preparar.js");
   }, semeou);
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const comCorrecao = await p.evaluate(() => ({
     texto: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ")
@@ -469,7 +469,7 @@ const P = require("./preparar.js");
   await p.setViewportSize({ width: 1280, height: 1400 });
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const comPassado = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
@@ -586,7 +586,7 @@ const P = require("./preparar.js");
   await p.setViewportSize({ width: 1280, height: 1400 });
   await p.reload();
   await p.waitForTimeout(3200);
-  await tocar("A minha turma");
+  await tocar("Gravações das Aulas");
   await p.waitForTimeout(1600);
   const aindaAparece = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
