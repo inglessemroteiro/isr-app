@@ -35,8 +35,18 @@ var PROIBIDOS = [
   { re: /\bn[ãa]o consegui\b|\bconsegui ler\b|\bvou tentar\b|\beu (?:vou|posso|acho)\b/i,
     por: "o sistema não fala na primeira pessoa (\"Não foi possível…\")" },
   { re: /\bn[ãa]o tem nada a ver\b|\bn[ãa]o se preocupe\b|\bn[ãa]o [ée] culpa\b|\brelaxa\b/i,
-    por: "sem consolo: diga o estado e o próximo passo" },
-  { re: /!(?!important)/, por: "sem exclamação em texto de interface" }
+    por: "sem consolo: diga o estado e o próximo passo" }
+  // A REGRA DA EXCLAMAÇÃO FOI RETIRADA.
+  //
+  // Ela proibia "!" em qualquer texto de interface. A escola decidiu
+  // derrubá-la: há lugares em que o agradecimento é o conteúdo da
+  // tela, e não enfeite — "Sugestão recebida! Obrigada por
+  // contribuir!" é um deles.
+  //
+  // As outras regras continuam valendo, e são elas que seguram o
+  // tom: nada de linguagem de marketing, nada de consolo, nada de o
+  // sistema falar na primeira pessoa. A exclamação deixou de ser
+  // proibida; o resto do que ela protegia continua protegido.
 ];
 
 // trechos que o verificador não avalia
