@@ -48,6 +48,45 @@
       </sc-for>
     </div>
 
+    <!-- A PASTA DO DRIVE PREENCHE AS AULAS -->
+    <!-- O Meet grava a aula e deixa o arquivo numa pasta do Drive, com
+         a data da aula no nome. Publicar isso era abrir a pasta, abrir
+         cada arquivo, copiar o link e colar um por um. Sete aulas por
+         turma, oito turmas, toda semana. A data está no nome: o
+         sistema lê e casa cada arquivo com a aula daquele dia. -->
+    <section class="isr-cartao" style="padding: 18px 22px; display: flex; flex-direction: column; gap: 12px;">
+      <div>
+        <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); font-weight: 500;">Preencher a partir da pasta do Drive</div>
+        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Cole o endereço da pasta de uma turma. O sistema lê a data no nome de cada arquivo e publica cada gravação na aula daquele dia. O que já tem gravação não é trocado.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <select class="isr-campo" onchange="{{ onPastaTurma }}" style="padding: 10px 12px; font-size: 12.5px; min-width: 220px">
+          <sc-for list="{{ pastaTurmas }}" as="tu" hint-placeholder-count="4">
+            <option value="{{ tu.id }}" selected="{{ tu.sel }}">{{ tu.label }}</option>
+          </sc-for>
+        </select>
+        <input class="isr-campo" ref="{{ pastaRef }}" placeholder="https://drive.google.com/drive/folders/…" style="flex: 1; min-width: 240px; border-radius: 999px; padding: 10px 15px; font-size: 13px" />
+        <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onProcurarPasta }}" style="flex: none; font-size: 12.5px; padding: 11px 18px">{{ pastaBotao }}</button>
+      </div>
+      <sc-if value="{{ pastaTemAviso }}">
+        <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: {{ pastaAvisoCor }};">{{ pastaAviso }}</p>
+      </sc-if>
+      <sc-if value="{{ pastaTemAchados }}">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <sc-for list="{{ pastaAchados }}" as="ac" hint-placeholder-count="4">
+            <div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 13px;">
+              <span style="flex: none; font-weight: 700; color: {{ ac.cor }}; min-width: 54px;">{{ ac.quando }}</span>
+              <span style="flex: 1; min-width: 160px; color: var(--color-primary-800);">{{ ac.estado }}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 4px;">
+            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onPublicarPasta }}" style="flex: none; font-size: 12.5px; padding: 11px 18px">{{ pastaPublicarLabel }}</button>
+            <button class="isr-botao isr-botao--texto" onclick="{{ onLimparPasta }}" style="flex: none; color: var(--color-tertiary-500); font-size: 12px; padding: 6px 4px">cancelar</button>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+
     <!-- FILTROS -->
     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
       <sc-for list="{{ filtros }}" as="ft" hint-placeholder-count="3">
@@ -133,8 +172,13 @@ class Component extends DCLogic {
   // gravou. A linha em que se acabou de agir fica, mostrando o
   // resultado, até a próxima troca de filtro.
   state = { filtro: "sem", professora: "", editando: {}, erros: {}, tick: 0,
-            pagina: 1, porPagina: null, salvasAgora: {} };
+            pagina: 1, porPagina: null, salvasAgora: {},
+            // a pasta do Drive: qual turma, o que a busca achou, e o
+            // recado do que aconteceu
+            pastaTurma: "", pastaBuscando: false, pastaAviso: "",
+            pastaAvisoRuim: false, pastaAchados: null };
   refs = {};
+  pastaRef = React.createRef();
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
 
@@ -159,6 +203,11 @@ class Component extends DCLogic {
     const CRM = window.ISRCRM;
     if (!CRM) return { numeros: [], filtros: [], professoras: [], aulas: [], vazio: true,
       vazioTexto: "", onProfessora: () => {},
+      pastaTurmas: [], pastaRef: this.pastaRef, pastaBotao: "Procurar as gravações",
+      onPastaTurma: () => {}, onProcurarPasta: () => {}, onPublicarPasta: () => {},
+      onLimparPasta: () => {}, pastaTemAviso: false, pastaAviso: "",
+      pastaAvisoCor: "", pastaTemAchados: false, pastaAchados: [],
+      pastaPublicarLabel: "",
       pag: { precisa: false, resumo: "", opcoes: [], botoes: [], onPorPagina: () => {} } };
 
     // ── as aulas com chamada salva ──
@@ -226,6 +275,92 @@ class Component extends DCLogic {
       professoras: [{ id: "", label: "Todas as professoras", sel: !profSel }]
         .concat(profs.map(n => ({ id: n, label: n, sel: n === profSel }))),
       onProfessora: (e) => this.setState({ professora: e.target.value, pagina: 1 }),
+
+      // ── A PASTA DO DRIVE PREENCHE AS AULAS ────────────────────
+      ...(() => {
+        const turmas = [];
+        feitas.forEach(c => { if (c.turma && turmas.indexOf(c.turma) < 0) turmas.push(c.turma); });
+        const tSel = this.state.pastaTurma || turmas[0] || "";
+        const achados = this.state.pastaAchados;
+        const casados = (achados && achados.casados) || [];
+        // o que será de fato publicado: o que não tem gravação ainda
+        const aPublicar = casados.filter(c => !c.jaTinha);
+        const linhas = [];
+        casados.forEach(c => linhas.push({
+          quando: CRM.ddmm(c.data),
+          estado: c.igual ? "já está publicada, e é esta mesma"
+            : c.jaTinha ? "já tem outra gravação publicada · esta não entra"
+            : "vai ser publicada nesta aula",
+          cor: c.jaTinha ? "var(--color-tertiary-500)" : "var(--color-success-dark)"
+        }));
+        ((achados && achados.semAula) || []).forEach(x => linhas.push({
+          quando: CRM.ddmm(x.data),
+          estado: "não há chamada desta turma neste dia · a aula precisa existir primeiro",
+          cor: "var(--color-warning-dark)"
+        }));
+        ((achados && achados.semData) || []).forEach(x => linhas.push({
+          quando: "—",
+          estado: "arquivo sem data no nome: " + String(x.nome || "").slice(0, 60),
+          cor: "var(--color-tertiary-500)"
+        }));
+        return {
+          pastaRef: this.pastaRef,
+          pastaTurmas: turmas.map(t => ({ id: t, label: t, sel: t === tSel })),
+          onPastaTurma: (e) => this.setState({ pastaTurma: e.target.value,
+            pastaAchados: null, pastaAviso: "" }),
+          pastaBotao: this.state.pastaBuscando ? "Procurando…" : "Procurar as gravações",
+          pastaTemAviso: !!this.state.pastaAviso,
+          pastaAviso: this.state.pastaAviso || "",
+          pastaAvisoCor: this.state.pastaAvisoRuim
+            ? "var(--color-error-dark)" : "var(--color-tertiary-500)",
+          pastaTemAchados: linhas.length > 0,
+          pastaAchados: linhas,
+          pastaPublicarLabel: aPublicar.length === 1
+            ? "Publicar 1 gravação"
+            : "Publicar " + aPublicar.length + " gravações",
+          onLimparPasta: () => this.setState({ pastaAchados: null, pastaAviso: "" }),
+          onProcurarPasta: async () => {
+            const link = (this.pastaRef.current && this.pastaRef.current.value || "").trim();
+            if (!link) {
+              return this.setState({ pastaAviso: "Cole o endereço da pasta do Drive.",
+                pastaAvisoRuim: true, pastaAchados: null });
+            }
+            if (!tSel) {
+              return this.setState({ pastaAviso: "Escolha a turma.",
+                pastaAvisoRuim: true, pastaAchados: null });
+            }
+            this.setState({ pastaBuscando: true, pastaAviso: "", pastaAchados: null });
+            let r = null, corpo = null;
+            try {
+              r = await fetch("/.netlify/functions/gravacoes-da-pasta?pasta="
+                + encodeURIComponent(link));
+              corpo = await r.json();
+            } catch (e) { corpo = null; }
+            this.setState({ pastaBuscando: false });
+            if (!corpo || !corpo.ok) {
+              return this.setState({ pastaAvisoRuim: true,
+                pastaAviso: (corpo && corpo.erro)
+                  || "Não foi possível ler a pasta agora." });
+            }
+            const achou = CRM.casarGravacoesComAulas(tSel, corpo.arquivos || []);
+            const quantos = (corpo.arquivos || []).length;
+            this.setState({ pastaAchados: achou, pastaAvisoRuim: false,
+              pastaAviso: quantos
+                ? quantos + (quantos === 1 ? " arquivo na pasta." : " arquivos na pasta.")
+                : "A pasta está vazia." });
+          },
+          onPublicarPasta: () => {
+            const feito = CRM.aplicarGravacoesDaPasta(casados);
+            this.setState({ pastaAchados: null, pastaAvisoRuim: false,
+              pastaAviso: feito.gravadas
+                ? (feito.gravadas === 1 ? "1 gravação publicada."
+                    : feito.gravadas + " gravações publicadas.")
+                  + (feito.pulados ? " " + feito.pulados + " já tinham gravação." : "")
+                : "Nenhuma gravação nova para publicar." });
+            this.bump();
+          }
+        };
+      })(),
 
       aulas: pag.itens.map(c => {
         const g = comGravacao(c);

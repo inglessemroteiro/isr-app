@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-d",
+  numero: "2026.12.10-f",
   data: "10/12/2026",
-  nota: "A aluna também vê a versão que está rodando, na coluna e na tela Conta"
+  nota: "A pasta do Drive preenche as gravações de todas as aulas da turma de uma vez"
 };

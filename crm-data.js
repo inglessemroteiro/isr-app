@@ -12298,7 +12298,17 @@
     var nome = String(dados.nome || "").trim().slice(0, PROGRAMA_LIMITES.nome);
     var nivel = String(dados.nivel || "").trim();
     if (!nome) return { ok: false, erro: "Escreva o nome do programa." };
-    if (!nivel) return { ok: false, erro: "Escolha o nível do programa." };
+    // ── PROGRAMA SEM NÍVEL É PROGRAMA DE TODOS OS NÍVEIS ──────────
+    //
+    // O nível era obrigatório, e isso partia do princípio de que cada
+    // nível ensina coisa diferente na mesma semana. O ciclo de
+    // dezembro de 2026 é o contrário: as dez sessões são as mesmas do
+    // First Steps ao Advanced, com o mesmo conteúdo. Obrigar um nível
+    // ali faz a escola escolher um por acaso, e o programa some da
+    // escolha das turmas dos outros níveis.
+    //
+    // Vazio quer dizer "serve a qualquer turma". Quem escreve um
+    // programa de um nível só continua escolhendo o nível.
     var l = programasEstudoRaw();
     var reg = dados.id ? l.filter(function (p) { return p && p.id === dados.id; })[0] : null;
     if (dados.id && !reg) return { ok: false, erro: "Programa não encontrado." };
@@ -12970,10 +12980,15 @@
     dados = dados || {};
     var nivel = String(dados.nivel || "").trim();
     var n = parseInt(dados.n, 10);
-    if (!nivel) return { ok: false, erro: "Diga o nível da sessão." };
-    if (!isFinite(n) || n < 1) return { ok: false, erro: "A sessão precisa de um número." };
     var ciclo = String(dados.ciclo || metasAtuais().cicloLabel || "").trim();
     var pgId = String(dados.programaId || "");
+    // O nível é o que identifica a sessão SOLTA: sem programa, é por
+    // nível e ciclo que a turma acha o syllabus dela. Dentro de um
+    // programa quem identifica é o programa, e o programa pode não ter
+    // nível — é o caso do ciclo em que as dez sessões são as mesmas em
+    // todos os níveis.
+    if (!nivel && !pgId) return { ok: false, erro: "Diga o nível da sessão." };
+    if (!isFinite(n) || n < 1) return { ok: false, erro: "A sessão precisa de um número." };
     var l = syllabusAll().filter(function (s) { return s && !s.apagado; });
     var reg = dados.id ? l.filter(function (s) { return s.id === dados.id; })[0] : null;
     if (!reg) {
@@ -13383,6 +13398,108 @@
   // O que isto exige do lado do Drive: o arquivo precisa estar
   // compartilhado com "qualquer pessoa com o link". Sem isso o quadro
   // carrega e pede login, que é pior do que um link honesto.
+  // ── A PASTA DO DRIVE VIRA AS GRAVAÇÕES DAS AULAS ──────────────
+  //
+  // O Meet grava a aula e deixa o arquivo numa pasta do Drive, uma
+  // pasta por turma, com a data da aula no nome do arquivo:
+  //
+  //   "Essentials (A2) MON 13h BR| 17h NL Group Session
+  //    - 2026/12/07 12:59 GMT-03:00 – Recording"
+  //
+  // Publicar isso era abrir a pasta, abrir cada arquivo, copiar o
+  // link e colar um por um na chamada da aula. Sete aulas por turma,
+  // oito turmas, toda semana. O engano fácil é copiar o link da
+  // PASTA, que funciona e leva a aluna a procurar o vídeo dentro.
+  //
+  // A data está no nome. É só lê-la.
+  function idDaPastaDoDrive(texto) {
+    var t = String(texto == null ? "" : texto).trim();
+    var m = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(t);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{10,}$/.test(t) ? t : "";
+  }
+  // A data no nome do arquivo, em qualquer das formas que o Meet usa.
+  // Devolve "" quando não há data: arquivo sem data não se encaixa em
+  // aula nenhuma, e chutar aqui publicaria a aula errada para a turma.
+  function dataNoNomeDaGravacao(nome) {
+    var t = String(nome == null ? "" : nome);
+    var m = /(20\d{2})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(t);
+    if (m) {
+      return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+    }
+    // 07/12/2026 e 07-12-2026, que é como se escreve por aqui
+    m = /(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d{2})/.exec(t);
+    if (m) {
+      return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+    }
+    return "";
+  }
+  // Casa os arquivos da pasta com as aulas DESTA turma.
+  //
+  // A aula é a que tem chamada naquela data: é a chamada que diz que
+  // a aula aconteceu e quem estava nela. Arquivo cuja data não tem
+  // chamada fica de fora, e a tela mostra isso — pode ser aula que
+  // ninguém lançou, e aí o buraco é outro.
+  function casarGravacoesComAulas(turmaLabel, arquivos) {
+    var alvo = String(turmaLabel || "");
+    var porData = {};
+    var m = chamadasAll();
+    Object.keys(m).forEach(function (k) {
+      var ch = m[k];
+      if (!ch || ch.turma !== alvo || !ch.data) return;
+      porData[ch.data] = ch;
+    });
+    var casados = [], semAula = [], semData = [];
+    (arquivos || []).forEach(function (a) {
+      if (!a || !a.link) return;
+      var d = dataNoNomeDaGravacao(a.nome);
+      if (!d) { semData.push(a); return; }
+      var ch = porData[d];
+      if (!ch) { semAula.push({ arquivo: a, data: d }); return; }
+      // a gravação não mora na chamada: mora na lista de gravações,
+      // sob o par turma+data. Ler o campo errado aqui fazia o lote
+      // achar que nenhuma aula tinha gravação, e escrever por cima de
+      // todas elas
+      var g = gravacaoDaAula(alvo, d);
+      var atual = (g && g.link) || "";
+      casados.push({ arquivo: a, data: d, turma: alvo,
+        jaTinha: !!atual, igual: atual === a.link });
+    });
+    casados.sort(function (x, y) { return x.data < y.data ? 1 : -1; });
+    return { casados: casados, semAula: semAula, semData: semData };
+  }
+  // Grava o que foi casado. Por padrão não escreve por cima do que já
+  // existe: a escola pode ter colado à mão a gravação certa de uma
+  // aula, e um preenchimento em lote não pode desfazer isso sem que
+  // alguém tenha pedido.
+  function aplicarGravacoesDaPasta(casados, opcoes) {
+    opcoes = opcoes || {};
+    var n = 0, pulados = 0;
+    (casados || []).forEach(function (c) {
+      if (!c || !c.arquivo || !c.data) return;
+      if (c.igual) { pulados++; return; }
+      if (c.jaTinha && !opcoes.porCima) { pulados++; return; }
+      setGravacaoDaAula(c.turma, c.data, c.arquivo.link,
+        "Aula de " + ddmm(c.data));
+      n++;
+    });
+    return { ok: true, gravadas: n, pulados: pulados };
+  }
+
+  // ── PASTA NÃO É VÍDEO ─────────────────────────────────────────
+  //
+  // A escola às vezes cola, no campo da gravação, o endereço da PASTA
+  // do Drive em vez do endereço do arquivo. O link funciona, mas o que
+  // a aluna recebe é uma lista de arquivos para procurar dentro, e a
+  // tela ao redor dele promete "a gravação desta aula".
+  //
+  // Promessa que o link não cumpre é o mesmo defeito do botão que leva
+  // a uma sala vazia. Quem sabe que é pasta pode escrever "pasta" na
+  // tela, e é só para isso que esta função existe.
+  function ehPastaDoDrive(link) {
+    return /drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//
+      .test(String(link == null ? "" : link).trim());
+  }
   function videoIncorporado(link) {
     var u = String(link == null ? "" : link).trim();
     if (!u) return null;
@@ -20212,7 +20329,12 @@
     agendaComercial: agendaComercial,
     comentarPulso: comentarPulso,
     // a gravação que toca na página, a aula favorita e a tarefa entregue
-    videoIncorporado: videoIncorporado,
+    videoIncorporado: videoIncorporado, ehPastaDoDrive: ehPastaDoDrive,
+    // a pasta do Drive vira as gravações das aulas
+    idDaPastaDoDrive: idDaPastaDoDrive,
+    dataNoNomeDaGravacao: dataNoNomeDaGravacao,
+    casarGravacoesComAulas: casarGravacoesComAulas,
+    aplicarGravacoesDaPasta: aplicarGravacoesDaPasta,
     favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,
     favoritarAula: favoritarAula, chaveDaAula: chaveDaAula,
     entregaDaTarefa: entregaDaTarefa, entregarTarefa: entregarTarefa,
