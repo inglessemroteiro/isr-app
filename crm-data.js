@@ -13217,11 +13217,30 @@
     // projetava data nenhuma: a aluna via "S1 … S10 · sem data". A
     // faixa de sessões do caderno usa planoSessoes, então projetar
     // sobre a mesma lista é o que mantém as duas de acordo.
+    // ── SESSÃO QUE JÁ PASSOU NÃO SE PROJETA PARA A FRENTE ───────
+    //
+    // A turma deu a sessão 3 em novembro, e a chamada disse isso. As
+    // sessões 1 e 2 foram dadas antes, em chamadas que ninguém
+    // numerou — e por isso não aparecem em "dadas". A projeção então
+    // as empurrava para as próximas segundas, e a aluna via "Sessão 1
+    // · 14 de dezembro · ainda vai acontecer" depois de já ter tido a
+    // sessão 3 em 9 de novembro.
+    //
+    // O plano corre em ordem. Sessão numerada abaixo da maior já dada
+    // aconteceu, mesmo que ninguém tenha escrito o número: ela está na
+    // lista pela chamada daquele dia, e projetá-la de novo inventa uma
+    // aula que não vai existir.
+    var maiorDada = 0;
+    Object.keys(dadas).forEach(function (n) {
+      var k2 = parseInt(n, 10) || 0;
+      if (k2 > maiorDada) maiorDada = k2;
+    });
     var pendentes = (planoSessoes(turmaId) || [])
       .map(function (x) { return x.n; })
       // sessão com data marcada à mão não entra na projeção: a data
       // dela já é a que a escola escreveu
       .filter(function (n) { return !dadas[n] && !marcadas[n]; })
+      .filter(function (n) { return !(maiorDada && n < maiorDada); })
       .sort(function (a2, b2) { return a2 - b2; });
     var d = new Date(today());
     var i = 0;

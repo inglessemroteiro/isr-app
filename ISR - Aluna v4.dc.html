@@ -3693,7 +3693,20 @@ class Component extends DCLogic {
         // aqui fazia a aula de hoje sumir da tela dela.
         const porDataA = {};
         (cadLista || []).forEach(c => { if (c && c.data) porDataA[c.data] = c; });
+        // ── A MESMA SESSÃO NÃO APARECE DUAS VEZES ──────────────
+        //
+        // A sessão 3 estava na lista como a aula de 9 de novembro, que
+        // aconteceu, E como "28 de dezembro · ainda vai acontecer". A
+        // guarda era só pelo par turma e data: quando o rótulo da
+        // turma da chamada antiga não bate com o da turma de agora, as
+        // duas entram, e a aluna vê que ainda vai ter a aula que já
+        // teve.
+        //
+        // O número da sessão basta: a sessão 3 desta turma é uma só.
+        const sessaoJaDada = {};
+        (cadLista || []).forEach(c => { if (c && c.sessao) sessaoJaDada[c.sessao] = true; });
         (cadSessoes || []).forEach(s => {
+          if (sessaoJaDada[s.n]) return;
           const d = (cadDatas || {})[s.n] || (cadDatas || {})[String(s.n)] || null;
           const data = d ? d.data : "";
           const k = chaveDe(p.turma, data);
