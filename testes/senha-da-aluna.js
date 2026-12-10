@@ -44,14 +44,17 @@ const P = require("./preparar.js");
   await p.reload();
   await p.waitForTimeout(3000);
 
-  // a conta fica dentro de "eu", na terceira aba
+  // No telefone a conta fica atrás da quarta aba de baixo, e dela se
+  // chega pelas pílulas das telas vizinhas. A aba se chamava "Eu" —
+  // rótulo nosso, e não o nome de nada que a aluna procura — e passou
+  // a abrir o perfil, que é uma coisa com nome.
   const tocar = (rotulo) => p.evaluate((r) => {
     const e = [...document.querySelectorAll("*")]
       .filter(x => x.children.length === 0 && x.textContent.trim() === r)[0];
     if (e) { e.click(); return true; }
     return false;
   }, rotulo);
-  await tocar("Eu");
+  await tocar("Perfil");
   await p.waitForTimeout(1400);
   const abriu = await tocar("Conta");
   await p.waitForTimeout(1600);
