@@ -12976,6 +12976,41 @@
     });
     return out.slice(0, PLANO_LIMITES.palavras);
   }
+  // A semana da sessão: duas datas, começo e fim. Campo em branco não
+  // apaga o que já estava — a escola escreve o calendário uma vez e
+  // depois mexe no título sem perder a semana.
+  function semanaDaSessao(dados, reg) {
+    var dia = /^\d{4}-\d{2}-\d{2}$/;
+    var ini = String((dados && dados.semanaIni) || "").trim();
+    var fim = String((dados && dados.semanaFim) || "").trim();
+    if (!dia.test(ini)) ini = (reg && reg.semanaIni) || "";
+    if (!dia.test(fim)) fim = (reg && reg.semanaFim) || "";
+    // uma semana que termina antes de começar não é semana
+    if (ini && fim && fim < ini) fim = "";
+    return { ini: ini, fim: fim };
+  }
+  // O dia de aula da turma dentro de uma semana. É assim que o
+  // calendário da escola vira a data de CADA turma: a sessão 3 é a
+  // semana de 9 a 13 de novembro, e a turma de segunda a tem no dia 9,
+  // a de quarta no dia 11. Feriado dentro da semana é pulado.
+  function diaDaTurmaNaSemana(turma, ini, fim) {
+    if (!turma || !ini) return "";
+    var mm = String(turma.turma || "").toUpperCase()
+      .match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX)\b/);
+    if (!mm) return "";
+    var alvo = DIAS_SEMANA[mm[1]];
+    if (alvo === undefined) return "";
+    var d = new Date(ini + "T12:00:00");
+    var limite = fim ? new Date(fim + "T12:00:00") : new Date(ini + "T12:00:00");
+    if (!fim) limite.setDate(limite.getDate() + 6);
+    var passos = 0;
+    while (d <= limite && passos < 14) {
+      passos++;
+      if (d.getDay() === alvo && !ehFeriado(iso(d))) return iso(d);
+      d.setDate(d.getDate() + 1);
+    }
+    return "";
+  }
   function salvarSessaoSyllabus(dados) {
     dados = dados || {};
     var nivel = String(dados.nivel || "").trim();
@@ -13001,8 +13036,23 @@
             return s.nivel === nivel && s.ciclo === ciclo && s.n === n;
           })[0];
     }
+    // ── A SEMANA DA SESSÃO É O CALENDÁRIO DA ESCOLA ──────────────
+    //
+    // "Sessão 3 · 9 a 13 de novembro" é um fato da escola, decidido no
+    // planejamento do ciclo e igual para todas as turmas. Até aqui a
+    // data de uma sessão futura era PROJETADA a partir de hoje, e a de
+    // uma sessão passada só existia se alguém tivesse lançado a
+    // chamada. O resultado era a aluna vendo "Sessão 1 · 14 de
+    // dezembro" depois de já ter tido a sessão 3 em novembro.
+    //
+    // Com a semana escrita na sessão, a data de cada turma sai dela: é
+    // o dia de aula da turma dentro daquela semana. Uma escrita, todas
+    // as turmas acertadas, e a chamada deixa de ser o que faz a aula
+    // existir.
+    var sem = semanaDaSessao(dados, reg);
     var campos = {
       nivel: nivel, ciclo: ciclo, n: n,
+      semanaIni: sem.ini, semanaFim: sem.fim,
       // a que programa do repositório esta sessão pertence
       programaId: pgId || (reg && reg.programaId) || "",
       projeto: String(dados.projeto || "").trim().slice(0, PLANO_LIMITES.titulo),
@@ -13024,6 +13074,108 @@
     carimbar(reg);
     syllabusSave(l);
     return { ok: true, sessao: reg };
+  }
+  // ── O CALENDÁRIO DO CICLO, PARA TODAS AS TURMAS ───────────────
+  //
+  // "Sessão 3 · 9 a 13 de novembro · The Story Behind the Dish" é um
+  // fato da escola. Ele não muda de nível para nível nem de turma para
+  // turma: o que muda é o dia da semana em que cada turma se encontra,
+  // e isso o sistema já sabe pelo nome da turma.
+  //
+  // Esta função escreve o calendário inteiro de uma vez, em TODAS as
+  // sessões daquele número, em todos os programas. É o contrário do
+  // que o sistema fazia: projetar a data a partir de hoje, turma por
+  // turma, e tratar a chamada como prova de que a aula existiu.
+  //
+  // O título entra junto porque veio na mesma tabela. Campo em branco
+  // não apaga o que já está escrito.
+  // O calendário chega como a escola o escreve, numa tabela colada:
+  //
+  //   1  26 a 30 de outubro de 2026   Our End of Year Dishes
+  //   2  2 a 6 de novembro            Meet My Family
+  //   —  18 de dezembro a 10 de janeiro   Recesso
+  //
+  // O ano se repete pouco e o mês quase nunca: quem escreve "2 a 6 de
+  // novembro" conta que o ano anterior continue valendo, e quem
+  // escreve "11 a 15 de janeiro de 2027" está virando o ano. A linha
+  // sem número de sessão é o recesso, e ela não é sessão: volta
+  // separada, para quem a quiser gravar como feriado.
+  var MESES_PT = { janeiro: 1, fevereiro: 2, "março": 3, marco: 3, abril: 4, maio: 5,
+    junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+  function lerCalendarioColado(texto) {
+    var linhas = String(texto == null ? "" : texto).split(/\r?\n/);
+    var saida = [], recessos = [], ignoradas = [];
+    var anoCorrente = 0;
+    function dataDe(dia, mes, ano) {
+      if (!dia || !mes || !ano) return "";
+      return ano + "-" + ("0" + mes).slice(-2) + "-" + ("0" + dia).slice(-2);
+    }
+    linhas.forEach(function (bruta) {
+      var t = String(bruta || "").replace(/\s+/g, " ").trim();
+      if (!t) return;
+      // "26 a 30 de outubro de 2026" e "18 de dezembro a 10 de janeiro"
+      var m = /(\d{1,2})(?:\s*de\s*([a-zç]+))?(?:\s*de\s*(\d{4}))?\s*(?:a|até|-|–|—)\s*(\d{1,2})\s*de\s*([a-zç]+)(?:\s*de\s*(\d{4}))?/i
+        .exec(t.toLowerCase());
+      if (!m) { if (/[a-zç]/i.test(t)) ignoradas.push(t.slice(0, 60)); return; }
+      var mesFim = MESES_PT[m[5]];
+      var mesIni = m[2] ? MESES_PT[m[2]] : mesFim;
+      var anoFim = parseInt(m[6], 10) || 0;
+      var anoIni = parseInt(m[3], 10) || 0;
+      // o ano que falta vem do que já foi lido, e vira quando o mês
+      // volta para trás: dezembro para janeiro é ano novo
+      if (!anoIni) anoIni = anoCorrente || anoFim;
+      if (!anoFim) anoFim = (mesFim < mesIni) ? anoIni + 1 : anoIni;
+      if (anoIni) anoCorrente = anoFim || anoIni;
+      var ini = dataDe(parseInt(m[1], 10), mesIni, anoIni);
+      var fim = dataDe(parseInt(m[4], 10), mesFim, anoFim);
+      if (!ini || !fim) { ignoradas.push(t.slice(0, 60)); return; }
+      // o número da sessão é o que vem antes da data
+      var antes = t.slice(0, m.index);
+      var nm = /(\d{1,2})\s*$/.exec(antes.replace(/[\s|\t]+$/, "") + " ");
+      var n = nm ? parseInt(nm[1], 10) : 0;
+      // o título é o que sobra depois da data
+      var titulo = t.slice(m.index + m[0].length).replace(/^[\s|\t:·-]+/, "").trim();
+      if (!n) { recessos.push({ ini: ini, fim: fim, nome: titulo || "Recesso" }); return; }
+      saida.push({ n: n, ini: ini, fim: fim, titulo: titulo });
+    });
+    return { linhas: saida, recessos: recessos, ignoradas: ignoradas };
+  }
+  function definirCalendarioDoCiclo(linhas, opcoes) {
+    opcoes = opcoes || {};
+    var dia = /^\d{4}-\d{2}-\d{2}$/;
+    var l = syllabusAll().filter(function (s) { return s && !s.apagado; });
+    var porN = {};
+    l.forEach(function (s) {
+      if (!s || !s.n) return;
+      (porN[s.n] = porN[s.n] || []).push(s);
+    });
+    var tocadas = 0, sessoes = 0, semSessao = [];
+    (linhas || []).forEach(function (ln) {
+      if (!ln) return;
+      var n = parseInt(ln.n, 10);
+      if (!isFinite(n) || n < 1) return;
+      var ini = dia.test(String(ln.ini || "")) ? ln.ini : "";
+      var fim = dia.test(String(ln.fim || "")) ? ln.fim : "";
+      if (ini && fim && fim < ini) fim = "";
+      var titulo = String(ln.titulo || "").trim().slice(0, PLANO_LIMITES.titulo);
+      var alvos = porN[n] || [];
+      if (!alvos.length) { semSessao.push(n); return; }
+      sessoes++;
+      alvos.forEach(function (s) {
+        var mudou = false;
+        if (ini && s.semanaIni !== ini) { s.semanaIni = ini; mudou = true; }
+        if (fim && s.semanaFim !== fim) { s.semanaFim = fim; mudou = true; }
+        // o título só é reescrito quando a escola pede: há programa com
+        // título próprio por nível, e um calendário não é motivo para
+        // apagá-lo sem aviso
+        if (titulo && opcoes.comTitulo && s.titulo !== titulo) {
+          s.titulo = titulo; mudou = true;
+        }
+        if (mudou) { carimbar(s); tocadas++; }
+      });
+    });
+    if (tocadas) syllabusSave(l);
+    return { ok: true, sessoes: sessoes, registros: tocadas, semSessao: semSessao };
   }
   function apagarSessaoSyllabus(id) {
     var l = syllabusAll(), achou = false;
@@ -13060,6 +13212,9 @@
       // session every student has…"), que nem sempre fala com ela.
       titulo: (meu && meu.titulo !== undefined) ? meu.titulo : (base.titulo || ""),
       objetivo: (meu && meu.objetivo !== undefined) ? meu.objetivo : (base.objetivo || ""),
+      // a semana da sessão é o calendário da escola, e não se reescreve
+      // por turma: é dela que sai a data desta aula em cada turma
+      semanaIni: base.semanaIni || "", semanaFim: base.semanaFim || "",
       projeto: base.projeto || t.projeto || "",
       // o guia é do NÍVEL, não da sessão: é um documento só para as dez
       // sessões, e repeti-lo por sessão era convidar dez links
@@ -13217,6 +13372,36 @@
     // projetava data nenhuma: a aluna via "S1 … S10 · sem data". A
     // faixa de sessões do caderno usa planoSessoes, então projetar
     // sobre a mesma lista é o que mantém as duas de acordo.
+    // ── O CALENDÁRIO DA ESCOLA MANDA ────────────────────────────
+    //
+    // Quando a sessão tem semana escrita, a data da turma é o dia de
+    // aula dela dentro daquela semana. Isso vale para a sessão que já
+    // passou e para a que ainda vem, e não depende de chamada nenhuma:
+    // a aula existe porque está no calendário do ciclo.
+    //
+    // A chamada continua valendo mais, e só ela: a aula DADA tem a
+    // data em que foi dada, que pode não ser a da semana por causa de
+    // remarcação. O que a chamada deixou de fazer é decidir se a aula
+    // existe.
+    // A semana escrita vence a chamada e vence a projeção. A escola
+    // decidiu em que semana cada sessão acontece, e esse é o fato: a
+    // chamada diz quem estava e traz a gravação, não em que semana a
+    // sessão 3 é. Uma chamada sem número de sessão, ou com o número
+    // errado, deixava a aluna vendo a sessão 1 depois da sessão 3.
+    var sessoesDaTurma = planoSessoes(turmaId) || [];
+    var doCalendario = {};
+    var hojeIso = iso(today());
+    sessoesDaTurma.forEach(function (s) {
+      if (!s || !s.n || !s.semanaIni) return;
+      var dt = diaDaTurmaNaSemana(t, s.semanaIni, s.semanaFim);
+      if (!dt) return;
+      doCalendario[s.n] = dt;
+      out[s.n] = { data: dt, dada: dt < hojeIso, doCalendario: true,
+        // a data em que a chamada daquela sessão foi lançada, quando
+        // ela existe e é outra: é por ela que se acha a gravação
+        dataDaChamada: dadas[s.n] && dadas[s.n] !== dt ? dadas[s.n] : "" };
+    });
+
     // ── SESSÃO QUE JÁ PASSOU NÃO SE PROJETA PARA A FRENTE ───────
     //
     // A turma deu a sessão 3 em novembro, e a chamada disse isso. As
@@ -13235,11 +13420,13 @@
       var k2 = parseInt(n, 10) || 0;
       if (k2 > maiorDada) maiorDada = k2;
     });
-    var pendentes = (planoSessoes(turmaId) || [])
+    var pendentes = sessoesDaTurma
       .map(function (x) { return x.n; })
       // sessão com data marcada à mão não entra na projeção: a data
       // dela já é a que a escola escreveu
       .filter(function (n) { return !dadas[n] && !marcadas[n]; })
+      // nem a que tem semana no calendário: essa data já está dada
+      .filter(function (n) { return !doCalendario[n]; })
       .filter(function (n) { return !(maiorDada && n < maiorDada); })
       .sort(function (a2, b2) { return a2 - b2; });
     var d = new Date(today());
@@ -13468,6 +13655,22 @@
       if (!ch || ch.turma !== alvo || !ch.data) return;
       porData[ch.data] = ch;
     });
+    // ── A AULA DO CALENDÁRIO TAMBÉM RECEBE ────────────────────
+    //
+    // Exigir chamada aqui era o item de bloqueio: a escola publicava
+    // sete gravações e seis ficavam de fora porque ninguém tinha
+    // lançado a chamada daqueles dias. A aula existe porque está no
+    // calendário do ciclo; a chamada diz quem estava nela.
+    var turmaReg = turmasLista().filter(function (x) {
+      return (x.nivel + " · " + x.turma) === alvo;
+    })[0] || null;
+    if (turmaReg) {
+      (planoSessoes(turmaReg.id) || []).forEach(function (sx) {
+        if (!sx || !sx.n || !sx.semanaIni) return;
+        var dt = diaDaTurmaNaSemana(turmaReg, sx.semanaIni, sx.semanaFim);
+        if (dt && !porData[dt]) porData[dt] = { turma: alvo, data: dt, doCalendario: true };
+      });
+    }
     var casados = [], semAula = [], semData = [];
     (arquivos || []).forEach(function (a) {
       if (!a || !a.link) return;
@@ -20379,6 +20582,10 @@
     fasesDoPlano: fasesDoPlano, faseCor: faseCor, faseLabel: faseLabel,
     CORES_NIVEL: CORES_NIVEL, corDoNivel: corDoNivel,
     syllabusDoNivel: syllabusDoNivel, salvarSessaoSyllabus: salvarSessaoSyllabus,
+    // o calendário do ciclo: uma escrita, todas as turmas
+    definirCalendarioDoCiclo: definirCalendarioDoCiclo,
+    lerCalendarioColado: lerCalendarioColado,
+    diaDaTurmaNaSemana: diaDaTurmaNaSemana,
     semearSyllabus: semearSyllabus,
     apagarSessaoSyllabus: apagarSessaoSyllabus,
     // o repositório de programas da escola

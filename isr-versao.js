@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-g",
+  numero: "2026.12.10-h",
   data: "10/12/2026",
-  nota: "A sessão que já aconteceu não volta como aula futura na tela da aluna"
+  nota: "O calendário do ciclo manda nas datas de todas as turmas, e a chamada deixa de ser bloqueio"
 };

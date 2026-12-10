@@ -34,6 +34,50 @@
       </sc-if>
     </header>
 
+    <!-- O CALENDÁRIO DO CICLO -->
+    <!-- "Sessão 3 · 9 a 13 de novembro" é um fato da escola, decidido
+         no planejamento do ciclo e igual para todas as turmas: o que
+         muda é o dia de encontro de cada uma, e isso o sistema já sabe
+         pelo nome da turma.
+         Antes disto, a data de uma sessão futura era projetada a
+         partir de hoje e a de uma passada só existia se alguém tivesse
+         lançado a chamada. A aluna via "Sessão 1 · 14 de dezembro"
+         depois de já ter tido a sessão 3 em novembro. -->
+    <sc-if value="{{ podeMexer }}">
+      <section class="isr-cartao" style="padding: 18px 22px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); font-weight: 500;">Calendário do ciclo</div>
+            <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6; max-width: 720px;">Cole a tabela do planejamento. A semana de cada sessão vale para todas as turmas, e a data de cada uma sai do dia de encontro dela dentro daquela semana. A linha do recesso vira feriado da escola.</p>
+          </div>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onCalAbrir }}" style="background: {{ calBg }}; color: {{ calFg }}; font-size: 12.5px; padding: 10px 16px">{{ calBotao }}</button>
+        </div>
+        <sc-if value="{{ calAberto }}">
+          <textarea class="isr-campo" ref="{{ calRef }}" rows="7" placeholder="1&#9;26 a 30 de outubro de 2026&#9;Our End of Year Dishes" style="width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 13px; line-height: 1.6; resize: vertical"></textarea>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <button class="isr-botao isr-botao--pilula" onclick="{{ onCalLer }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 12.5px; padding: 11px 18px">Conferir o que foi colado</button>
+            <sc-if value="{{ calPodeAplicar }}">
+              <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onCalAplicar }}" style="font-size: 12.5px; padding: 11px 18px">{{ calAplicarLabel }}</button>
+            </sc-if>
+            <label style="display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--color-primary-800);">
+              <input type="checkbox" checked="{{ calComTitulo }}" onchange="{{ onCalComTitulo }}" />
+              reescrever também os títulos das sessões
+            </label>
+          </div>
+          <sc-if value="{{ calTemAviso }}">
+            <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: {{ calAvisoCor }};">{{ calAviso }}</p>
+          </sc-if>
+          <sc-for list="{{ calLinhas }}" as="cl" hint-placeholder-count="4">
+            <div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 13px;">
+              <span style="flex: none; font-weight: 700; min-width: 74px; color: {{ cl.cor }};">{{ cl.rotulo }}</span>
+              <span style="flex: none; min-width: 120px; color: var(--color-primary-800);">{{ cl.quando }}</span>
+              <span style="flex: 1; min-width: 140px; color: var(--color-tertiary-500);">{{ cl.titulo }}</span>
+            </div>
+          </sc-for>
+        </sc-if>
+      </section>
+    </sc-if>
+
     <!-- QUEM NÃO É DA COORDENAÇÃO -->
     <sc-if value="{{ semPermissao }}">
       <section class="isr-cartao" style="padding: 22px 24px; font-size: 15px; line-height: 1.6; color: var(--color-primary-800)">
@@ -289,6 +333,9 @@ class Component extends DCLogic {
             busca: "", filtro: "todos", abErro: "", tick: 0,
             // a importação por texto: o que foi conferido e o que foi gravado
             importando: false, previa: null, importErro: "", importFeito: "",
+            // o calendário do ciclo colado: o que foi lido e o recado
+            calAberto: false, calLido: null, calAviso: "", calAvisoRuim: false,
+            calComTitulo: true,
             // o PDF do guia sendo lido, e o que o leitor não achou
             pdfLendo: false, pdfErro: "",
             // o texto em andamento mora aqui e só é gravado quando ela
@@ -302,6 +349,7 @@ class Component extends DCLogic {
             soltasErro: "" };
   novoNomeRef = React.createRef();
   textoRef = React.createRef();
+  calRef = React.createRef();
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
 
@@ -319,6 +367,12 @@ class Component extends DCLogic {
     const CRM = window.ISRCRM;
     const base = {
       podeMexer: false, semPermissao: false, novoLabel: "+ Novo programa",
+      calAberto: false, calBotao: "Colar o calendário", calBg: "var(--color-neutral-0)",
+      calFg: "var(--color-primary-900)", calRef: this.calRef,
+      onCalAbrir: () => {}, onCalLer: () => {}, onCalAplicar: () => {},
+      onCalComTitulo: () => {}, calComTitulo: true,
+      calPodeAplicar: false, calAplicarLabel: "", calTemAviso: false,
+      calAviso: "", calAvisoCor: "", calLinhas: [],
       programas: [], vazio: false, vazioTexto: "", filtros: [],
       temLote: false, loteTexto: "", podeArquivarLote: false, loteBotao: "",
       onArquivarLote: () => {}, podeDesfazerLote: false, onDesfazerLote: () => {},
@@ -426,6 +480,75 @@ class Component extends DCLogic {
 
     return Object.assign({}, base, {
       podeMexer: true,
+
+      // ── O CALENDÁRIO DO CICLO ─────────────────────────────────
+      ...(() => {
+        const lido = this.state.calLido;
+        const linhas = (lido && lido.linhas) || [];
+        const recessos = (lido && lido.recessos) || [];
+        const comTitulo = this.state.calComTitulo !== false;
+        return {
+          calRef: this.calRef,
+          calAberto: !!this.state.calAberto,
+          calBotao: this.state.calAberto ? "fechar" : "Colar o calendário",
+          calBg: this.state.calAberto ? "var(--color-primary-900)" : "var(--color-neutral-0)",
+          calFg: this.state.calAberto ? "var(--color-neutral-0)" : "var(--color-primary-900)",
+          calComTitulo: comTitulo,
+          onCalComTitulo: (e) => this.setState({ calComTitulo: !!e.target.checked }),
+          onCalAbrir: () => this.setState({ calAberto: !this.state.calAberto,
+            calLido: null, calAviso: "" }),
+          calPodeAplicar: linhas.length > 0,
+          calAplicarLabel: "Aplicar a todas as turmas"
+            + (linhas.length ? " · " + linhas.length
+                + (linhas.length === 1 ? " sessão" : " sessões") : ""),
+          calTemAviso: !!this.state.calAviso,
+          calAviso: this.state.calAviso || "",
+          calAvisoCor: this.state.calAvisoRuim
+            ? "var(--color-error-dark)" : "var(--color-tertiary-500)",
+          calLinhas: linhas.map(x => ({
+            rotulo: "Sessão " + x.n,
+            quando: CRM.ddmm(x.ini) + " a " + CRM.ddmm(x.fim),
+            titulo: x.titulo || "(sem título na tabela)",
+            cor: "var(--color-primary-900)"
+          })).concat(recessos.map(r => ({
+            rotulo: "Recesso",
+            quando: CRM.ddmm(r.ini) + " a " + CRM.ddmm(r.fim),
+            titulo: "vira feriado da escola, e as aulas o pulam",
+            cor: "var(--color-warning-dark)"
+          }))),
+          onCalLer: () => {
+            const txt = (this.calRef.current && this.calRef.current.value) || "";
+            const r = CRM.lerCalendarioColado(txt);
+            const n = (r.linhas || []).length;
+            this.setState({ calLido: r, calAvisoRuim: !n,
+              calAviso: n
+                ? (n + (n === 1 ? " sessão lida." : " sessões lidas.")
+                   + ((r.ignoradas || []).length
+                      ? " " + r.ignoradas.length + " linha(s) sem data reconhecível."
+                      : ""))
+                : "Nenhuma linha com sessão e datas. Cada linha precisa do número da sessão e do período, como \"3 · 9 a 13 de novembro\"." });
+          },
+          onCalAplicar: () => {
+            const feito = CRM.definirCalendarioDoCiclo(linhas, { comTitulo: comTitulo });
+            let recado = feito.sessoes
+              ? feito.sessoes + (feito.sessoes === 1 ? " sessão" : " sessões")
+                + " do calendário aplicada(s) em " + feito.registros
+                + (feito.registros === 1 ? " registro" : " registros") + "."
+              : "Nenhuma sessão do calendário existe ainda nos programas.";
+            if ((feito.semSessao || []).length) {
+              recado += " Sem sessão escrita: " + feito.semSessao.join(", ") + ".";
+            }
+            // o recesso vira feriado, que é o que faz as aulas o pularem
+            let fer = 0;
+            recessos.forEach(r => {
+              if (CRM.addFeriado) { CRM.addFeriado(r.ini, r.nome || "Recesso", r.fim); fer++; }
+            });
+            if (fer) recado += " " + fer + " recesso(s) gravado(s) como feriado.";
+            this.setState({ calLido: null, calAvisoRuim: false, calAviso: recado });
+            this.bump();
+          }
+        };
+      })(),
       busca: this.state.busca || "",
       onBusca: (e) => this.setState({ busca: e.target.value }),
       filtros: FILTROS.map(f => ({ label: f.label,
