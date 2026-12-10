@@ -490,9 +490,19 @@ const P = require("./preparar.js");
   // antiga abre a lista, em vez de ser jogada para o fim.
   T("a aula antiga abre a lista, e não fica no fim",
     comPassado.datas[0] === "09/03", comPassado.datas.slice(0, 14));
+  // As datas da turma de agora são semeadas em relação a HOJE, então
+  // fixar "10/11" e "01/12" aqui fazia a suíte quebrar sozinha dois
+  // dias depois de escrita. A conferência é de ORDEM: o rótulo é
+  // dia/mês, sem ano, e um ciclo que atravessa o ano colocaria
+  // janeiro antes de dezembro se comparado como texto. Por isso
+  // janeiro e fevereiro contam como mês 13 e 14.
+  const ordem = (s) => {
+    const p = s.split("/"), d = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    return (m <= 2 ? m + 12 : m) * 100 + d;
+  };
+  const daTurma = comPassado.datas.slice(1).map(ordem);
   T("e as aulas da turma de agora vêm depois dela, na ordem",
-    comPassado.datas.indexOf("10/11") > 0
-    && comPassado.datas.indexOf("10/11") < comPassado.datas.indexOf("01/12"),
+    daTurma.length >= 3 && daTurma.every((v, i) => i === 0 || v > daTurma[i - 1]),
     comPassado.datas.slice(0, 14));
 
   const abriuAntiga = await p.evaluate(() => {
