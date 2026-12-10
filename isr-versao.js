@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-b",
+  numero: "2026.12.10-c",
   data: "10/12/2026",
-  nota: "A Biblioteca abre em construção e recebe sugestões, e a barra lateral da aluna virou uma lista só"
+  nota: "A gravação da aula toca no meio da página, com a lista das aulas ao lado, e o clube de hoje tem link na barra do início"
 };
