@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-a",
+  numero: "2026.12.10-b",
   data: "10/12/2026",
-  nota: "A porta da aluna não tem mais a tela de criar senha, que estava no HTML sem ninguém chamar"
+  nota: "A Biblioteca abre em construção e recebe sugestões, e a barra lateral da aluna virou uma lista só"
 };

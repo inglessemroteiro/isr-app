@@ -6750,6 +6750,92 @@
     return l.join("\n");
   }
 
+  // ── SUGESTÕES DA BIBLIOTECA ───────────────────────────────────
+  //
+  // Enquanto a Biblioteca não abre, a tela dela pergunta à aluna o
+  // que ela gostaria de praticar. A resposta não pode virar e-mail
+  // nem recado de WhatsApp: some. Fica aqui, com nome e turma, e
+  // aparece em Dados, ao lado dos erros reportados — é o mesmo tipo
+  // de coisa, uma voz de fora que a escola precisa ler.
+  //
+  // O mecanismo é o do reporte: lápide em vez de apagar, carimbo em
+  // cada gravação, e entrada no payload do sync.
+  // Os nomes levam "bib" de propósito, e não é preciosismo. Mais
+  // abaixo neste mesmo arquivo, a sugestão de CLUBE já tem
+  // SUGESTOES_KEY, sugestoesRaw e sugestoesSave. Tudo aqui vive dentro
+  // de uma função só, e em JavaScript a declaração de baixo vence a de
+  // cima: escrito com os nomes óbvios, isto gravava a sugestão da
+  // Biblioteca dentro da chave dos clubes, e nenhuma tela dava erro.
+  var BIB_SUG_KEY = "isr_sugestoes_v1";
+  function bibSugRaw() {
+    try { return JSON.parse(localStorage.getItem(BIB_SUG_KEY)) || []; } catch (e) { return []; }
+  }
+  function bibSugLista() {
+    return bibSugRaw().filter(function (s) { return !(s && s.apagado); })
+      .sort(function (a, b) { return String(b.em || "").localeCompare(String(a.em || "")); });
+  }
+  function bibSugAbertas() {
+    return bibSugLista().filter(function (s) { return !s.lida; });
+  }
+  function bibSugSave(l) {
+    var lapides = bibSugRaw().filter(function (s) { return s && s.apagado; });
+    var vivos = {};
+    (l || []).forEach(function (s) { if (s && s.id) vivos[s.id] = true; });
+    var manter = lapides.filter(function (s) { return !vivos[s.id]; });
+    carimbarMudados(l, BIB_SUG_KEY);
+    try { localStorage.setItem(BIB_SUG_KEY, JSON.stringify((l || []).concat(manter))); } catch (e) {}
+    agendarSync();
+  }
+  // A aluna manda; o nome e a turma vêm da ficha dela, e não do que
+  // ela digita. Sem isso a escola lê uma sugestão sem saber de quem é
+  // nem de que nível, que é a metade do que importa.
+  function enviarSugestaoBiblioteca(pessoaId, texto) {
+    var t = String(texto == null ? "" : texto).trim().slice(0, 1200);
+    if (!t) return { ok: false, erro: "Escreva a sua sugestão." };
+    var p = getPessoa(pessoaId) || {};
+    var reg = {
+      id: novoId("sug"),
+      pessoaId: pessoaId || "",
+      nome: p.nome || "",
+      turma: p.turma || "",
+      nivel: p.nivel || "",
+      texto: t,
+      em: new Date().toISOString(),
+      lida: ""
+    };
+    var l = bibSugRaw().filter(function (s) { return !(s && s.apagado); });
+    l.push(reg);
+    bibSugSave(l);
+    return { ok: true, sugestao: reg };
+  }
+  function marcarSugestaoBibliotecaLida(id, quem) {
+    var l = bibSugRaw(), achou = false;
+    l.forEach(function (s) {
+      if (!s || s.id !== id) return;
+      s.lida = s.lida ? "" : new Date().toISOString();
+      s.lidaPor = s.lida ? String(quem || (gestaoUser() || {}).nome || "") : "";
+      carimbar(s);
+      achou = true;
+    });
+    if (!achou) return false;
+    try { localStorage.setItem(BIB_SUG_KEY, JSON.stringify(l)); } catch (e) {}
+    agendarSync();
+    return true;
+  }
+  function apagarSugestaoBiblioteca(id) {
+    var l = bibSugRaw(), achou = false;
+    l.forEach(function (s) {
+      if (!s || s.id !== id) return;
+      s.apagado = new Date().toISOString();
+      carimbar(s);
+      achou = true;
+    });
+    if (!achou) return false;
+    try { localStorage.setItem(BIB_SUG_KEY, JSON.stringify(l)); } catch (e) {}
+    agendarSync();
+    return true;
+  }
+
   function reportesRaw() {
     try { return JSON.parse(localStorage.getItem(REPORTES_KEY)) || []; } catch (e) { return []; }
   }
@@ -6979,6 +7065,9 @@
     // o erro reportado é o histórico de o que deu errado e quando: é
     // ele que diz se um defeito voltou
     "isr_reportes_v1",
+    // a sugestão que a aluna escreve na Biblioteca é voz de fora: se
+    // ficar só no aparelho dela, a escola nunca lê
+    "isr_sugestoes_v1",
     // a tarefa que a aluna entregou e a correção da professora não
     // existem em nenhuma outra chave
     "isr_favoritos_v1", "isr_entregas_hw_v1",
@@ -7408,6 +7497,9 @@
       // o erro reportado por uma professora tem de chegar a quem
       // conserta, e quem conserta está em outro aparelho
       reportes: reportesRaw(),
+      // a sugestão nasce no aparelho da aluna e precisa chegar à tela
+      // Dados, que a escola abre em outro aparelho
+      bibSugestoes: bibSugRaw(),
       // a aula marcada pela aluna é dela, e tem de ir com ela para o
       // outro aparelho; a tarefa entregue é o trabalho dela e a
       // correção é o da professora — os dois lados precisam chegar
@@ -7521,6 +7613,7 @@
       gravacoes: lista("gravacoes"),
       metasPeriodo: lista("metasPeriodo"),
       reportes: lista("reportes"),
+      bibSugestoes: lista("bibSugestoes"),
       // mapas com carimbo por registro: a aula que ela marcou no
       // celular e a correção que a professora escreveu no computador
       // são registros diferentes, e os dois têm de sobreviver
@@ -20306,6 +20399,11 @@
     registrarErroJs: registrarErroJs, errosJs: errosJs,
     reportesLista: reportesLista, reportesAbertos: reportesAbertos,
     resolverReporte: resolverReporte, apagarReporte: apagarReporte,
+    // a sugestão de atividade que a aluna deixa na Biblioteca
+    sugestoesBiblioteca: bibSugLista, sugestoesBibliotecaAbertas: bibSugAbertas,
+    enviarSugestaoBiblioteca: enviarSugestaoBiblioteca,
+    marcarSugestaoBibliotecaLida: marcarSugestaoBibliotecaLida,
+    apagarSugestaoBiblioteca: apagarSugestaoBiblioteca,
     recorrentesDoMes: recorrentesDoMes,
     registrarPagamentoDePessoa: registrarPagamentoDePessoa,
     parcelasPagasSemExtrato: parcelasPagasSemExtrato,
