@@ -283,9 +283,15 @@ const P = require("./preparar.js");
       texto: main.innerText.replace(/\s+/g, " ")
     };
   });
-  // o título é o nome da turma, com a hora no relógio DELA
-  T("o título da página é o nome da turma",
-    /\(A\d\)|Essentials|Basics|Speaking|Advanced|First Steps/.test(tela.titulo), tela.titulo);
+  // O título da página é o NOME DA PÁGINA, e não o da turma. O nome da
+  // turma estava aqui e aparecia três vezes na mesma tela: na coluna,
+  // embaixo do nome dela, e de novo no título. Ele ficou onde diz
+  // alguma coisa, que é a linha embaixo do título da sessão aberta.
+  T("o título da página é o nome da página",
+    /Grava(ç|c)(õ|o)es das Aulas/.test(tela.titulo), tela.titulo);
+  T("e o nome da turma aparece na linha da aula aberta",
+    /\(A\d\)|Essentials|Basics|Speaking|Advanced|First Steps/.test(tela.texto),
+    tela.texto.slice(0, 400));
   T("a gravação toca na própria página",
     tela.iframes.some((s) => /drive\.google\.com\/file\/d\/1AulaDeTeste999\/preview/.test(s || "")),
     tela.iframes);
@@ -476,7 +482,8 @@ const P = require("./preparar.js");
     // só os cartões da faixa: cada um tem a estrela dentro. Sem isso o
     // seletor pegava também a data do cabeçalho da aula aberta
     const faixa = [...main.querySelectorAll("div")]
-      .filter((d) => /[★☆]/.test(d.textContent) && /\d{2}\/\d{2}/.test(d.textContent)
+      .filter((d) => /[★☆]/.test(d.textContent)
+        && (d.textContent.match(/\d{2}\/\d{2}/g) || []).length === 1
         && d.children.length <= 3)
       .map((d) => (d.textContent.match(/(\d{2}\/\d{2})/) || [])[1])
       .filter(Boolean);
@@ -505,12 +512,19 @@ const P = require("./preparar.js");
     daTurma.length >= 3 && daTurma.every((v, i) => i === 0 || v > daTurma[i - 1]),
     comPassado.datas.slice(0, 14));
 
+  // A data deixou de ser um elemento só: a linha da lista diz "09/03 ·
+  // sem gravação", porque dizer a data sem dizer o que há na aula era
+  // metade da informação. O clique é na linha que contém a data.
   const abriuAntiga = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
     const alvo = [...main.querySelectorAll("*")]
-      .filter((x) => x.children.length === 0 && x.textContent.trim() === "09/03")[0];
-    if (alvo) alvo.click();
-    return !!alvo;
+      .filter((x) => x.children.length === 0 && /^09\/03\b/.test(x.textContent.trim()))[0];
+    if (!alvo) return false;
+    // a linha inteira é o que abre a aula: do texto da data sobe-se
+    // até encontrar quem escuta o clique
+    let no = alvo;
+    for (let i = 0; i < 4 && no; i++) { no.click(); no = no.parentElement; }
+    return true;
   });
   await p.waitForTimeout(1200);
   const naAntiga = await p.evaluate(() => ({
@@ -591,7 +605,8 @@ const P = require("./preparar.js");
   const aindaAparece = await p.evaluate(() => {
     const main = document.querySelector("main") || document.body;
     return { datas: [...main.querySelectorAll("div")]
-      .filter((d) => /[★☆]/.test(d.textContent) && /\d{2}\/\d{2}/.test(d.textContent)
+      .filter((d) => /[★☆]/.test(d.textContent)
+        && (d.textContent.match(/\d{2}\/\d{2}/g) || []).length === 1
         && d.children.length <= 3)
       .map((d) => (d.textContent.match(/(\d{2}\/\d{2})/) || [])[1])
       .filter(Boolean) };

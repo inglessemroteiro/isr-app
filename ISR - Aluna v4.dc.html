@@ -77,6 +77,31 @@
         </div>
       </div>
 
+      <!-- O CLUBE DE HOJE, NA MESMA BARRA ESCURA -->
+      <!-- Esta barra só sabia falar da aula da turma. No dia do clube
+           ela continuava anunciando a aula da semana que vem, e a aluna
+           com encontro em três horas não tinha link nenhum para
+           clicar: a lista da semana dizia "hoje" ao lado do clube e
+           parava aí. -->
+      <sc-if value="{{ temClubeHoje }}">
+        <div style="background:var(--color-primary-900);color:var(--color-neutral-0);border-radius:24px;padding:22px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
+          <div style="min-width:0">
+            <div style="font-size:12px;font-weight:700;color:var(--color-button-primary);letter-spacing:.04em">{{ L.clubeHoje }}</div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.035em;margin-top:4px">{{ clubeHojeTitulo }}</div>
+            <div style="font-size:14px;opacity:.8;margin-top:4px">{{ clubeHojeLinha }}</div>
+            <sc-if value="{{ clubeHojeTemOnde }}">
+              <div style="font-size:14px;opacity:.8;margin-top:2px">{{ clubeHojeOnde }}</div>
+            </sc-if>
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+            <sc-if value="{{ clubeHojeTemLink }}">
+              <a href="{{ clubeHojeLink }}" target="_blank" rel="noopener" style="text-decoration:none;background:var(--color-button-primary);color:var(--color-primary-900);border-radius:999px;padding:17px 28px;font-size:15px;font-weight:800;box-shadow:0 4px 0 var(--color-error)">{{ L.entrarNoEncontro }} →</a>
+            </sc-if>
+            <span onclick="{{ goClubs }}" style="font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline">{{ L.verClubes }}</span>
+          </div>
+        </div>
+      </sc-if>
+
       <section style="background:var(--color-neutral-0);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><div style="font-size:18px;font-weight:800;letter-spacing:-0.02em">{{ L.estaSemana }}</div><span style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ weekCount }}</span></div>
         <div style="height:8px;border-radius:4px;background:var(--color-button-secondary);overflow:hidden"><div style="height:8px;border-radius:4px;background:var(--color-secondary-500);width:{{ weekPct }}"></div></div>
@@ -634,22 +659,10 @@
            já escreveu continua aqui, em leitura — tirar da tela não é
            motivo para o texto dela desaparecer. -->
 
-      <!-- A FAIXA DE AULAS, COM A ESTRELA -->
       <sc-if value="{{ aulaTemAulas }}">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <sc-for list="{{ aulaFiltros }}" as="fl" hint-placeholder-count="2">
             <div onclick="{{ fl.go }}" style="border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;cursor:pointer;background:{{ fl.bg }};color:{{ fl.fg }}">{{ fl.label }}</div>
-          </sc-for>
-        </div>
-        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
-          <sc-for list="{{ aulaLista }}" as="ss" hint-placeholder-count="10">
-            <div style="flex:none;min-width:104px;white-space:nowrap;border-radius:16px;padding:10px 12px;background:{{ ss.bg }};color:{{ ss.fg }};border:2px solid {{ ss.borda }}">
-              <div onclick="{{ ss.go }}" style="cursor:pointer">
-                <div style="font-size:11px;font-weight:700;opacity:.75">{{ ss.rotulo }} · {{ ss.quando }}</div>
-                <div style="font-size:13px;font-weight:800;margin-top:2px">{{ ss.estado }}</div>
-              </div>
-              <div onclick="{{ ss.onEstrela }}" title="{{ ss.estrelaTitulo }}" role="button" aria-label="{{ ss.estrelaTitulo }}" style="margin-top:6px;font-size:14px;cursor:pointer;line-height:1">{{ ss.estrela }}</div>
-            </div>
           </sc-for>
         </div>
       </sc-if>
@@ -660,21 +673,21 @@
         <div style="background:var(--color-neutral-0);border-radius:20px;padding:18px 20px;font-size:14px;line-height:1.55;color:var(--color-primary-800)">{{ L.aulaSemFavorita }}</div>
       </sc-if>
 
+      <!-- ▷ O PLAYER AO CENTRO, E A LISTA DAS AULAS AO LADO -->
+      <!-- O desenho da escola é o de uma plataforma de curso: a aula
+           toca no meio da página, e a lista de aulas fica numa coluna
+           à direita, que não some enquanto ela assiste. A faixa
+           horizontal de cartões que havia aqui mostrava só "S3 · 09/11
+           · dada": não dizia o tema da sessão nem quais têm gravação,
+           que é o que ela vem procurar.
+
+           A tarefa, a entrega e a correção ficam abaixo, em largura
+           cheia: continuam na página, mas não disputam o lugar do
+           vídeo. -->
+      <div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px">
       <sc-if value="{{ aulaSel }}">
-        <!-- ▷ A GRAVAÇÃO, NO CENTRO DA PÁGINA -->
-        <!-- A aula é o centro da página, não a página inteira: a 16/9
-             numa tela de 1280 o quadro passava de 600px de altura e
-             empurrava a tarefa para fora da primeira olhada. -->
-        <section style="max-width:820px;background:var(--color-primary-900);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0 6px">
-            <div style="min-width:0">
-              <div style="font-size:12px;font-weight:700;color:var(--color-button-primary)">{{ aulaQuando }}</div>
-              <div style="font-size:18px;font-weight:800;letter-spacing:-0.03em;line-height:1.25;color:var(--color-neutral-0)">{{ aulaTitulo }}</div>
-            </div>
-            <sc-if value="{{ aulaTemPresenca }}">
-              <span style="flex:none;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:800;background:{{ aulaPresencaBg }};color:{{ aulaPresencaFg }}">{{ aulaPresenca }}</span>
-            </sc-if>
-          </div>
+        <section style="background:var(--color-primary-900);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
           <sc-if value="{{ aulaTemPlayer }}">
             <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000">
               <iframe src="{{ aulaPlayerSrc }}" title="{{ L.gravacaoDaAula }}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
@@ -705,6 +718,72 @@
           </sc-if>
         </section>
 
+        <!-- O CARTÃO DA SESSÃO, LOGO ABAIXO DO VÍDEO -->
+        <!-- O título estava dentro do quadro escuro, em cima do vídeo.
+             No desenho ele fica aqui, com a linha que diz de que turma
+             e de que dia é a aula, e com as anotações dela ao lado. -->
+        <section style="background:var(--color-neutral-0);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <div style="font-size:20px;font-weight:800;letter-spacing:-0.03em;line-height:1.25;min-width:0">{{ aulaTitulo }}</div>
+            <sc-if value="{{ aulaTemPresenca }}">
+              <span style="flex:none;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:800;background:{{ aulaPresencaBg }};color:{{ aulaPresencaFg }}">{{ aulaPresenca }}</span>
+            </sc-if>
+          </div>
+          <div style="font-size:13.5px;color:var(--color-tertiary-700);line-height:1.5">{{ aulaLegenda }}</div>
+          <div>
+            <button onclick="{{ onNotaAbrir }}" style="border:1px solid var(--color-border);background:var(--color-neutral-0);color:var(--color-primary-900);border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ notaBotao }}</button>
+          </div>
+          <!-- AS ANOTAÇÕES DELA, NESTA AULA -->
+          <!-- O protótipo prendia cada anotação ao minuto do vídeo.
+               Isso aqui não dá: o vídeo toca dentro de um quadro do
+               Drive ou do YouTube, e a página não tem como perguntar a
+               eles em que ponto a aluna está. A anotação é da aula, e é
+               a mesma que já existe no caderno. -->
+          <sc-if value="{{ notaAberta }}">
+            <div style="border-top:1px solid var(--color-button-secondary);padding-top:12px;display:flex;flex-direction:column;gap:9px">
+              <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.notaSoVoce }}</div>
+              <textarea ref="{{ notaAulaRef }}" defaultValue="{{ notaTexto }}" rows="4" maxlength="2000" placeholder="{{ L.notaPh }}" style="width:100%;box-sizing:border-box;background:var(--color-bg-cell);border:1px solid var(--color-border);border-radius:14px;padding:12px 14px;font-size:15px;font-family:inherit;line-height:1.55;color:var(--color-primary-900);resize:vertical"></textarea>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <button onclick="{{ onNotaSalvar }}" style="border:0;background:var(--color-primary-900);color:var(--color-neutral-0);box-shadow:0 3px 0 var(--color-primary-950);border-radius:999px;padding:11px 20px;font-size:13.5px;font-weight:800;font-family:inherit;cursor:pointer">{{ L.notaSalvar }}</button>
+                <button onclick="{{ onNotaFechar }}" style="border:0;background:none;color:var(--color-primary-500);border-radius:999px;padding:11px 4px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.notaFechar }}</button>
+                <sc-if value="{{ notaSalva }}">
+                  <span style="font-size:12.5px;font-weight:700;color:var(--color-secondary-900)">{{ L.notaSalvaAviso }}</span>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+        </div>
+
+        <!-- A LISTA DAS AULAS DA TURMA, NA COLUNA DE FORA -->
+        <!-- Cada linha diz o tema da sessão e o que há nela: gravação,
+             ainda vai acontecer, ou dada e sem gravação. É o que a
+             faixa de cartões não dizia. A estrela continua aqui, porque
+             marcar a aula a que ela quer voltar é dela. -->
+        <sc-if value="{{ aulaTemAulas }}">
+          <aside style="flex:1 1 300px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:8px;display:flex;flex-direction:column">
+            <div style="padding:14px 14px 10px">
+              <div style="font-size:16px;font-weight:800;letter-spacing:-0.02em">{{ L.aulasDaTurma }}</div>
+              <div style="font-size:12.5px;color:var(--color-tertiary-700);margin-top:2px">{{ aulaResumoLista }}</div>
+            </div>
+            <sc-for list="{{ aulaLista }}" as="ss" hint-placeholder-count="8">
+              <div style="display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:14px;background:{{ ss.linhaBg }};border-left:3px solid {{ ss.barra }}">
+                <span style="flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:800;background:{{ ss.marcaBg }};color:{{ ss.marcaFg }}">{{ ss.marca }}</span>
+                <div onclick="{{ ss.go }}" style="flex:1;min-width:0;cursor:pointer">
+                  <div style="font-size:14px;font-weight:700;line-height:1.35;color:{{ ss.tituloCor }}">{{ ss.titulo }}</div>
+                  <div style="font-size:12px;color:var(--color-tertiary-700);margin-top:2px">{{ ss.sub }}</div>
+                </div>
+                <sc-if value="{{ ss.temEstrela }}">
+                  <div onclick="{{ ss.onEstrela }}" title="{{ ss.estrelaTitulo }}" role="button" aria-label="{{ ss.estrelaTitulo }}" style="flex:none;font-size:14px;cursor:pointer;line-height:1.4;color:var(--color-tertiary-700)">{{ ss.estrela }}</div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </aside>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ aulaSel }}">
         <!-- A TAREFA DE CASA, E O QUE ENTREGAR -->
         <!-- O homework é campo próprio do plano, escrito pela
              professora: não é o roteiro da aula repetido. -->
@@ -1574,10 +1653,14 @@ class Component extends DCLogic {
             arquivoSubindo: false,
             // a Biblioteca, enquanto está em construção: a sugestão
             // enviada e o que a gravação recusou
-            bibEnviada: false, bibErro: "" };
+            bibEnviada: false, bibErro: "",
+            // a anotação da aula, na página das gravações: aberta ou
+            // não, e se acabou de ser salva
+            notaAberta: false, notaAulaSalva: false };
   notaRef = React.createRef(); senhaRef = React.createRef();
   repRef = React.createRef(); entregaRef = React.createRef();
   arquivoRef = React.createRef(); bibRef = React.createRef();
+  notaAulaRef = React.createRef();
 
   // ── O QUE ELA JÁ ENTREGOU VOLTA PARA O CAMPO ──────────────────
   //
@@ -1723,6 +1806,16 @@ class Component extends DCLogic {
       quase: T("Almost", "Quase"),
       sei: T("Yes!", "Sei!"),
       pulsoPular: T("no, thanks", "não, obrigada"),
+      // ── o clube de hoje, na barra do início ──
+      clubeHoje: T("club today", "clube hoje"),
+      entrarNoEncontro: T("Join the meeting", "Entrar no encontro"),
+      // ── a coluna das aulas, na página das gravações ──
+      aulasDaTurma: T("Classes of your group", "Aulas da turma"),
+      notaSoVoce: T("my own notes · only you see them",
+        "as minhas anotações · só você vê"),
+      notaSalvar: T("Save note", "Salvar anotação"),
+      notaFechar: T("close", "fechar"),
+      notaSalvaAviso: T("✓ saved", "✓ salvo"),
       // ── biblioteca, enquanto está em construção ──
       // O texto é o da Gabi, palavra por palavra.
       bibTitulo: T("The Library is being prepared", "Biblioteca em construção"),
@@ -2065,7 +2158,11 @@ class Component extends DCLogic {
       onBibEnviar: () => {}, onBibOutra: () => {}, goBiblioteca: () => {},
       // ── a minha turma ──
       isAula: false, aulaTemAulas: false, aulaSemAulas: true, aulaSemFavorita: false,
-      aulaLista: [], aulaFiltros: [], aulaSel: false,
+      aulaLista: [], aulaFiltros: [], aulaSel: false, aulaResumoLista: "",
+      aulaLegenda: "",
+      notaAberta: false, notaBotao: "", notaTexto: "", notaSalva: false,
+      notaAulaRef: this.notaAulaRef, onNotaAbrir: () => {},
+      onNotaFechar: () => {}, onNotaSalvar: () => {},
       aulaTitulo: "", aulaQuando: "", aulaTemPresenca: false, aulaPresenca: "",
       aulaPresencaBg: "", aulaPresencaFg: "",
       aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#",
@@ -2085,6 +2182,9 @@ class Component extends DCLogic {
       emObra: false, emObraTexto: "", emObraTitulo: "",
       busca: "", onBusca: () => {}, goNotebook: () => {},
       classEyebrow: "", classTitulo: "", classLinha: "", temSala: false, salaLink: "#",
+      temClubeHoje: false, clubeHojeTitulo: "", clubeHojeLinha: "",
+      clubeHojeTemLink: false, clubeHojeLink: "#",
+      clubeHojeTemOnde: false, clubeHojeOnde: "",
       weekCount: "", weekPct: "0%", week: [], semSemana: true,
       prog: { level: "—", next: "", homeLinha: "", barras: [], stats: [],
         projTitle: "", projCiclo: "", projTexto: "" },
@@ -2274,6 +2374,42 @@ class Component extends DCLogic {
           passou ? "feito" : d.hoje ? "hoje" : "dia"));
       });
     });
+    // ── O CLUBE DE HOJE, PARA A BARRA DO INÍCIO ───────────────────
+    //
+    // A barra escura do início só sabia falar da aula da turma. No dia
+    // do clube ela continuava anunciando a aula da semana que vem, e a
+    // aluna que tinha encontro em três horas não tinha nenhum link
+    // para clicar: a lista da semana dizia "hoje" ao lado do clube e
+    // parava aí. Quem tem clube hoje chega aqui para entrar nele.
+    //
+    // Vale o mesmo critério da sala da aula: o link aparece no DIA do
+    // encontro, e não antes. Clube presencial não tem link, e nele a
+    // barra diz onde é, que é o que a aluna precisa saber.
+    const clubeDeHoje = (() => {
+      const hojeIsoC = isoDe(hoje0);
+      let achado = null;
+      cl.meus.forEach(c => {
+        (c.encontros || []).forEach((e, i) => {
+          let iso = e && e.data ? String(e.data) : "";
+          if (!iso) {
+            const m = /(\d{2})\/(\d{2})/.exec((e && e.quando) || "");
+            if (!m) return;
+            iso = hoje0.getFullYear() + "-" + m[2] + "-" + m[1];
+          }
+          const hh = CRM.horaDoEncontro
+            ? CRM.horaDoEncontro(c, { data: iso, hora: e.hora }, fusoDaAluna) : null;
+          const isoDela = (hh && hh.dataVisor) || iso;
+          if (isoDela !== hojeIsoC) return;
+          const hora = horaDoClube(c, { data: iso, hora: e.hora });
+          // o mais cedo do dia é o que a barra anuncia
+          if (achado && String(achado.hora || "") <= String(hora || "")) return;
+          achado = { nome: c.nome, numero: i + 1, hora: hora, tema: (e && e.tema) || "",
+                     link: c.link || "", onde: (c.local || c.endereco || "") };
+        });
+      });
+      return achado;
+    })();
+
     // A revisão do dia é o quarto item que o arquivo 01 pede na lista
     // da semana, e era o único que faltava. Só entra quando há palavra
     // no cofre: antes disso a linha mandaria para uma tela vazia.
@@ -2738,9 +2874,13 @@ class Component extends DCLogic {
       // O menu dizia "A minha turma", que é o nome de um lugar e não o
       // de uma coisa. O que a aluna vem buscar aqui tem nome próprio:
       // a gravação da aula.
+      // O título da página era o nome da turma. O nome da turma já está
+      // na coluna, embaixo do nome dela, e volta na linha de baixo do
+      // título da sessão: no lugar dele entra o nome da página, que é o
+      // mesmo do menu.
       aula: { label: T("Class recordings", "Gravações das Aulas"), icon: "▷",
         eyebrow: T("study", "estudar"),
-        title: subNomeCurto || T("Class recordings", "Gravações das Aulas") },
+        title: T("Class recordings", "Gravações das Aulas") },
       // ── BIBLIOTECA ──
       // O material de estudo independente é uma das cinco coisas que a
       // aluna vem procurar, e até agora não tinha porta nenhuma. A
@@ -3574,11 +3714,6 @@ class Component extends DCLogic {
           justificada: [T("excused", "falta justificada)"), "var(--color-button-secondary)", "var(--color-tertiary-700)"]
         };
         const presA = (sel && sel.aula && PRES_A[sel.aula.presenca]) || null;
-        const EST_A = {
-          dada: [T("done", "dada"), "var(--color-secondary-100)", "var(--color-secondary-900)"],
-          avir: [T("to come", "a vir"), "var(--color-neutral-0)", "var(--color-tertiary-700)"]
-        };
-
         // o que ela escreveu na aula, em leitura. O caderno ao vivo
         // saiu da tela por decisão da escola; o texto dela não sai com
         // ele — perder o que ela escreveu não foi o que se pediu.
@@ -3617,18 +3752,45 @@ class Component extends DCLogic {
             fg: filtro === id ? "var(--color-neutral-0)" : "var(--color-tertiary-700)",
             go: () => this.setState({ aulaFiltro: id, aulaChave: "" })
           })),
+          // ── A LISTA DA COLUNA DE FORA ──
+          //
+          // Cada linha diz o TEMA da sessão e o que há nela. A faixa de
+          // cartões que existia aqui dizia "S3 · 09/11 · dada", e com
+          // isso a aluna tinha de abrir uma por uma para descobrir qual
+          // tinha gravação — que é a única coisa que ela veio procurar.
+          aulaResumoLista: (() => {
+            const comG = todas.filter(x => x.aula && x.aula.gravacao).length;
+            return [comG + (comG === 1 ? T(" with a recording", " com gravação")
+                                       : T(" with recordings", " com gravação")),
+                    todas.length + (todas.length === 1 ? T(" class", " aula")
+                                                       : T(" classes", " aulas"))].join(" · ");
+          })(),
           aulaLista: visiveis.map(x => {
-            const e = EST_A[x.dada ? "dada" : "avir"];
+            const temG = !!(x.aula && x.aula.gravacao);
+            const atual = !!(sel && x.chave === sel.chave);
             return {
-              // sessão sem número — chamada que não disse qual foi —
-              // mostra a data, e não um "S0" que não quer dizer nada
-              rotulo: x.n ? ("S" + x.n) : T("class", "aula"),
-              quando: x.data ? CRM.ddmm(x.data) : T("no date", "sem data"),
-              estado: e[0], bg: e[1], fg: e[2],
-              borda: sel && x.chave === sel.chave ? "var(--color-primary-900)" : e[1],
+              titulo: x.n
+                ? (T("Session ", "Sessão ") + x.n + (x.titulo ? " · " + x.titulo : ""))
+                : (x.titulo || T("Class", "Aula")),
+              // a linha de baixo diz a data e o que há na aula; sem ela
+              // a lista vira uma lista de nomes
+              sub: [x.data ? CRM.ddmm(x.data) : T("no date", "sem data"),
+                    temG ? T("recording available", "gravação publicada")
+                         : (x.dada ? T("no recording", "sem gravação")
+                                   : T("still to happen", "ainda vai acontecer"))]
+                .join(" · "),
+              marca: temG ? "▶" : (x.dada ? "◌" : "·"),
+              marcaBg: temG ? "var(--color-secondary-100)" : "var(--color-button-secondary)",
+              marcaFg: temG ? "var(--color-secondary-900)" : "var(--color-tertiary-700)",
+              linhaBg: atual ? "var(--color-button-secondary)" : "transparent",
+              barra: atual ? "var(--color-error)" : "transparent",
+              tituloCor: temG || x.dada ? "var(--color-primary-900)" : "var(--color-tertiary-700)",
+              // a estrela só faz sentido em aula com data: é a data que
+              // o favorito guarda
+              temEstrela: !!x.data,
               estrela: x.favorita ? "★" : "☆",
               estrelaTitulo: x.favorita ? L.estrelaDesmarcar : L.estrelaMarcar,
-              go: () => this.setState({ aulaChave: x.chave, entregaAviso: "" }),
+              go: () => this.setState({ aulaChave: x.chave, entregaAviso: "", notaAberta: false }),
               onEstrela: () => {
                 if (!x.data || !CRM.favoritarAula) return;
                 CRM.favoritarAula(p.id, x.turma, x.data);
@@ -3649,6 +3811,38 @@ class Component extends DCLogic {
                             : T("class on ", "aula em ") + CRM.ddmm(sel.data))
                 : T("no date yet", "sem data ainda"))
             : "",
+          // ── A LINHA DEBAIXO DO TÍTULO ──
+          // Projeto, turma com a hora no relógio dela, professora e
+          // data. A duração da aula não é guardada em lugar nenhum do
+          // sistema, então ela não entra aqui: número inventado numa
+          // tela é pior que número ausente.
+          aulaLegenda: sel
+            ? [cadProjeto, subNomeCurto,
+               (turmaRaw && turmaRaw.teacher) ? T("Teacher ", "Prof. ") + turmaRaw.teacher : "",
+               sel.data ? CRM.ddmm(sel.data) : ""].filter(Boolean).join(" · ")
+            : "",
+
+          // ── AS ANOTAÇÕES DELA, NESTA AULA ──
+          // São as mesmas do caderno: uma por aula, só ela vê. Guardar
+          // outra coisa aqui criaria duas anotações da mesma aula em
+          // telas diferentes.
+          notaAberta: !!this.state.notaAberta,
+          notaBotao: (sel && sel.data && CRM.notaDaAula
+                      && String(CRM.notaDaAula(p.id, sel.turma, sel.data) || "").trim())
+            ? L.editarNota : L.escreverNota,
+          notaTexto: (sel && sel.data && CRM.notaDaAula)
+            ? (CRM.notaDaAula(p.id, sel.turma, sel.data) || "") : "",
+          notaSalva: !!this.state.notaAulaSalva,
+          notaAulaRef: this.notaAulaRef,
+          onNotaAbrir: () => this.setState(st => ({ notaAberta: !st.notaAberta, notaAulaSalva: false })),
+          onNotaFechar: () => this.setState({ notaAberta: false, notaAulaSalva: false }),
+          onNotaSalvar: () => {
+            if (!sel || !sel.data || !CRM.salvarNotaDaAula) return;
+            const txt = (this.notaAulaRef.current && this.notaAulaRef.current.value) || "";
+            CRM.salvarNotaDaAula(p.id, sel.turma, sel.data, txt);
+            this.setState({ notaAulaSalva: true });
+          },
+
           aulaTemPresenca: !!presA,
           aulaPresenca: presA ? presA[0] : "",
           aulaPresencaBg: presA ? presA[1] : "",
@@ -3798,6 +3992,19 @@ class Component extends DCLogic {
       // quando a professora já abriu a aula, ou no próprio dia dela.
       temSala: !!(turmaRaw && turmaRaw.meet) && (!!viva || !!(dAula && dAula.hoje)),
       salaLink: (turmaRaw && turmaRaw.meet) || "#",
+      // ── O CLUBE DE HOJE, NA MESMA BARRA ──
+      temClubeHoje: !!clubeDeHoje,
+      clubeHojeTitulo: clubeDeHoje
+        ? (clubeDeHoje.nome + " · " + T("meeting ", "encontro ") + clubeDeHoje.numero)
+        : "",
+      clubeHojeLinha: clubeDeHoje
+        ? [T("today", "hoje"), clubeDeHoje.hora, clubeDeHoje.tema].filter(Boolean).join(" · ")
+        : "",
+      clubeHojeTemLink: !!(clubeDeHoje && clubeDeHoje.link),
+      clubeHojeLink: (clubeDeHoje && clubeDeHoje.link) || "#",
+      // sem link é clube presencial: o que serve à aluna é o endereço
+      clubeHojeTemOnde: !!(clubeDeHoje && !clubeDeHoje.link && clubeDeHoje.onde),
+      clubeHojeOnde: (clubeDeHoje && clubeDeHoje.onde) || "",
       weekCount: week.length
         ? feitosNaSemana + T(" of ", " de ") + week.length + T(" done", " feitos")
         : T("nothing this week", "nada esta semana"),
