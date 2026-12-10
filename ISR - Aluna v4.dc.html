@@ -3669,10 +3669,52 @@ class Component extends DCLogic {
         const chaveDe = (turma, data) => String(turma || "") + "|" + String(data || "");
         const jaTem = {};
         const todas = [];
+        const porDataA = {};
+        (cadLista || []).forEach(c => { if (c && c.data) porDataA[c.data] = c; });
+
+        // ── O CALENDÁRIO DO CICLO É A LISTA DE AULAS ──────────────
+        //
+        // A lista era montada ao contrário: as aulas que tinham
+        // CHAMADA, mais as sessões que sobravam projetadas a partir de
+        // hoje. Com isso, uma turma cuja chamada de outubro ninguém
+        // lançou via a sessão 1 marcada para dezembro, depois da
+        // sessão 3; e a sessão 3 aparecia duas vezes, uma pela chamada
+        // e outra pela projeção.
+        //
+        // A escola decide em que SEMANA cada sessão acontece, e isso
+        // vale para todas as turmas: o que muda é o dia de encontro de
+        // cada uma. A lista passa a ser essa, e a chamada entra no que
+        // ela de fato sabe — quem estava, a tarefa, a gravação.
+        //
+        // Aula sem chamada deixa de ser aula que não existe.
+        const usadas = {};
+        (cadSessoes || []).forEach(s => {
+          const d = (cadDatas || {})[s.n] || (cadDatas || {})[String(s.n)] || null;
+          const data = d ? d.data : "";
+          const k = chaveDe(p.turma, data || ("s" + s.n));
+          if (jaTem[k]) return;
+          jaTem[k] = true;
+          // a chamada daquela aula: a do dia, ou a que a escola lançou
+          // noutra data para esta sessão (remarcação)
+          const ch = (data && porDataA[data])
+            || (d && d.dataDaChamada && porDataA[d.dataDaChamada]) || null;
+          if (ch && ch.data) usadas[ch.data] = true;
+          todas.push({ n: s.n, chave: k, turma: p.turma, data: data,
+            dada: !!(d && d.dada),
+            titulo: s.titulo || "", objetivo: s.objetivo || "",
+            aula: ch,
+            favorita: !!(data && CRM.ehFavorita && CRM.ehFavorita(p.id, p.turma, data)) });
+        });
+
+        // ── AS AULAS QUE NÃO SÃO DO CALENDÁRIO ────────────────────
+        //
+        // Reposição, aula extra, e as aulas de uma turma anterior em
+        // que ela esteve. Elas têm chamada e não têm sessão: continuam
+        // na lista, porque são aulas dela e podem ter gravação.
         (cadLista || []).slice()
           .sort((a, b) => (String(a.data || "") < String(b.data || "") ? -1 : 1))
           .forEach(c => {
-            if (!c || !c.data) return;
+            if (!c || !c.data || usadas[c.data]) return;
             const k = chaveDe(c.turma, c.data);
             if (jaTem[k]) return;
             jaTem[k] = true;
@@ -3683,41 +3725,6 @@ class Component extends DCLogic {
               favorita: !!(CRM.ehFavorita && CRM.ehFavorita(p.id, c.turma, c.data))
             });
           });
-        // E TODAS as sessões da turma de agora, dadas ou não.
-        //
-        // Exigir que ela apareça na chamada vale para turma ANTIGA, em
-        // que a presença é o que diz que a aula foi dela. Na turma de
-        // agora ela está matriculada: a aula é dela mesmo sem chamada
-        // feita — e é esse o caso da aula que a professora acabou de
-        // abrir, com a chamada ainda por preencher. Exigir presença
-        // aqui fazia a aula de hoje sumir da tela dela.
-        const porDataA = {};
-        (cadLista || []).forEach(c => { if (c && c.data) porDataA[c.data] = c; });
-        // ── A MESMA SESSÃO NÃO APARECE DUAS VEZES ──────────────
-        //
-        // A sessão 3 estava na lista como a aula de 9 de novembro, que
-        // aconteceu, E como "28 de dezembro · ainda vai acontecer". A
-        // guarda era só pelo par turma e data: quando o rótulo da
-        // turma da chamada antiga não bate com o da turma de agora, as
-        // duas entram, e a aluna vê que ainda vai ter a aula que já
-        // teve.
-        //
-        // O número da sessão basta: a sessão 3 desta turma é uma só.
-        const sessaoJaDada = {};
-        (cadLista || []).forEach(c => { if (c && c.sessao) sessaoJaDada[c.sessao] = true; });
-        (cadSessoes || []).forEach(s => {
-          if (sessaoJaDada[s.n]) return;
-          const d = (cadDatas || {})[s.n] || (cadDatas || {})[String(s.n)] || null;
-          const data = d ? d.data : "";
-          const k = chaveDe(p.turma, data);
-          if (data && jaTem[k]) return;
-          jaTem[k] = true;
-          todas.push({ n: s.n, chave: k, turma: p.turma, data: data,
-            dada: !!(d && d.dada),
-            titulo: s.titulo || "", objetivo: s.objetivo || "",
-            aula: (data && porDataA[data]) || null,
-            favorita: !!(data && CRM.ehFavorita && CRM.ehFavorita(p.id, p.turma, data)) });
-        });
         // sem data vai para o fim: é sessão que a escola ainda não
         // encaixou no calendário
         todas.sort((a, b) => {
@@ -3741,7 +3748,20 @@ class Component extends DCLogic {
 
         // a gravação: a mesma consulta que o resto do app usa, para a
         // aula só aparecer se ela esteve nela
-        const linkGrav = (sel && sel.aula && sel.aula.gravacao) || "";
+        // ── A GRAVAÇÃO É DA DATA, NÃO DA CHAMADA ────────────────
+        //
+        // Ela era lida de dentro da chamada. Aula cuja chamada ninguém
+        // lançou ficava sem gravação na tela mesmo com a gravação
+        // publicada — e é esse o caso de quase toda aula de um ciclo
+        // em que a chamada atrasa. A gravação mora sob o par turma e
+        // data, e é de lá que ela vem.
+        const gravDaAula = (turmaL, dataL) => {
+          if (!turmaL || !dataL || !CRM.gravacaoDaAula) return "";
+          const g = CRM.gravacaoDaAula(turmaL, dataL);
+          return (g && g.link) || "";
+        };
+        const linkGrav = (sel && sel.aula && sel.aula.gravacao)
+          || (sel ? gravDaAula(sel.turma, sel.data) : "") || "";
         const emb = linkGrav && CRM.videoIncorporado ? CRM.videoIncorporado(linkGrav) : null;
         const ehPastaA = !!(linkGrav && CRM.ehPastaDoDrive && CRM.ehPastaDoDrive(linkGrav));
 
@@ -3806,14 +3826,15 @@ class Component extends DCLogic {
           // isso a aluna tinha de abrir uma por uma para descobrir qual
           // tinha gravação — que é a única coisa que ela veio procurar.
           aulaResumoLista: (() => {
-            const comG = todas.filter(x => x.aula && x.aula.gravacao).length;
+            const comG = todas.filter(x => (x.aula && x.aula.gravacao)
+              || gravDaAula(x.turma, x.data)).length;
             return [comG + (comG === 1 ? T(" with a recording", " com gravação")
                                        : T(" with recordings", " com gravação")),
                     todas.length + (todas.length === 1 ? T(" class", " aula")
                                                        : T(" classes", " aulas"))].join(" · ");
           })(),
           aulaLista: visiveis.map(x => {
-            const linkX = (x.aula && x.aula.gravacao) || "";
+            const linkX = (x.aula && x.aula.gravacao) || gravDaAula(x.turma, x.data) || "";
             const temG = !!linkX;
             const pastaX = !!(linkX && CRM.ehPastaDoDrive && CRM.ehPastaDoDrive(linkX));
             const atual = !!(sel && x.chave === sel.chave);
