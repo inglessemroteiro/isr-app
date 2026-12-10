@@ -45,6 +45,14 @@
     </nav>
     <div onclick="{{ goMiles }}" style="margin-top:auto;flex:none;background:rgba(255,255,255,.08);border-radius:16px;padding:10px 14px;cursor:pointer"><div style="font-size:11px;font-weight:700;color:var(--color-button-primary)">isr miles</div><div style="font-size:22px;font-weight:800;letter-spacing:-0.04em">{{ milesFmt }}</div><div style="font-size:12px;opacity:.85">{{ milesLinha }} →</div></div>
     <div onclick="{{ onSair }}" style="flex:none;margin-top:10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;opacity:.75">{{ L.sair }}</div>
+    <!-- A VERSÃO QUE A ALUNA ESTÁ RODANDO -->
+    <!-- A tela da equipe mostra este número desde sempre; a da aluna
+         não mostrava nenhum. Quando a escola perguntava "ela já está na
+         versão nova?", não havia como responder: nem a aluna, nem a
+         escola, nem quem conserta conseguia saber se o que estava na
+         tela era o que foi publicado ou uma cópia guardada pelo
+         navegador. -->
+    <div style="flex:none;padding:0 12px 2px;font-size:11px;opacity:.45;letter-spacing:.02em">{{ versao }}</div>
   </aside>
   </sc-if>
 
@@ -1585,6 +1593,10 @@
             </sc-if>
           </div>
           <div><button onclick="{{ onSair }}" style="border:1px solid var(--color-border);background:var(--color-neutral-0);color:var(--color-primary-900);border-radius:999px;padding:11px 18px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ L.sair }}</button></div>
+          <!-- no telefone não há coluna lateral: a versão precisa estar
+               aqui também, senão só quem usa computador consegue dizer
+               o que está rodando -->
+          <div style="font-size:11.5px;color:var(--color-tertiary-500)">{{ versao }}</div>
         </section>
       </div>
     </sc-if>
@@ -1768,6 +1780,14 @@ class Component extends DCLogic {
   }
 
   T(en, pt) { return (this.state.lang === "en" ? en : pt); }
+
+  // O número da versão publicada, como a tela da equipe já mostra. Sem
+  // ele não havia como saber, olhando a tela da aluna, se o que ela vê
+  // é o que foi publicado ou uma cópia guardada pelo navegador.
+  versaoTexto() {
+    const v = (typeof window !== "undefined" && window.ISR_VERSAO) || null;
+    return v && v.numero ? "v" + v.numero : "";
+  }
 
   renderVals() {
     const CRM = window.ISRCRM;
@@ -2149,7 +2169,7 @@ class Component extends DCLogic {
       bioRef: this.bioRef, fotoRef: this.fotoRef, aniRef: this.aniRef,
       langOpts: [], toggleNotif: () => {}, bellBg: "var(--color-neutral-0)", hasUnread: false, unread: "",
       notifOpen: false, closeNotif: () => {}, notifs: [], notifRight: "32px",
-      semAvisos: true, L,
+      semAvisos: true, L, versao: this.versaoTexto(),
       isHome: true, isProgress: false, isClubs: false, isAccount: false,
       isShop: false, isProfile: false, isNotebook: false, isReview: false,
       // ── biblioteca ──
@@ -3575,6 +3595,7 @@ class Component extends DCLogic {
       hasUnread: notifs.length > 0, unread: String(notifs.length),
       notifOpen: !!this.state.notif, closeNotif: () => this.setState({ notif: false }),
       notifs, semAvisos: notifs.length === 0, notifRight: wide ? "32px" : "16px",
+      versao: this.versaoTexto(),
       L,
 
       isHome: page === "home", isProgress: page === "progress",

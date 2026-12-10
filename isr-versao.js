@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-c",
+  numero: "2026.12.10-d",
   data: "10/12/2026",
-  nota: "A gravação da aula toca no meio da página, com a lista das aulas ao lado, e o clube de hoje tem link na barra do início"
+  nota: "A aluna também vê a versão que está rodando, na coluna e na tela Conta"
 };
