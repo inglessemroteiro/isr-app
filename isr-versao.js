@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-f",
+  numero: "2026.12.10-g",
   data: "10/12/2026",
-  nota: "A pasta do Drive preenche as gravações de todas as aulas da turma de uma vez"
+  nota: "A sessão que já aconteceu não volta como aula futura na tela da aluna"
 };
