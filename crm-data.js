@@ -13870,7 +13870,12 @@
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (corpo) {
         if (!corpo || !corpo.ok) {
-          return { ok: false, erro: (corpo && corpo.erro) || "Não foi possível ler o Drive agora." };
+          var seca = (corpo && corpo.erro) || "";
+          // "sessão necessária" é o que a função responde, e não diz a
+          // quem lê o que fazer a respeito
+          return { ok: false, erro: /sess[ãa]o necess[áa]ria/i.test(seca)
+            ? "A sua sessão da equipe venceu. Saia e entre de novo no sistema, e volte a esta tela."
+            : (seca || "Não foi possível ler o Drive agora.") };
         }
         return publicarGravacoesDasPastas(corpo.pastas || []);
       })
