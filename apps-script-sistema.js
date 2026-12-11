@@ -20,6 +20,16 @@
 //        · Quem pode acessar: Qualquer pessoa
 //   4. Copie a URL (…/exec) e cole no sistema:
 //        site → gestao.html → "⚙ configurar banco central".
+//
+// ▶ AO ATUALIZAR PARA UMA VERSÃO NOVA (toda vez):
+//   1. Cole este arquivo inteiro por cima e salve.
+//   2. Implantar → Gerenciar implantações → escolha a implantação
+//      cujo ID começa com AKfycbxZeK (termina em 267M0). É ESSA que
+//      o site usa. Lápis → Versão: Nova versão → Implantar.
+//   3. NÃO crie "Nova implantação": ela ganha outro endereço, e o
+//      site continua falando com a versão antiga.
+//   Para conferir: abra o endereço …/exec da implantação sem nada
+//   depois — a "versao" que aparece tem de ser a de VERSAO_SCRIPT.
 // ════════════════════════════════════════════════════════════════
 
 var DB_SHEET = "_SistemaDB";      // dado bruto (não mexer)
