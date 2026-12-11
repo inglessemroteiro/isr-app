@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-h",
+  numero: "2026.12.11-i",
   data: "11/12/2026",
-  nota: "As pastas de gravação passam a ser lidas pelo banco central, com a conta da escola"
+  nota: "Quando o vídeo do Drive não toca dentro da página, o botão para assistir no Google Drive fica à vista"
 };

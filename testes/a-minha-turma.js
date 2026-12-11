@@ -295,6 +295,16 @@ const P = require("./preparar.js");
   T("a gravação toca na própria página",
     tela.iframes.some((s) => /drive\.google\.com\/file\/d\/1AulaDeTeste999\/preview/.test(s || "")),
     tela.iframes);
+  // O player do Drive embutido nem sempre toca: depende de o navegador
+  // deixar o Google usar os cookies dele dentro de outro site. A página
+  // não tem como saber, então o caminho para o Drive fica à vista.
+  const botaoDrive = await p.evaluate(() => {
+    const a = [...document.querySelectorAll("a")]
+      .filter((x) => /Assistir no Google Drive/.test(x.textContent || ""))[0];
+    return a ? { href: a.getAttribute("href"), alvo: a.getAttribute("target") } : null;
+  });
+  T("embaixo do vídeo do Drive há o botão de assistir no Drive",
+    !!botaoDrive && /1AulaDeTeste999/.test(botaoDrive.href) && botaoDrive.alvo === "_blank", botaoDrive);
   T("cada aula tem a sua estrela", tela.estrelas >= 2, { estrelas: tela.estrelas });
   T("a tarefa de casa tem lugar próprio na página",
     /tarefa de casa/i.test(tela.texto), tela.texto.slice(0, 600));
