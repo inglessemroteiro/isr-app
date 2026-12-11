@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-l",
+  numero: "2026.12.11-m",
   data: "11/12/2026",
-  nota: "Quando uma aula tem duas gravações, vale a mais recente em todo aparelho"
+  nota: "Link do YouTube entra sozinho nas aulas, e gravação nova é publicada sem abrir a tela de Gravações"
 };

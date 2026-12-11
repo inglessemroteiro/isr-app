@@ -29,7 +29,7 @@ var CHUNK = 45000;                // limite seguro por célula
 // ?action= devolve este número: é assim que se sabe, olhando, se a
 // versão que está no ar é a mesma do arquivo — sem isso, uma publicação
 // esquecida parece funcionar até a hora errada.
-var VERSAO_SCRIPT = "2026.12.11-b";
+var VERSAO_SCRIPT = "2026.12.11-c";
 
 // ── A CHAVE DO SISTEMA ───────────────────────────────────────────
 //
@@ -720,8 +720,11 @@ function enviarGravacoesAoYoutube() {
         falhas.push(nome + " (" + r.getResponseCode() + ")");
       }
     });
+    var trocadas = 0;
+    try { trocadas = trocarLinksNoBanco_(videosJaNoYoutube_()); } catch (err) {}
     var out = { ok: true, enviados: enviados, falhas: falhas, jaNoYoutube: jaLa,
-      esperandoOYoutube: esperando, aindaNaFila: fila.length - enviados.length - falhas.length };
+      esperandoOYoutube: esperando, aindaNaFila: fila.length - enviados.length - falhas.length,
+      linksTrocadosNoSistema: trocadas };
     Logger.log(JSON.stringify(out));
     return out;
   } finally {
@@ -741,7 +744,65 @@ function gravacaoNoYoutube_(arquivo, video, token) {
   if (!pj || !token || pj.token !== token) return { ok: false, error: "código de uso único não confere" };
   props.setProperty("yt:" + arquivo, video);
   props.deleteProperty("ytpedido:" + arquivo);
-  return { ok: true, arquivo: arquivo, video: video };
+  var trocadas = 0;
+  try { trocadas = trocarLinkNasGravacoes_(arquivo, video); } catch (err) {}
+  return { ok: true, arquivo: arquivo, video: video, trocadas: trocadas };
+}
+// O vídeo chegou ao YouTube: toda aula que ainda aponta para o arquivo
+// do Drive passa a apontar para o YouTube, aqui mesmo no banco — sem
+// esperar alguém da equipe abrir a tela de Gravações. O carimbo novo
+// faz a troca vencer a mesclagem em todo aparelho.
+function trocarLinkNasGravacoes_(arquivo, video) {
+  var trava = LockService.getScriptLock();
+  if (!trava.tryLock(20000)) return 0;
+  try {
+    var mapa = {};
+    mapa[arquivo] = video;
+    return trocarLinksNoBanco_(mapa);
+  } finally { trava.releaseLock(); }
+}
+// Todo arquivo que já tem vídeo no YouTube (os guardados nas
+// propriedades e os da lista fixa). É a rede de proteção da rodada de
+// hora em hora: pega o que subiu antes desta versão do script e o que
+// a equipe colou de novo com o link do Drive.
+function videosJaNoYoutube_() {
+  var mapa = {};
+  Object.keys(YT_JA_NO_YOUTUBE_).forEach(function (k) { mapa[k] = YT_JA_NO_YOUTUBE_[k]; });
+  try {
+    var todas = PropertiesService.getScriptProperties().getProperties();
+    Object.keys(todas).forEach(function (k) {
+      if (k.indexOf("yt:") === 0 && todas[k]) mapa[k.slice(3)] = todas[k];
+    });
+  } catch (err) {}
+  return mapa;
+}
+// Sem trava: quem chama já está com ela.
+function trocarLinksNoBanco_(mapa) {
+  var ids = Object.keys(mapa || {}).filter(function (k) {
+    return /^[A-Za-z0-9_-]{20,}$/.test(k) && /^[A-Za-z0-9_-]{11}$/.test(String(mapa[k] || ""));
+  });
+  if (!ids.length) return 0;
+  var r = sistemaLoad_();
+  if (!r.ok || !r.data) return 0;
+  var data = r.data;
+  var agora = Date.now(), n = 0;
+  (data.gravacoes || []).forEach(function (g) {
+    if (!g || g.apagado) return;
+    var link = String(g.link || "");
+    if (!link || /youtu/.test(link)) return;
+    var arq = ids.filter(function (k) { return link.indexOf(k) >= 0; })[0];
+    if (!arq) return;
+    g.link = "https://www.youtube.com/watch?v=" + mapa[arq];
+    var velho = parseInt(g._v, 10) || 0;
+    g._v = agora > velho ? agora : velho + 1;
+    n++;
+  });
+  if (n) {
+    data.atualizadoEm = new Date().toISOString();
+    data.por = "YouTube (automático)";
+    sistemaSave_(data);
+  }
+  return n;
 }
 // Rode UMA vez no editor: liga o relógio de hora em hora (sem
 // duplicar) e já faz a primeira rodada. O registro de execução mostra

@@ -20520,6 +20520,40 @@
     if (temPendente()) setTimeout(sincronizarJa, 800);
   } catch (e) {}
 
+  // ── GRAVAÇÃO NOVA SEM PRECISAR ABRIR A TELA DE GRAVAÇÕES ──────
+  //
+  // A leitura das pastas do Drive só acontecia na tela de Gravações:
+  // se ninguém da equipe passasse por lá, a aula gravada não chegava
+  // à aluna, e o link do Drive não virava o do YouTube. Agora qualquer
+  // tela da equipe confere, em segundo plano, no máximo uma vez por
+  // hora — depois de puxar o banco, para publicar em cima do que há
+  // de mais novo.
+  var CONFERIU_PASTAS_KEY = "isr_pastas_gravacao_conferidas_em";
+  function conferirPastasEmSegundoPlano() {
+    try {
+      if (window.top !== window.self) return false;
+      var path = decodeURIComponent(window.location.pathname || "");
+      if (!telaDeGestao(path) || !gestaoUser()) return false;
+      if (/ISR - Gravacoes/.test(path)) return false; // a tela já confere ao abrir
+      var ultima = parseInt(localStorage.getItem(CONFERIU_PASTAS_KEY), 10) || 0;
+      if (Date.now() - ultima < 60 * 60 * 1000) return false;
+      localStorage.setItem(CONFERIU_PASTAS_KEY, String(Date.now()));
+      setTimeout(function () {
+        try {
+          carregarDoBackend(function (ok) {
+            // sem o banco novo, publicar seria em cima de dado velho
+            // (com os dados de exemplo não há banco a puxar, e publicar
+            // no exemplo é o mesmo que a tela de Gravações já faz)
+            if (!ok && !exemploLigado()) { localStorage.removeItem(CONFERIU_PASTAS_KEY); return; }
+            try { conferirPastasDeGravacao(); } catch (e) {}
+          });
+        } catch (e) {}
+      }, 6000);
+      return true;
+    } catch (e) { return false; }
+  }
+  conferirPastasEmSegundoPlano();
+
   // ── API PÚBLICA ───────────────────────────────────────────────
   window.ISRCRM = {
     // constantes

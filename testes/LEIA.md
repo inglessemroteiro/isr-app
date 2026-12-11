@@ -140,6 +140,11 @@ Se o React ainda não estiver baixado:
   do vídeo, troca o link do Drive pelo do YouTube quando o mesmo
   arquivo já foi para lá (sem mexer no que foi colado à mão), e a
   lista mostra só as turmas com pasta.
+- `gravacoes-em-segundo-plano.js` — a gravação chega à aluna sem
+  ninguém abrir a tela de Gravações: qualquer tela da equipe confere as
+  pastas do Drive sozinha (com a sessão da pessoa), publica o que é
+  novo, troca o link do Drive pelo do YouTube, e não pede o Drive outra
+  vez dentro da mesma hora.
 - `painel-da-central.js` — o painel ao lado da fila na Central: o botão
   da pessoa abre o painel sem sair da tela, a mensagem vem do modelo da
   regra com o nome dela, a lista "Outros modelos" traz o repositório
