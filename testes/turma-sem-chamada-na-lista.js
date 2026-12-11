@@ -86,6 +86,31 @@ const P = require("./preparar.js");
     !casa.sem || (casa.sem.casados === 0 && casa.sem.semAula === 1
       && dados.naTela.indexOf(casa.sem.turma) >= 0), casa.sem);
 
+  console.log("\n— a aula sem chamada está na lista principal —");
+  const principal = await p.evaluate(() => {
+    const C = window.ISRCRM;
+    const aulas = C.aulasParaGravacao("", 120) || [];
+    const semCh = aulas.filter((a) => !a.temChamada);
+    const comCh = aulas.filter((a) => a.temChamada);
+    // a mesma turma+data não pode vir duas vezes: a tela guarda o
+    // estado de edição por turma+data, e repetir embaralharia as duas
+    const chaves = aulas.map((a) => a.turma + "|" + a.data);
+    const repetidas = chaves.filter((k, i) => chaves.indexOf(k) !== i);
+    const naTela = [...document.querySelectorAll("*")]
+      .filter((x) => x.children.length === 0).map((x) => (x.textContent || "").trim());
+    const uma = semCh[0] || null;
+    return { quantas: aulas.length, semCh: semCh.length, comCh: comCh.length,
+      repetidas: repetidas, uma: uma,
+      naTela: uma ? naTela.indexOf(uma.turma) >= 0 : false,
+      todasComTotal: semCh.every((a) => a.total > 0) };
+  });
+  T("há aulas sem chamada lançada na lista", principal.semCh >= 1, principal);
+  T("e aulas com chamada também", principal.comCh >= 1, principal);
+  T("nenhuma turma+data aparece duas vezes",
+    principal.repetidas.length === 0, principal.repetidas.slice(0, 4));
+  T("a aula sem chamada diz quantas alunas veem o link",
+    principal.todasComTotal === true, principal.uma);
+
   T("nenhum erro de JavaScript", erros.length === 0, erros.slice(0, 2));
   await b.close();
   fim();

@@ -210,14 +210,21 @@ class Component extends DCLogic {
       pastaPublicarLabel: "",
       pag: { precisa: false, resumo: "", opcoes: [], botoes: [], onPorPagina: () => {} } };
 
-    // ── as aulas com chamada salva ──
-    // chamadasFeitas devolve turma, particular e aula extra. Gravação é
-    // de aula de turma: a particular é de uma aluna só, e a aula extra
-    // tem convidadas de turmas diferentes — nos dois casos "quem estava
-    // matriculada naquela turma" não é a pergunta certa.
+    // ── as aulas que já aconteceram, com chamada ou sem ──
+    //
+    // Esta lista saía das chamadas lançadas, e a aula que aconteceu mas
+    // que ninguém lançou não aparecia: nem para colar o link à mão, nem
+    // nos contadores. A aula existe porque está no calendário do ciclo;
+    // a chamada diz quem estava nela.
+    //
+    // Só aula de turma entra. A particular é de uma aluna só, e a aula
+    // extra tem convidadas de turmas diferentes — nos dois casos "quem
+    // estava matriculada naquela turma" não é a pergunta certa.
     // A professora vê as gravações das aulas dela.
     const profVisao = CRM.professoraDaVisao ? CRM.professoraDaVisao() : "";
-    const feitas = (CRM.chamadasFeitas ? CRM.chamadasFeitas(profVisao, 120) : [])
+    const feitas = (CRM.aulasParaGravacao
+      ? CRM.aulasParaGravacao(profVisao, 120)
+      : (CRM.chamadasFeitas ? CRM.chamadasFeitas(profVisao, 120) : []))
       .filter(c => c.tipo === "turma")
       .sort((a, b) => (a.data < b.data ? 1 : -1));
 
@@ -397,7 +404,8 @@ class Component extends DCLogic {
           label: c.turma,
           quando: CRM.ddmm(c.data),
           professora: c.professora || "sem professora",
-          // quem vê o link: as alunas que estavam na chamada daquele dia
+          // quem vê o link: as alunas da chamada daquele dia, e quando
+          // não há chamada, as matriculadas na turma
           publico: c.total + (c.total === 1 ? " aluna" : " alunas"),
           tem: !!g, link: g ? g.link : "#", atual: g ? g.link : "",
           editando, ref: this.refs[chave],
@@ -436,7 +444,7 @@ class Component extends DCLogic {
       vazioTexto: filtro === "sem"
         ? "Todas as aulas dadas têm gravação publicada."
         : (filtro === "com" ? "Nenhuma gravação publicada ainda."
-          : "Nenhuma aula com chamada salva nos últimos 120 dias."),
+          : "Nenhuma aula de turma nos últimos 120 dias."),
       pag
     };
   }

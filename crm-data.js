@@ -13640,6 +13640,61 @@
     }
     return "";
   }
+  // ── AS AULAS QUE PRECISAM DE GRAVAÇÃO ─────────────────────────
+  //
+  // A tela de Gravações montava a lista dela a partir das CHAMADAS
+  // lançadas, e com isso a aula que aconteceu mas que ninguém lançou
+  // não aparecia em lugar nenhum: nem para colar o link à mão, nem nos
+  // contadores de "sem gravação". A escola tinha as gravações na mão e
+  // a tela dizia que não havia aula.
+  //
+  // A aula existe porque está no calendário do ciclo. A chamada diz
+  // quem estava nela, e não serve de porteira. Esta lista sai do
+  // calendário de cada turma, e as chamadas de turmas que não estão
+  // mais na lista — ciclo passado — continuam vindo junto.
+  function aulasParaGravacao(professora, dias) {
+    var n = dias || 120;
+    var desde = addDays(-n), hoje = iso(today());
+    var out = [], vistas = {};
+    turmasLista().forEach(function (u) {
+      var label = u.nivel + " · " + u.turma;
+      if (professora && (u.teacher || "") !== professora) return;
+      var sessoes = planoSessoes(u.id) || [];
+      var datas = datasDasSessoes(u.id);
+      sessoes.forEach(function (s) {
+        if (!s || !s.n) return;
+        var d = datas[s.n] && datas[s.n].data;
+        // aula que ainda não aconteceu não precisa de gravação
+        if (!d || d < desde || d > hoje) return;
+        var k = label + "|" + d;
+        if (vistas[k]) return;
+        vistas[k] = 1;
+        var ch = getChamada(label, d);
+        var total = 0;
+        if (ch) {
+          total = Object.keys(ch.presencas || {}).length;
+        } else {
+          // sem chamada, quem vê o link são as matriculadas na turma
+          total = (alunasDaTurma(label, d) || []).length;
+        }
+        out.push({ turma: label, data: d, tipo: "turma",
+          professora: u.teacher || "", turmaId: u.id,
+          sessao: s.n, titulo: s.titulo || "",
+          temChamada: !!ch, total: total });
+      });
+    });
+    // o que só existe nas chamadas: turma de ciclo passado, por exemplo
+    chamadasFeitas(professora, n).forEach(function (c) {
+      if (!c || c.tipo !== "turma") return;
+      var k = c.turma + "|" + c.data;
+      if (vistas[k]) return;
+      vistas[k] = 1;
+      out.push({ turma: c.turma, data: c.data, tipo: "turma",
+        professora: c.professora || "", turmaId: c.turmaId || "",
+        sessao: 0, titulo: "", temChamada: true, total: c.total || 0 });
+    });
+    return out.sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  }
   // Casa os arquivos da pasta com as aulas DESTA turma, por POSIÇÃO.
   //
   // A regra da escola é esta, e só esta: a primeira gravação da pasta
@@ -20556,6 +20611,7 @@
     // a pasta do Drive vira as gravações das aulas
     idDaPastaDoDrive: idDaPastaDoDrive,
     dataNoNomeDaGravacao: dataNoNomeDaGravacao,
+    aulasParaGravacao: aulasParaGravacao,
     casarGravacoesComAulas: casarGravacoesComAulas,
     aplicarGravacoesDaPasta: aplicarGravacoesDaPasta,
     favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,

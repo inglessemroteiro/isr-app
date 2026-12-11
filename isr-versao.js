@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-b",
+  numero: "2026.12.11-c",
   data: "11/12/2026",
-  nota: "A pasta do Drive entra em ordem, e toda turma aparece na lista de Gravações, com chamada ou sem"
+  nota: "A tela de Gravações sai do calendário do ciclo: a aula aparece com chamada lançada ou sem"
 };
