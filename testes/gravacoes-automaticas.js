@@ -149,6 +149,16 @@ const P = require("./preparar.js");
     /1A_aula1/.test(gravadas.a1), gravadas);
   T("a aula 2 recebeu a segunda", /1A_aula2/.test(gravadas.a2), gravadas);
   T("o que estava colado à mão não foi trocado", /1ColadaAMao/.test(gravadas.b1), gravadas);
+  const pastas = await p.evaluate(({ A, B }) => {
+    const C = window.ISRCRM;
+    const g = (l, d) => ((C.gravacaoDaAula(l, d) || {}).pasta || "");
+    return { a1: g(A.label, A.d1), a2: g(A.label, A.d2), b1: g(B.label, B.d1) };
+  }, { A, B });
+  T("cada gravação guarda a pasta da turma, para o 'O vídeo não abriu?'",
+    pastas.a1 === "https://drive.google.com/drive/folders/pA"
+      && pastas.a2 === "https://drive.google.com/drive/folders/pA", pastas);
+  T("até a aula com link colado à mão ganha a pasta da turma",
+    pastas.b1 === "https://drive.google.com/drive/folders/pB", pastas);
 
   console.log("\n— a lista mostra só as turmas com pasta —");
   const labels = async () => p.evaluate(() => [...document.querySelectorAll("main section.isr-cartao")].pop()
@@ -170,6 +180,28 @@ const P = require("./preparar.js");
   await p.waitForTimeout(800);
   const de2 = await p.evaluate(() => document.body.innerText);
   T("conferir de novo não publica nada repetido", /Nenhuma gravação nova/.test(de2), (de2.match(/Nenhuma.*|.*publicad.*agora.*/) || [""])[0]);
+
+  console.log("\n— a gravação que foi para o YouTube troca o link do Drive —");
+  // o banco central passa a responder o arquivo com o link do YouTube
+  pastasFalsas[0].arquivos = pastasFalsas[0].arquivos.map((a) => a.id === "1A_aula1"
+    ? Object.assign({}, a, { drive: a.link, youtube: "AbCdEfGhIjK",
+        link: "https://www.youtube.com/watch?v=AbCdEfGhIjK" })
+    : a);
+  pastasFalsas[1].arquivos = [Object.assign({}, pastasFalsas[1].arquivos[0], {
+    youtube: "ZzZzZzZzZzZ", link: "https://www.youtube.com/watch?v=ZzZzZzZzZzZ" })];
+  await p.click("button:has-text('Conferir agora')");
+  await p.waitForTimeout(800);
+  const yt = await p.evaluate(({ A, B }) => {
+    const C = window.ISRCRM;
+    const g = (l, d) => ((C.gravacaoDaAula(l, d) || {}).link || "");
+    return { a1: g(A.label, A.d1), a2: g(A.label, A.d2), b1: g(B.label, B.d1),
+      servico: (C.videoIncorporado(g(A.label, A.d1)) || {}).servico || "" };
+  }, { A, B });
+  T("a aula 1, que tinha o link do Drive do mesmo arquivo, ganhou o do YouTube",
+    /youtube\.com\/watch\?v=AbCdEfGhIjK/.test(yt.a1), yt);
+  T("e a aluna vê o player do YouTube", yt.servico === "YouTube", yt);
+  T("a aula 2, que ainda não foi para o YouTube, segue com o Drive", /1A_aula2/.test(yt.a2), yt);
+  T("o vídeo colado à mão em outra aula não é trocado pelo YouTube", /1ColadaAMao/.test(yt.b1), yt);
 
   console.log("\n— o botão manual também manda a sessão —");
   await p.click("button:has-text('colar a pasta de uma turma à mão')");

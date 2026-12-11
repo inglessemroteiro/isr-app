@@ -708,7 +708,7 @@
                  carregar o vídeo" e a página não tem como saber. O
                  caminho para o Drive fica à vista, como botão, e diz
                  para que serve. -->
-            <a href="{{ aulaLink }}" target="_blank" rel="noopener" style="align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;border-radius:999px;background:var(--color-button-primary);color:var(--color-primary-900);font-size:13.5px;font-weight:700;padding:0 18px;text-decoration:none">{{ aulaAbrirTexto }} →</a>
+            <a href="{{ aulaAbrirLink }}" target="_blank" rel="noopener" style="align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;border-radius:999px;background:var(--color-button-primary);color:var(--color-primary-900);font-size:13.5px;font-weight:700;padding:0 18px;text-decoration:none">{{ aulaAbrirTexto }} →</a>
           </sc-if>
           <!-- serviço que não sabemos tocar aqui: o link honesto, e não
                um quadro preto -->
@@ -901,11 +901,6 @@
             <div style="font-size:14px;line-height:1.55;color:var(--color-primary-800)">{{ L.aulaSemClubes }}</div>
           </sc-if>
           <div onclick="{{ onIrClubes }}" style="font-size:13px;font-weight:800;color:var(--color-text-light);cursor:pointer">{{ L.verClubes }} →</div>
-        </section>
-        <section style="flex:1 1 280px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
-          <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.semFila }}</div>
-          <div style="font-size:14.5px;line-height:1.55;color:var(--color-primary-900)">{{ aulaReviewLinha }}</div>
-          <div onclick="{{ onIrReview }}" style="font-size:13px;font-weight:800;color:var(--color-text-light);cursor:pointer">{{ L.revComecar }} →</div>
         </section>
       </div>
     </sc-if>
@@ -1875,8 +1870,9 @@ class Component extends DCLogic {
       bibVazio: T("Write your suggestion.", "Escreva a sua sugestão."),
       bibCartao: T("library", "biblioteca"),
       bibCartaoVal: T("Coming soon", "Em breve"),
-      bibCartaoLinha: T("Exercises to practise on your own what each session worked on.",
-        "Exercícios para praticar por conta o que cada sessão trabalhou."),
+      // o mesmo texto da página da biblioteca, o da Gabi
+      bibCartaoLinha: T("Here you will be able to study independently and complement what was learnt in the group classes.",
+        "Aqui você vai poder estudar de forma independente e complementar o que foi aprendido nas aulas em grupo."),
       bibCartaoIr: T("See more", "Saber mais"),
       // ── caderno, arquivo 02 ──
       vaiSaber: T("today you will…", "hoje você vai…"),
@@ -2058,6 +2054,8 @@ class Component extends DCLogic {
       abrirNoServico: T("Open where it is stored", "Abrir onde está guardada"),
       naoAbriuNoDrive: T("Video not loading? Watch it on Google Drive",
         "O vídeo não abriu? Assistir no Google Drive"),
+      naoAbriuPasta: T("Video not loading? Open your group's folder on Google Drive",
+        "O vídeo não abriu? Abrir a pasta da turma no Google Drive"),
       abrirPastaDasGravacoes: T("Open the recordings folder",
                                 "Abrir a pasta das gravações"),
       tarefaDeCasa: T("homework", "tarefa de casa"),
@@ -2206,7 +2204,7 @@ class Component extends DCLogic {
       onNotaFechar: () => {}, onNotaSalvar: () => {},
       aulaTitulo: "", aulaQuando: "", aulaTemPresenca: false, aulaPresenca: "",
       aulaPresencaBg: "", aulaPresencaFg: "",
-      aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#", aulaAbrirTexto: "",
+      aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#", aulaAbrirTexto: "", aulaAbrirLink: "#",
       aulaLinkIcone: "▷", aulaLinkTitulo: "", aulaLinkAcao: "",
       aulaSemGravacao: true, aulaSemGravacaoTexto: "",
       aulaTemPasta: false, aulaPastaLink: "#",
@@ -2452,23 +2450,9 @@ class Component extends DCLogic {
       return achado;
     })();
 
-    // A revisão do dia é o quarto item que o arquivo 01 pede na lista
-    // da semana, e era o único que faltava. Só entra quando há palavra
-    // no cofre: antes disso a linha mandaria para uma tela vazia.
-    (() => {
-      const r = (CRM.revisaoDeHoje && CRM.revisaoDeHoje(p.id)) || { devidas: [], total: 0 };
-      if (!r.total) return;
-      const feita = CRM.revisaoFeitaHoje ? CRM.revisaoFeitaHoje(p.id) : false;
-      const faltam = r.devidas.length;
-      week.push(linha(isoDe(hoje0) + "4", feita || faltam === 0,
-        T("Daily review", "Revisão do dia"),
-        r.total + T(" word in your vault", " palavra no seu cofre")
-          + (r.total === 1 ? "" : "s"),
-        feita || faltam === 0
-          ? T("done today", "feita hoje")
-          : faltam + T(" to go", " para hoje"),
-        feita || faltam === 0 ? "feito" : "hoje"));
-    })();
+    // A revisão do dia saiu da lista da semana: a escola não usa mais
+    // o cofre de palavras, e a linha levava a uma tela que a aluna não
+    // conseguia usar.
     week.sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0));
     const feitosNaSemana = week.filter(w => w.feito).length;
     const proxima = seteDias[0] || null;
@@ -3789,6 +3773,13 @@ class Component extends DCLogic {
         const linkGrav = (sel && sel.aula && sel.aula.gravacao)
           || (sel ? gravDaAula(sel.turma, sel.data) : "") || "";
         const emb = linkGrav && CRM.videoIncorporado ? CRM.videoIncorporado(linkGrav) : null;
+        // a pasta da turma no Drive, de onde a gravação veio: é para lá
+        // que o "O vídeo não abriu?" leva, com todas as aulas dela
+        const pastaDaTurmaA = (() => {
+          if (!sel || !sel.data || !CRM.gravacaoDaAula) return "";
+          const g = CRM.gravacaoDaAula(sel.turma, sel.data);
+          return (g && g.pasta) || "";
+        })();
         const ehPastaA = !!(linkGrav && CRM.ehPastaDoDrive && CRM.ehPastaDoDrive(linkGrav));
 
         const entrega = (sel && sel.data && CRM.entregaDaTarefa)
@@ -3948,7 +3939,9 @@ class Component extends DCLogic {
           aulaTemPlayer: !!emb,
           aulaPlayerSrc: emb ? emb.src : "",
           aulaSoLink: !!linkGrav && !emb,
-          aulaAbrirTexto: emb && emb.servico === "Drive" ? L.naoAbriuNoDrive : L.abrirNoServico,
+          aulaAbrirTexto: pastaDaTurmaA ? L.naoAbriuPasta
+            : (emb && emb.servico === "Drive" ? L.naoAbriuNoDrive : L.abrirNoServico),
+          aulaAbrirLink: pastaDaTurmaA || linkGrav || "#",
           aulaLink: linkGrav || "#",
           // pasta do Drive não é vídeo: a tela diz o que o link é
           aulaLinkIcone: ehPastaA ? "▣" : "▷",

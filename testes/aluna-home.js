@@ -5,7 +5,7 @@
 //   — a sala só abre no dia da aula. O botão "Entrar na sala"
 //     aparecia dois dias antes, e levava a uma sala vazia;
 //   — a lista da semana tem os quatro itens do arquivo: aula,
-//     tarefa, revisão do dia e encontro de clube;
+//     tarefa e encontro de clube (a revisão do dia saiu);
 //   — nenhum recado de obra. Três telas da aluna traziam parágrafos
 //     escritos para a escola ("o desenho tem também…", "isso a
 //     escola decide primeiro"), que não dizem nada a quem estuda.
@@ -72,8 +72,12 @@ const P = require("./preparar.js");
     return { temRevisao: /Revisão do dia/.test(document.body.innerText),
       palavras: (C.revisaoDeHoje(C.getPessoas().filter(x => x.status === "aluna" && x.turma)[0].id) || {}).total };
   });
-  T("a revisão do dia entra quando há palavra no cofre",
-    semana.palavras ? semana.temRevisao : !semana.temRevisao, semana);
+  T("a revisão do dia não aparece mais, nem com palavra no cofre",
+    !semana.temRevisao, semana);
+  t = await ler();
+  T("o cartão da biblioteca traz o texto da Gabi",
+    /estudar de forma independente e complementar o que foi aprendido nas aulas em grupo/.test(t),
+    t.slice(0, 300));
 
   console.log("\n— nenhum recado de obra na tela da aluna —");
   const proibido = [

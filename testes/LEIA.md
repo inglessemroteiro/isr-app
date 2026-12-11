@@ -36,7 +36,8 @@ Se o React ainda não estiver baixado:
   as três linhas de informação, e a trava que não deixa publicar clube
   sem nível escolhido.
 - `aluna-home.js` — a Home pelo arquivo `handoff/aluna/01 Home.md`: a
-  sala que só abre no dia da aula, os quatro itens da semana, e a
+  sala que só abre no dia da aula, os itens da semana (sem a revisão
+  do dia, que saiu), o texto da Gabi no cartão da biblioteca, e a
   varredura que não deixa voltar nenhum recado de obra às telas da
   aluna.
 - `sessao-portao.js` — o portão `aluna.html`: a entrada por link, sem
@@ -136,7 +137,9 @@ Se o React ainda não estiver baixado:
   acha a pasta de cada turma pelo dia e horário no nome, publica o que
   é novo sem trocar o que já tem, ignora clube, aula particular e
   arquivo de outro ciclo, troca o endereço de pasta colado no lugar
-  do vídeo, e a lista mostra só as turmas com pasta.
+  do vídeo, troca o link do Drive pelo do YouTube quando o mesmo
+  arquivo já foi para lá (sem mexer no que foi colado à mão), e a
+  lista mostra só as turmas com pasta.
 - `painel-da-central.js` — o painel ao lado da fila na Central: o botão
   da pessoa abre o painel sem sair da tela, a mensagem vem do modelo da
   regra com o nome dela, a lista "Outros modelos" traz o repositório

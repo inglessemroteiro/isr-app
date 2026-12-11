@@ -29,7 +29,7 @@ var CHUNK = 45000;                // limite seguro por célula
 // ?action= devolve este número: é assim que se sabe, olhando, se a
 // versão que está no ar é a mesma do arquivo — sem isso, uma publicação
 // esquecida parece funcionar até a hora errada.
-var VERSAO_SCRIPT = "2026.12.11-a";
+var VERSAO_SCRIPT = "2026.12.11-b";
 
 // ── A CHAVE DO SISTEMA ───────────────────────────────────────────
 //
@@ -61,7 +61,7 @@ var ACOES_DO_SISTEMA = {
   sistemaLoad: 1, sistemaSave: 1, acessoConfere: 1, cadastrosPendentes: 1,
   atividadesPendentes: 1, assinaturasPendentes: 1,
   cadastroProcessado: 1, atividadeProcessada: 1, assinaturaProcessada: 1,
-  pastasDeGravacao: 1
+  pastasDeGravacao: 1, gravacaoNoYoutube: 1
 };
 function chaveDoSistema_() {
   try { return PropertiesService.getScriptProperties().getProperty("ISR_BASE_CHAVE") || ""; }
@@ -87,8 +87,10 @@ function doGet(e) {
   if (action === "assinaturasPendentes") return json_(assinaturasPendentes_());
   if (action === "pastasDeGravacao")
     return json_(pastasDeGravacao_(e.parameter.raiz, e.parameter.pasta));
+  if (action === "gravacaoNoYoutube")
+    return json_(gravacaoNoYoutube_(e.parameter.arquivo, e.parameter.video, e.parameter.token));
   return json_({ ok: true, servico: "ISR Banco Central", versao: VERSAO_SCRIPT,
-    leituras: ["sistemaLoad", "acessoConfere", "cadastrosPendentes", "pastasDeGravacao",
+    leituras: ["sistemaLoad", "acessoConfere", "cadastrosPendentes", "pastasDeGravacao", "gravacaoNoYoutube",
       "atividadesPendentes", "assinaturasPendentes", "systemeContacts", "jotform"],
     escritas: ["sistemaSave", "novoCadastro", "cadastroProcessado",
       "novaAtividade", "atividadeProcessada", "assinaturaEvento", "assinaturaProcessada"],
@@ -568,13 +570,17 @@ function acessoConfere_(email) {
 //   ?action=pastasDeGravacao&raiz=<id>   as pastas dentro da raiz,
 //                                        cada uma com os arquivos
 //   ?action=pastasDeGravacao&pasta=<id>  os arquivos de uma pasta só
+// Gravação que já foi para o YouTube sai com o link do YouTube: o
+// player dele toca em qualquer navegador, e o do Drive não.
 function arquivosDaPasta_(pasta) {
   var out = [], it = pasta.getFiles();
   while (it.hasNext()) {
     var f = it.next();
+    var drive = "https://drive.google.com/file/d/" + f.getId() + "/view";
+    var yt = videoNoYoutube_(f.getId());
     out.push({ id: f.getId(), nome: String(f.getName() || "").trim(),
-      tipo: f.getMimeType() || "",
-      link: "https://drive.google.com/file/d/" + f.getId() + "/view" });
+      tipo: f.getMimeType() || "", drive: drive, youtube: yt || "",
+      link: yt ? "https://www.youtube.com/watch?v=" + yt : drive });
   }
   return out;
 }
@@ -604,6 +610,148 @@ function testarPastasDeGravacao() {
   if (!r.ok) { Logger.log(r.error); return; }
   r.pastas.forEach(function (p) { Logger.log(p.nome + " · " + p.arquivos.length + " arquivo(s)"); });
   Logger.log(r.pastas.length + " pasta(s) na pasta Google Meet.");
+}
+
+// ── AS GRAVAÇÕES VÃO PARA O YOUTUBE ──────────────────────────────
+//
+// O player do Drive embutido na página não toca em muitos navegadores
+// ("Não foi possível carregar o vídeo"). O do YouTube toca em todos.
+// Então cada gravação deste ciclo nas pastas das turmas vai também
+// para o canal da escola no YouTube, como NÃO LISTADO (só abre com o
+// link; não aparece no canal nem nas buscas):
+//
+//   1. De hora em hora, enviarGravacoesAoYoutube() acha as gravações
+//      que ainda não estão lá e manda cada uma à automação do Zapier
+//      "ISR · Gravações do Drive para o YouTube", com um código de uso
+//      único.
+//   2. O Zapier sobe o vídeo e devolve o código dele ao site, que o
+//      repassa aqui (?action=gravacaoNoYoutube), com a chave.
+//   3. Daí em diante a lista das pastas sai com o link do YouTube.
+//
+// COMO LIGAR (uma vez só):
+//   1. Configurações do projeto → Propriedades do script → adicionar
+//      ISR_YOUTUBE_GANCHO com o endereço do Zapier (o repositório é
+//      público, por isso o endereço não fica escrito aqui).
+//   2. Publicar uma nova versão (Implantar → Gerenciar implantações →
+//      editar → Nova versão).
+//   3. No editor, escolher instalarEnvioAoYoutube e clicar Executar.
+//      Ele liga o relógio de hora em hora e já faz a primeira rodada.
+var PASTA_GERAL_GRAVACOES_ = "1av0WtcGavGwWoCjHrh0XbDh7YUiump9y";
+// só as gravações deste ciclo: as de antes não vão para o YouTube
+var YT_DESDE_ = "2026-10-19";
+// quantas gravações por rodada (cada uma tem quase 1 GB)
+var YT_POR_RODADA_ = 4;
+// pedido sem resposta depois disso é mandado de novo
+var YT_ESPERA_HORAS_ = 12;
+// a primeira, subida à mão no teste de 11/12
+var YT_JA_NO_YOUTUBE_ = { "1BLJLCET_w6BG6lY3WP_dt8WAL1RBKcuI": "m5Mmliy6TD8" };
+
+function videoNoYoutube_(idArquivo) {
+  try {
+    var v = PropertiesService.getScriptProperties().getProperty("yt:" + idArquivo);
+    if (v) return v;
+  } catch (err) {}
+  return YT_JA_NO_YOUTUBE_[idArquivo] || "";
+}
+// pasta de turma tem dia e horário no nome ("MON 7h BR| 11h NL");
+// clube, aula particular e nivelamento ficam de fora
+function ehPastaDeTurma_(nome) {
+  var t = String(nome || "");
+  return /\b(MON|TUE|WED|THU|FRI|SAT|SUN)\b/i.test(t)
+    && /\d{1,2}\s*h(\d{2})?\s*(BR|NL)\b/i.test(t);
+}
+function tituloNoYoutube_(nome) {
+  var t = String(nome || "").trim()
+    .replace(/\s*[–-]\s*Recording\s*$/i, "")
+    .replace(/\s+GMT[+-]\d{2}:\d{2}/i, "")
+    .replace(/\s+/g, " ");
+  return t.slice(0, 100);
+}
+function enviarGravacoesAoYoutube() {
+  var props = PropertiesService.getScriptProperties();
+  var gancho = props.getProperty("ISR_YOUTUBE_GANCHO") || "";
+  if (!/^https:\/\/hooks\.zapier\.com\//.test(gancho)) {
+    Logger.log("Falta a propriedade ISR_YOUTUBE_GANCHO com o endereço do Zapier.");
+    return { ok: false, error: "falta o endereço do Zapier (ISR_YOUTUBE_GANCHO)" };
+  }
+  var trava = LockService.getScriptLock();
+  if (!trava.tryLock(5000)) return { ok: false, error: "outra rodada em andamento" };
+  try {
+    var desde = new Date(YT_DESDE_ + "T00:00:00-03:00").getTime();
+    var agora = Date.now();
+    var fila = [], jaLa = 0, esperando = 0;
+    var it = DriveApp.getFolderById(PASTA_GERAL_GRAVACOES_).getFolders();
+    while (it.hasNext()) {
+      var pasta = it.next();
+      if (!ehPastaDeTurma_(pasta.getName())) continue;
+      var fs = pasta.getFiles();
+      while (fs.hasNext()) {
+        var f = fs.next();
+        if (String(f.getMimeType() || "").indexOf("video/") !== 0) continue;
+        var criado = f.getDateCreated().getTime();
+        if (criado < desde) continue;
+        if (videoNoYoutube_(f.getId())) { jaLa++; continue; }
+        var ped = props.getProperty("ytpedido:" + f.getId());
+        if (ped) {
+          var pj = null;
+          try { pj = JSON.parse(ped); } catch (err) {}
+          if (pj && agora - pj.em < YT_ESPERA_HORAS_ * 3600 * 1000) { esperando++; continue; }
+        }
+        fila.push({ arquivo: f, criado: criado });
+      }
+    }
+    // as mais antigas primeiro: a aula 1 antes da aula 2
+    fila.sort(function (a, b) { return a.criado - b.criado; });
+    var enviados = [], falhas = [];
+    fila.slice(0, YT_POR_RODADA_).forEach(function (x) {
+      var f = x.arquivo, nome = String(f.getName() || "").trim();
+      var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+      var r = UrlFetchApp.fetch(gancho, {
+        method: "post", contentType: "application/json", muteHttpExceptions: true,
+        payload: JSON.stringify({ arquivo: f.getId(), titulo: tituloNoYoutube_(nome),
+          descricao: "Gravação da aula em grupo do Inglês sem Roteiro: " + nome
+            + ". Vídeo não listado, só para as alunas da turma.",
+          gravadaEm: new Date(x.criado).toISOString(), token: token })
+      });
+      if (r.getResponseCode() < 300) {
+        props.setProperty("ytpedido:" + f.getId(), JSON.stringify({ token: token, em: agora }));
+        enviados.push(nome);
+      } else {
+        falhas.push(nome + " (" + r.getResponseCode() + ")");
+      }
+    });
+    var out = { ok: true, enviados: enviados, falhas: falhas, jaNoYoutube: jaLa,
+      esperandoOYoutube: esperando, aindaNaFila: fila.length - enviados.length - falhas.length };
+    Logger.log(JSON.stringify(out));
+    return out;
+  } finally {
+    trava.releaseLock();
+  }
+}
+// O Zapier devolve (pelo site, com a chave): guarda o vídeo do arquivo,
+// mas só se o código de uso único for o que foi mandado com ele.
+function gravacaoNoYoutube_(arquivo, video, token) {
+  arquivo = String(arquivo || ""); video = String(video || ""); token = String(token || "");
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(arquivo) || !/^[A-Za-z0-9_-]{11}$/.test(video))
+    return { ok: false, error: "pedido incompleto" };
+  var props = PropertiesService.getScriptProperties();
+  var ped = props.getProperty("ytpedido:" + arquivo);
+  var pj = null;
+  try { pj = ped ? JSON.parse(ped) : null; } catch (err) {}
+  if (!pj || !token || pj.token !== token) return { ok: false, error: "código de uso único não confere" };
+  props.setProperty("yt:" + arquivo, video);
+  props.deleteProperty("ytpedido:" + arquivo);
+  return { ok: true, arquivo: arquivo, video: video };
+}
+// Rode UMA vez no editor: liga o relógio de hora em hora (sem
+// duplicar) e já faz a primeira rodada. O registro de execução mostra
+// o que foi mandado.
+function instalarEnvioAoYoutube() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === "enviarGravacoesAoYoutube") ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("enviarGravacoesAoYoutube").timeBased().everyHours(1).create();
+  enviarGravacoesAoYoutube();
 }
 
 function json_(obj) {

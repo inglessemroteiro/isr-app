@@ -305,6 +305,21 @@ const P = require("./preparar.js");
   });
   T("embaixo do vídeo do Drive há o botão de assistir no Drive",
     !!botaoDrive && /1AulaDeTeste999/.test(botaoDrive.href) && botaoDrive.alvo === "_blank", botaoDrive);
+  // quando a gravação veio da pasta da turma, o botão leva à PASTA
+  await p.evaluate((s) => window.ISRCRM.marcarPastaDaGravacao(s.turma, s.data,
+    "https://drive.google.com/drive/folders/1PastaDaTurmaTeste"), semeou);
+  await p.reload();
+  await p.waitForTimeout(3200);
+  await tocar("Gravações das Aulas");
+  await p.waitForTimeout(900);
+  const botaoPasta = await p.evaluate(() => {
+    const a = [...document.querySelectorAll("a")]
+      .filter((x) => /O vídeo não abriu\? Abrir a pasta da turma/.test(x.textContent || ""))[0];
+    return a ? { href: a.getAttribute("href"), alvo: a.getAttribute("target") } : null;
+  });
+  T("com a pasta da turma guardada, o 'O vídeo não abriu?' leva à pasta",
+    !!botaoPasta && /folders\/1PastaDaTurmaTeste/.test(botaoPasta.href) && botaoPasta.alvo === "_blank",
+    botaoPasta);
   T("cada aula tem a sua estrela", tela.estrelas >= 2, { estrelas: tela.estrelas });
   T("a tarefa de casa tem lugar próprio na página",
     /tarefa de casa/i.test(tela.texto), tela.texto.slice(0, 600));
@@ -365,8 +380,10 @@ const P = require("./preparar.js");
     && /Foto, PDF, áudio ou vídeo, até 4 MB/.test(tela.texto), tela.texto.slice(0, 1000));
   T("os clubes dela aparecem na mesma página",
     /os meus clubes/i.test(tela.texto), tela.texto.slice(0, 1200));
-  T("e o review continua alcançável",
-    /review/i.test(tela.texto), tela.texto.slice(0, 1200));
+  // a escola não usa mais o cofre de palavras: o cartão de revisão saiu
+  T("e o cartão de revisão não aparece mais",
+    !/nada para revisar|palavras para revisar|no seu cofre|cofre está vazio/i.test(tela.texto),
+    tela.texto.slice(0, 1200));
 
   // ── a entrega, pela tela ─────────────────────────────────────
   const enviou = await p.evaluate(() => {
