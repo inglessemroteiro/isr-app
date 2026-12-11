@@ -203,6 +203,32 @@ const P = require("./preparar.js");
   T("a aula 2, que ainda não foi para o YouTube, segue com o Drive", /1A_aula2/.test(yt.a2), yt);
   T("o vídeo colado à mão em outra aula não é trocado pelo YouTube", /1ColadaAMao/.test(yt.b1), yt);
 
+  console.log("\n— trocar o link à mão aceita o YouTube —");
+  // volta para só as turmas com pasta, que são as que têm gravação
+  const soComPasta = await p.$("text=ver só as com pasta no Drive");
+  if (soComPasta) { await soComPasta.click(); await p.waitForTimeout(300); }
+  await p.click("button:has-text('Publicadas ·')");
+  await p.waitForTimeout(300);
+  const trocar = await p.$("button:has-text('trocar link')");
+  T("há o botão de trocar link numa aula publicada", !!trocar, "");
+  if (trocar) {
+    await trocar.click(); await p.waitForTimeout(300);
+    const campo = "input[placeholder='Colar link do Drive ou do YouTube…']";
+    await p.fill(campo, "https://exemplo.com/nao-e-video");
+    await p.click("button:has-text('Salvar')"); await p.waitForTimeout(300);
+    const recusa = await p.evaluate(() => /não é do Google Drive nem do YouTube/.test(document.body.innerText));
+    T("link que não é vídeo continua recusado", recusa, "");
+    await p.fill(campo, "https://www.youtube.com/watch?v=QwErTyUiOpA");
+    await p.click("button:has-text('Salvar')"); await p.waitForTimeout(400);
+    const depois = await p.evaluate(() => ({
+      recusa: /não é do Google Drive/.test(document.body.innerText),
+      salvo: window.ISRCRM.gravacoesLista
+        ? window.ISRCRM.gravacoesLista().some((g) => /QwErTyUiOpA/.test(g.link || ""))
+        : /QwErTyUiOpA/.test(document.body.innerText)
+    }));
+    T("o link do YouTube é aceito e salvo", !depois.recusa && depois.salvo, depois);
+  }
+
   console.log("\n— o botão manual também manda a sessão —");
   await p.click("button:has-text('colar a pasta de uma turma à mão')");
   await p.waitForTimeout(200);
