@@ -229,6 +229,27 @@ const P = require("./preparar.js");
     T("o link do YouTube é aceito e salvo", !depois.recusa && depois.salvo, depois);
   }
 
+  console.log("\n— duas gravações da mesma aula: vale a mais recente —");
+  const dupla = await p.evaluate(() => {
+    const C = window.ISRCRM;
+    const K = "isr_gravacoes_v1";
+    const l = JSON.parse(localStorage.getItem(K) || "[]");
+    // a nova (YouTube) vem ANTES na lista, a velha (Drive) depois, e
+    // depois o contrário: nos dois casos tem de valer a mais recente
+    const nova = { id: "grDupNova", tipo: "turma", turma: "Turma Dupla", data: "2026-10-26",
+      link: "https://www.youtube.com/watch?v=NoVaNoVaNoV", _v: 2000 };
+    const velha = { id: "grDupVelha", tipo: "turma", turma: "Turma Dupla", data: "2026-10-26",
+      link: "https://drive.google.com/file/d/1VelhaDoDriveAAAAAAAA/view", _v: 1000 };
+    localStorage.setItem(K, JSON.stringify(l.concat([velha, nova])));
+    const a = (C.gravacaoDaAula("Turma Dupla", "2026-10-26") || {}).link;
+    localStorage.setItem(K, JSON.stringify(l.concat([nova, velha])));
+    const b = (C.gravacaoDaAula("Turma Dupla", "2026-10-26") || {}).link;
+    localStorage.setItem(K, JSON.stringify(l));
+    return { a, b };
+  });
+  T("com a velha antes na lista, vale a nova", /NoVaNoVaNoV/.test(dupla.a || ""), dupla);
+  T("com a nova antes na lista, também vale a nova", /NoVaNoVaNoV/.test(dupla.b || ""), dupla);
+
   console.log("\n— o botão manual também manda a sessão —");
   await p.click("button:has-text('colar a pasta de uma turma à mão')");
   await p.waitForTimeout(200);

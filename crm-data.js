@@ -10969,10 +10969,22 @@
   function removeGravacao(id) {
     return gravacaoApagar(id);
   }
+  // Duas gravações para a mesma aula acontecem: dois aparelhos que
+  // publicaram antes de sincronizar criam um registro cada. Pegar a
+  // primeira da lista fazia cada aparelho mostrar uma diferente — a
+  // equipe via o link novo do YouTube, e a aluna o antigo do Drive.
+  // Vale a mais recente, a mesma em todo aparelho.
+  function maisRecente(lista) {
+    var melhor = null;
+    (lista || []).forEach(function (g) {
+      if (!melhor || (parseInt(g._v, 10) || 0) > (parseInt(melhor._v, 10) || 0)) melhor = g;
+    });
+    return melhor;
+  }
   function gravacaoDaAula(turmaLabel, dataIso) {
-    return gravacoesLista().filter(function (g) {
+    return maisRecente(gravacoesLista().filter(function (g) {
       return g.tipo === "turma" && g.turma === turmaLabel && g.data === dataIso;
-    })[0] || null;
+    }));
   }
   // A pasta do Drive de onde a gravação veio. A tela da aluna usa como
   // caminho de reserva ("O vídeo não abriu?"): a pasta da turma, com
@@ -14461,9 +14473,9 @@
       var ch = m[k];
       if (!ch || !ch.data || ch.data < desde) return;
       if (!ch.presencas || !(pessoaId in ch.presencas)) return;
-      var g = grav.filter(function (x) {
+      var g = maisRecente(grav.filter(function (x) {
         return x.tipo === "turma" && x.turma === ch.turma && x.data === ch.data;
-      })[0];
+      }));
       var est = estadoPresenca(ch.presencas[pessoaId]);
       // o plano daquela sessão, se a professora disse qual foi e já
       // publicou. Sem isso a linha é só o registro; com isso ela traz
@@ -20507,6 +20519,40 @@
     });
     if (temPendente()) setTimeout(sincronizarJa, 800);
   } catch (e) {}
+
+  // ── GRAVAÇÃO NOVA SEM PRECISAR ABRIR A TELA DE GRAVAÇÕES ──────
+  //
+  // A leitura das pastas do Drive só acontecia na tela de Gravações:
+  // se ninguém da equipe passasse por lá, a aula gravada não chegava
+  // à aluna, e o link do Drive não virava o do YouTube. Agora qualquer
+  // tela da equipe confere, em segundo plano, no máximo uma vez por
+  // hora — depois de puxar o banco, para publicar em cima do que há
+  // de mais novo.
+  var CONFERIU_PASTAS_KEY = "isr_pastas_gravacao_conferidas_em";
+  function conferirPastasEmSegundoPlano() {
+    try {
+      if (window.top !== window.self) return false;
+      var path = decodeURIComponent(window.location.pathname || "");
+      if (!telaDeGestao(path) || !gestaoUser()) return false;
+      if (/ISR - Gravacoes/.test(path)) return false; // a tela já confere ao abrir
+      var ultima = parseInt(localStorage.getItem(CONFERIU_PASTAS_KEY), 10) || 0;
+      if (Date.now() - ultima < 60 * 60 * 1000) return false;
+      localStorage.setItem(CONFERIU_PASTAS_KEY, String(Date.now()));
+      setTimeout(function () {
+        try {
+          carregarDoBackend(function (ok) {
+            // sem o banco novo, publicar seria em cima de dado velho
+            // (com os dados de exemplo não há banco a puxar, e publicar
+            // no exemplo é o mesmo que a tela de Gravações já faz)
+            if (!ok && !exemploLigado()) { localStorage.removeItem(CONFERIU_PASTAS_KEY); return; }
+            try { conferirPastasDeGravacao(); } catch (e) {}
+          });
+        } catch (e) {}
+      }, 6000);
+      return true;
+    } catch (e) { return false; }
+  }
+  conferirPastasEmSegundoPlano();
 
   // ── API PÚBLICA ───────────────────────────────────────────────
   window.ISRCRM = {
