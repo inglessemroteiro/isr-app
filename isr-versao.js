@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-j",
+  numero: "2026.12.11-k",
   data: "11/12/2026",
-  nota: "As gravações vão sozinhas para o YouTube e tocam dentro da página; o \"O vídeo não abriu?\" leva à pasta da turma; a revisão do dia saiu e o cartão da biblioteca tem o texto novo"
+  nota: "Na tela de Gravações, trocar o link aceita o link do YouTube"
 };

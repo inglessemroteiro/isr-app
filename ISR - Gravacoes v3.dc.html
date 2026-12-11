@@ -141,7 +141,7 @@
           </sc-if>
           <sc-if value="{{ a.editando }}">
             <div style="display: flex; gap: 8px; flex: 1; min-width: 260px; flex-wrap: wrap;">
-              <input class="isr-campo" ref="{{ a.ref }}" defaultValue="{{ a.atual }}" placeholder="Colar link do Drive…" style="flex: 1; min-width: 0; border-radius: 999px; padding: 10px 15px; font-size: 13px" />
+              <input class="isr-campo" ref="{{ a.ref }}" defaultValue="{{ a.atual }}" placeholder="Colar link do Drive ou do YouTube…" style="flex: 1; min-width: 0; border-radius: 999px; padding: 10px 15px; font-size: 13px" />
               <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ a.onSalvar }}" style="flex: none; font-size: 12.5px; padding: 11px 17px">Salvar</button>
               <sc-if value="{{ a.tem }}">
                 <button class="isr-botao isr-botao--texto" onclick="{{ a.onCancelar }}" style="flex: none; color: var(--color-tertiary-500); font-size: 12px; padding: 6px 4px">cancelar</button>
@@ -233,8 +233,14 @@ class Component extends DCLogic {
   // Link do Drive é o que a escola usa, e colar o endereço errado
   // publica uma gravação que ninguém abre. O aviso é na hora, não
   // depois.
+  // Drive, e também os serviços que a página da aluna sabe tocar
+  // (YouTube, Vimeo, Loom): as gravações vão sozinhas para o YouTube,
+  // e recusar o link delas aqui era recusar o que o sistema publicou.
   pareceDrive(url) {
-    return /^https?:\/\/(drive\.google\.com|docs\.google\.com)\//i.test(String(url || "").trim());
+    const u = String(url || "").trim();
+    if (/^https?:\/\/(drive\.google\.com|docs\.google\.com)\//i.test(u)) return true;
+    const CRM = window.ISRCRM;
+    return !!(CRM && CRM.videoIncorporado && CRM.videoIncorporado(u));
   }
 
   renderVals() {
@@ -525,7 +531,7 @@ class Component extends DCLogic {
             }
             if (!this.pareceDrive(url)) {
               this.setState(s => ({ erros: Object.assign({}, s.erros,
-                { [chave]: "Esse link não é do Google Drive. Use Compartilhar → Copiar link no Drive." }) }));
+                { [chave]: "Esse link não é do Google Drive nem do YouTube. No Drive, use Compartilhar → Copiar link." }) }));
               return;
             }
             CRM.setGravacaoDaAula(c.turma, c.data, url, c.turma + " · " + CRM.ddmm(c.data));
