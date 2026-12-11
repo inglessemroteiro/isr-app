@@ -124,11 +124,16 @@ Se o React ainda não estiver baixado:
   `handoff/aluna/07 Shop.md` e `08 Account.md`: a vitrine em grade, os
   três estados do botão de resgate, o resgate em duas etapas, as
   páginas numeradas das trocas e os três cartões da Conta.
+- `drive-diz-o-motivo.js` — quando o Google recusa a leitura do Drive,
+  a mensagem diz o motivo de verdade (chave limitada a sites, Drive API
+  desligada ou fora das restrições da chave, chave inválida, pasta não
+  encontrada) em vez de mandar sempre conferir o compartilhamento.
 - `gravacoes-automaticas.js` — as gravações entram sozinhas: abrir a
   tela de Gravações lê a pasta geral do Drive (com a sessão da pessoa),
   acha a pasta de cada turma pelo dia e horário no nome, publica o que
   é novo sem trocar o que já tem, ignora clube, aula particular e
-  arquivo de outro ciclo, e a lista mostra só as turmas com pasta.
+  arquivo de outro ciclo, troca o endereço de pasta colado no lugar
+  do vídeo, e a lista mostra só as turmas com pasta.
 - `painel-da-central.js` — o painel ao lado da fila na Central: o botão
   da pessoa abre o painel sem sair da tela, a mensagem vem do modelo da
   regra com o nome dela, a lista "Outros modelos" traz o repositório

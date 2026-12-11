@@ -57,6 +57,44 @@ function idDaPasta(texto) {
 // Meet"). Com ?raiz=<id>, a função devolve as pastas que estão nela,
 // cada uma com os arquivos que tem dentro. Quem decide qual pasta é de
 // qual turma é o sistema, pelo dia e horário no nome.
+// ── O MOTIVO DA RECUSA, COMO O GOOGLE O DÁ ─────────────────────
+//
+// Toda recusa do Drive virava "confira se a pasta está compartilhada".
+// A escola conferiu, a pasta estava certa, e a tela continuou dizendo
+// a mesma coisa: o defeito era a CHAVE, e a mensagem mandava procurar
+// noutro lugar. O Google diz o motivo; esta função o traduz.
+async function explicarRecusa(r, oQue) {
+  let corpo = null;
+  try { corpo = await r.json(); } catch (e) { corpo = null; }
+  const err = (corpo && corpo.error) || {};
+  const razoes = [];
+  (err.errors || []).forEach((x) => x && x.reason && razoes.push(String(x.reason)));
+  (err.details || []).forEach((x) => x && x.reason && razoes.push(String(x.reason)));
+  if (err.status) razoes.push(String(err.status));
+  const msg = String(err.message || "");
+  const tem = (re) => razoes.some((x) => re.test(x)) || re.test(msg);
+  if (tem(/REFERRER|referer/i)) {
+    return "A chave do Google (GOOGLE_API_KEY) está limitada a sites, e o servidor não é um site. "
+      + "No Google Cloud, em Credenciais, abra a chave e troque \"Restrições de aplicativo\" para \"Nenhuma\".";
+  }
+  if (tem(/accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i)) {
+    return "A Google Drive API não está ligada no projeto desta chave. "
+      + "No Google Cloud, em APIs e serviços → Biblioteca, procure \"Google Drive API\" e clique em Ativar.";
+  }
+  if (tem(/API_KEY_SERVICE_BLOCKED|blocked/i)) {
+    return "A chave do Google não tem permissão para usar a Google Drive API. "
+      + "No Google Cloud, em Credenciais, abra a chave e inclua a Google Drive API em \"Restrições de API\".";
+  }
+  if (tem(/keyInvalid|API_KEY_INVALID|not valid/i)) {
+    return "A chave do Google (GOOGLE_API_KEY) não é válida. Confira se ela foi colada inteira no Netlify.";
+  }
+  if (r.status === 404 || tem(/notFound/i)) {
+    return "O Drive não encontrou " + oQue + ". Confira se ela está compartilhada como \"qualquer pessoa com o link\".";
+  }
+  return "O Drive recusou (" + r.status + (razoes[0] ? " · " + razoes[0] : "") + ")"
+    + (msg ? ": " + msg.slice(0, 200) : ".");
+}
+
 async function listarTudo(q, campos) {
   const out = [];
   let token = "";
@@ -67,7 +105,11 @@ async function listarTudo(q, campos) {
       + "&pageSize=1000&key=" + encodeURIComponent(CHAVE)
       + (token ? "&pageToken=" + encodeURIComponent(token) : "");
     const r = await fetch(url);
-    if (!r.ok) { const e = new Error("drive"); e.status = r.status; throw e; }
+    if (!r.ok) {
+      const e = new Error("drive"); e.status = r.status;
+      e.explicacao = await explicarRecusa(r, "a pasta geral das gravações");
+      throw e;
+    }
     const d = await r.json();
     (d.files || []).forEach((f) => out.push(f));
     token = d.nextPageToken || "";
@@ -91,9 +133,8 @@ async function pastasDaRaiz(raiz) {
       arquivos = arquivos.concat(fs);
     }
   } catch (e) {
-    if (e && (e.status === 403 || e.status === 404)) {
-      return resposta(404, { ok: false, erro: "O Drive não devolveu a pasta geral das gravações. "
-        + "Confira se ela está compartilhada como \"qualquer pessoa com o link\"." });
+    if (e && e.explicacao) {
+      return resposta(e.status === 404 ? 404 : 502, { ok: false, erro: e.explicacao });
     }
     return resposta(502, { ok: false, erro: "não foi possível falar com o Drive" });
   }
@@ -136,14 +177,8 @@ exports.handler = async (event, context) => {
     return resposta(502, { ok: false, erro: "não foi possível falar com o Drive" });
   }
   if (!r.ok) {
-    // 403 e 404 aqui querem dizer quase sempre a mesma coisa: a pasta
-    // não está compartilhada por link, e a chave não alcança o que é
-    // privado. Dizer isso poupa a procura pelo defeito errado.
-    if (r.status === 403 || r.status === 404) {
-      return resposta(404, { ok: false, erro: "O Drive não devolveu esta pasta. "
-        + "Confira se ela está compartilhada como \"qualquer pessoa com o link\"." });
-    }
-    return resposta(502, { ok: false, erro: "o Drive respondeu " + r.status });
+    return resposta(r.status === 404 ? 404 : 502,
+      { ok: false, erro: await explicarRecusa(r, "esta pasta") });
   }
 
   let dados;
