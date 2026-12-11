@@ -13224,6 +13224,9 @@
   function planoChave(turmaId, n) { return turmaId + "|" + n; }
   // O plano de uma sessão numa turma: o que a professora gravou, ou a
   // sessão do syllabus enquanto ela não gravou nada.
+  function limparTituloDaSessao(t) {
+    return String(t == null ? "" : t).replace(/^[\s|｜]+|[\s|｜]+$/g, "");
+  }
   function planoDaTurma(turmaId, n) {
     var t = (turmasLista().filter(function (x) { return x.id === turmaId; })[0]) || null;
     if (!t) return null;
@@ -13238,7 +13241,9 @@
       // a aluna vê tem de ser editável pela professora. O syllabus
       // escreve a frase para o guia do professor ("By the end of this
       // session every student has…"), que nem sempre fala com ela.
-      titulo: (meu && meu.titulo !== undefined) ? meu.titulo : (base.titulo || ""),
+      // A barra solta no fim ("Cups, Grams and Spoons |") vinha de
+      // títulos colados de uma tabela: ela não diz nada à aluna e sai.
+      titulo: limparTituloDaSessao((meu && meu.titulo !== undefined) ? meu.titulo : (base.titulo || "")),
       objetivo: (meu && meu.objetivo !== undefined) ? meu.objetivo : (base.objetivo || ""),
       // a semana da sessão é o calendário da escola, e não se reescreve
       // por turma: é dela que sai a data desta aula em cada turma
@@ -13874,8 +13879,17 @@
   // para a frente.
   function publicarGravacoesDasPastas(pastas) {
     var porTurma = {}, semTurma = [];
+    var clubesFeitos = [];
     (pastas || []).forEach(function (p) {
-      if (!p || !horarioNoNome(p.nome)) return;
+      if (!p) return;
+      // pasta de clube: vai para as gravações do clube, por data
+      var clubeId = clubeDaPastaDoDrive(p.nome);
+      if (clubeId) {
+        var fc = aplicarGravacoesDoClube(clubeId, p.arquivos || [], p.id);
+        clubesFeitos.push({ clube: clubeId, pasta: p.nome, publicadas: fc.gravadas });
+        return;
+      }
+      if (!horarioNoNome(p.nome)) return;
       var label = turmaDaPastaDoDrive(p.nome);
       if (!label) { semTurma.push(p.nome); return; }
       porTurma[label] = porTurma[label] || { pastas: [], arquivos: [] };
@@ -13906,7 +13920,95 @@
     });
     try { localStorage.setItem(PASTAS_DAS_TURMAS_KEY, JSON.stringify(Object.keys(porTurma))); } catch (e) {}
     turmas.sort(function (a, b) { return a.turma.localeCompare(b.turma); });
-    return { ok: true, publicadas: total, turmas: turmas, semTurma: semTurma };
+    clubesFeitos.forEach(function (c) { total += c.publicadas; });
+    return { ok: true, publicadas: total, turmas: turmas, semTurma: semTurma, clubes: clubesFeitos };
+  }
+
+  // ── AS GRAVAÇÕES DOS CLUBES ───────────────────────────────────
+  //
+  // Os encontros dos clubes também são gravados pelo Meet, cada clube
+  // numa pasta com o nome do evento ("CLUB Pronunciation Club - T.
+  // Gabriela Souza (recurring)"). O nome da pasta não traz dia e
+  // horário como o das turmas; o que ele traz é o NOME do clube. A
+  // pasta é do clube cujas palavras do nome estão todas (ou quase
+  // todas) no nome dela; havendo dois, o que casa mais palavras.
+  //
+  // A gravação do clube não tem sessão: vale a data no nome do
+  // arquivo, que é a data do encontro.
+  var PALAVRAS_VAZIAS_CLUBE = { club: 1, clube: 1, clubs: 1, clubes: 1, the: 1, and: 1,
+    of: 1, a: 1, an: 1, de: 1, do: 1, da: 1, e: 1, with: 1, com: 1, isr: 1, t: 1,
+    recurring: 1, teacher: 1, prof: 1 };
+  function palavrasDoClube(s) {
+    return String(s == null ? "" : s).toLowerCase()
+      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .split(/[^a-z0-9]+/).filter(function (w) { return w && !PALAVRAS_VAZIAS_CLUBE[w]; });
+  }
+  function clubeDaPastaDoDrive(nomePasta) {
+    var nome = String(nomePasta == null ? "" : nomePasta);
+    if (!/\bclubs?\b|\bclube/i.test(nome)) return "";
+    var naPasta = {};
+    palavrasDoClube(nome).forEach(function (w) { naPasta[w] = true; });
+    var melhor = "", melhorNota = 0, empate = false;
+    clubesLista().forEach(function (c) {
+      var ws = palavrasDoClube(c.nome);
+      if (!ws.length) return;
+      var bate = ws.filter(function (w) { return naPasta[w]; }).length;
+      // nota: quanto do nome do clube está na pasta, e quantas palavras
+      // casaram — "Everyday English Practice Holanda" vence o mesmo nome
+      // sem a Holanda na pasta da Holanda
+      var nota = bate / ws.length;
+      if (nota < 0.6) return;
+      var chave = nota * 100 + bate;
+      if (chave > melhorNota) { melhor = c.id; melhorNota = chave; empate = false; }
+      else if (chave === melhorNota) empate = true;
+    });
+    return empate ? "" : melhor;
+  }
+  function gravacoesDoClube(clubeId) {
+    var porData = {};
+    gravacoesLista().forEach(function (g) {
+      if (!g || g.tipo !== "clube" || g.clubeId !== clubeId || !g.link || !g.data) return;
+      (porData[g.data] = porData[g.data] || []).push(g);
+    });
+    return Object.keys(porData).sort().reverse().map(function (d) { return maisRecente(porData[d]); });
+  }
+  function aplicarGravacoesDoClube(clubeId, arquivos, pastaId) {
+    var c = getClube(clubeId);
+    if (!c) return { ok: false, gravadas: 0 };
+    var pastaUrl = pastaId ? "https://drive.google.com/drive/folders/" + pastaId : "";
+    // encontro de outro ciclo, de meses atrás, não enche a página: vale
+    // o que é de uma semana antes do primeiro encontro em diante
+    var datas = (c.encontros || []).map(function (e) { return e && e.data; }).filter(Boolean).sort();
+    var limite = "";
+    if (datas.length) {
+      var d0 = new Date(datas[0] + "T12:00:00"); d0.setDate(d0.getDate() - 7); limite = iso(d0);
+    }
+    var l = gravacoesLista(), n = 0, mudou = false;
+    (arquivos || []).forEach(function (a) {
+      if (!a || !a.link) return;
+      var q = dataNoNomeDaGravacao(a.nome);
+      if (!q || (limite && q < limite)) return;
+      var ja = maisRecente(l.filter(function (g) {
+        return g.tipo === "clube" && g.clubeId === clubeId && g.data === q;
+      }));
+      if (!ja) {
+        var nova = { id: novoId("gr"), tipo: "clube", clubeId: clubeId, turma: "", eventoId: "",
+          titulo: "Encontro de " + ddmm(q), data: q, link: a.link, pasta: pastaUrl,
+          por: "Drive (automático)" };
+        carimbar(nova);
+        l.push(nova); n++; mudou = true;
+        return;
+      }
+      // o mesmo arquivo foi para o YouTube: o link troca
+      var idDrive = String(a.id || "");
+      if (idDrive && ja.link !== a.link && String(ja.link).indexOf(idDrive) >= 0
+          && /youtu/.test(a.link) && !/youtu/.test(ja.link)) {
+        ja.link = a.link; carimbar(ja); n++; mudou = true;
+      }
+      if (pastaUrl && ja.pasta !== pastaUrl) { ja.pasta = pastaUrl; carimbar(ja); mudou = true; }
+    });
+    if (mudou) gravacoesSave(l);
+    return { ok: true, gravadas: n };
   }
   // Lê a pasta geral pelo servidor, já com a sessão da pessoa, e
   // publica. Quem chama é a tela de Gravações, ao abrir.
@@ -20815,6 +20917,7 @@
     turmaDaPastaDoDrive: turmaDaPastaDoDrive,
     publicarGravacoesDasPastas: publicarGravacoesDasPastas,
     conferirPastasDeGravacao: conferirPastasDeGravacao,
+    clubeDaPastaDoDrive: clubeDaPastaDoDrive, gravacoesDoClube: gravacoesDoClube,
     turmasComPastaDeGravacao: turmasComPastaDeGravacao,
     favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,
     favoritarAula: favoritarAula, chaveDaAula: chaveDaAula,
