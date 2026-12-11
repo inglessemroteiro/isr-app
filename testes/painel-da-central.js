@@ -44,6 +44,7 @@ const P = require("./preparar.js");
     const ontem = new Date(); ontem.setDate(ontem.getDate() - 3);
     const iso = ontem.getFullYear() + "-" + String(ontem.getMonth() + 1).padStart(2, "0") + "-" + String(ontem.getDate()).padStart(2, "0");
     alunas.forEach(a => C.setProximoCheckin(a.id, iso));
+    C.novoModelo("Check-in", "Modelo da suíte", "Oi, {{primeiroNome}}! Modelo próprio criado na suíte.");
     return alunas.map(a => a.id);
   });
   await p.reload();
@@ -95,6 +96,21 @@ const P = require("./preparar.js");
   await p.waitForTimeout(200);
   pn = await painel();
   T("o texto troca para o modelo escolhido", /acompanhamento/.test(pn.msg), pn.msg.slice(0, 80));
+  // além dos de check-in, qualquer modelo do repositório, inclusive os
+  // criados pela equipe, está na lista "Outros modelos"
+  const opcoes = await p.evaluate(() => [...document.querySelectorAll("aside[role=dialog] select option")].map(o => o.textContent.trim()));
+  T("a lista de outros modelos traz o repositório todo",
+    opcoes.some(o => /Clubes · Convite/.test(o)) && opcoes.some(o => /Pagamento ·/.test(o)) && opcoes.some(o => /Modelo da suíte \(meu\)/.test(o)), opcoes.length);
+  await p.selectOption("aside[role=dialog] select", { label: "Clubes · Convite para o primeiro clube (Érika)".replace(" (Érika)", "") });
+  await p.waitForTimeout(200);
+  pn = await painel();
+  T("escolher na lista troca o texto para aquele modelo", /clube/i.test(pn.msg) && pn.msg.indexOf(primeiroNome) >= 0, pn.msg.slice(0, 80));
+  await p.selectOption("aside[role=dialog] select", { label: "Check-in · Modelo da suíte (meu)" });
+  await p.waitForTimeout(200);
+  pn = await painel();
+  T("o modelo próprio da equipe também funciona", /Modelo próprio criado/.test(pn.msg) && pn.msg.indexOf(primeiroNome) >= 0, pn.msg.slice(0, 80));
+  await clicarNoPainel("Agendar conversa");
+  await p.waitForTimeout(200);
   await p.fill("aside[role=dialog] textarea", "Oi, " + primeiroNome + "! Texto editado na suíte.");
   await p.waitForTimeout(200);
   pn = await painel();

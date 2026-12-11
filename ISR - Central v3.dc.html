@@ -196,6 +196,13 @@
               </sc-for>
             </div>
           </sc-if>
+          <sc-if value="{{ pTemOutros }}">
+            <select class="isr-campo" aria-label="Escolher outro modelo de mensagem" onchange="{{ onPOutro }}" style="border: 1px solid var(--color-tertiary-100); border-radius: 999px; padding: 9px 14px; font-size: 13px; background: var(--color-neutral-0); max-width: 100%;">
+              <sc-for list="{{ pTodos }}" as="o" hint-placeholder-count="6">
+                <option value="{{ o.id }}" selected="{{ o.selected }}">{{ o.label }}</option>
+              </sc-for>
+            </select>
+          </sc-if>
 
           <sc-if value="{{ pEscrevendo }}">
             <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -365,7 +372,8 @@ class Component extends DCLogic {
     const todos = CRM.TEMPLATES || [];
     const base = todos.filter(t => t.id === item.tpl)[0];
     const tpls = base ? todos.filter(t => t.categoria === base.categoria) : [];
-    const tpl = tpls.filter(t => t.id === this.state.tplId)[0] || base || null;
+    // qualquer modelo do repositório pode ser escolhido na lista abaixo
+    const tpl = todos.filter(t => t.id === this.state.tplId)[0] || base || null;
     const preenchida = tpl ? CRM.fillTemplate(tpl.corpo, { nome: rec.nome, turma: rec.turma, nivel: rec.nivel,
       horarios: rec.horarios, valor: rec.valor, vencimento: rec.vencimento, link: rec.link }) : "";
     const msg = this.state.msg !== null ? this.state.msg : preenchida;
@@ -411,6 +419,11 @@ class Component extends DCLogic {
           bd: on ? "var(--color-primary-900)" : "var(--color-tertiary-100)",
           onClick: () => this.setState({ tplId: t.id, msg: null, etapa: "escrever" }) };
       }),
+      pTemOutros: todos.length > tpls.length,
+      pTodos: [{ id: "", label: tpls.length ? "Outros modelos…" : "Escolher um modelo…", selected: !tpl || tpls.indexOf(tpl) >= 0 }]
+        .concat(todos.map(t => ({ id: t.id, label: t.categoria + " · " + t.titulo + (t.tag === "meu" ? " (meu)" : ""),
+          selected: !!tpl && t.id === tpl.id && tpls.indexOf(tpl) < 0 }))),
+      onPOutro: (e) => { const v = e.target.value; if (v) this.setState({ tplId: v, msg: null, etapa: "escrever" }); },
       pMsg: msg,
       onPMsg: (e) => this.setState({ msg: e.target.value, copiado: false }),
       pDestacado: msg.indexOf("[DESTACADO") >= 0,
