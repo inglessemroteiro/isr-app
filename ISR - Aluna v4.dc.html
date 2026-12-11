@@ -700,7 +700,15 @@
             <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000">
               <iframe src="{{ aulaPlayerSrc }}" title="{{ L.gravacaoDaAula }}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
             </div>
-            <a href="{{ aulaLink }}" target="_blank" rel="noopener" style="align-self:flex-start;padding:0 6px;font-size:12.5px;font-weight:700;color:var(--color-button-primary);text-decoration:none">{{ L.abrirNoServico }} →</a>
+            <!-- O VÍDEO DO DRIVE NEM SEMPRE TOCA AQUI DENTRO -->
+            <!-- O player do Drive embutido depende do navegador deixar o
+                 Google usar os cookies dele dentro de outro site. Quando
+                 o navegador bloqueia (Safari, Chrome com cookies de
+                 terceiros desligados), o quadro diz "Não foi possível
+                 carregar o vídeo" e a página não tem como saber. O
+                 caminho para o Drive fica à vista, como botão, e diz
+                 para que serve. -->
+            <a href="{{ aulaLink }}" target="_blank" rel="noopener" style="align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;border-radius:999px;background:var(--color-button-primary);color:var(--color-primary-900);font-size:13.5px;font-weight:700;padding:0 18px;text-decoration:none">{{ aulaAbrirTexto }} →</a>
           </sc-if>
           <!-- serviço que não sabemos tocar aqui: o link honesto, e não
                um quadro preto -->
@@ -2048,6 +2056,8 @@ class Component extends DCLogic {
       aulaSemFavorita: T("No class marked yet. Use the star on a class to find it here later.",
                          "Nenhuma aula marcada ainda. Use a estrela de uma aula para encontrá-la aqui depois."),
       abrirNoServico: T("Open where it is stored", "Abrir onde está guardada"),
+      naoAbriuNoDrive: T("Video not loading? Watch it on Google Drive",
+        "O vídeo não abriu? Assistir no Google Drive"),
       abrirPastaDasGravacoes: T("Open the recordings folder",
                                 "Abrir a pasta das gravações"),
       tarefaDeCasa: T("homework", "tarefa de casa"),
@@ -2196,7 +2206,7 @@ class Component extends DCLogic {
       onNotaFechar: () => {}, onNotaSalvar: () => {},
       aulaTitulo: "", aulaQuando: "", aulaTemPresenca: false, aulaPresenca: "",
       aulaPresencaBg: "", aulaPresencaFg: "",
-      aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#",
+      aulaTemPlayer: false, aulaPlayerSrc: "", aulaSoLink: false, aulaLink: "#", aulaAbrirTexto: "",
       aulaLinkIcone: "▷", aulaLinkTitulo: "", aulaLinkAcao: "",
       aulaSemGravacao: true, aulaSemGravacaoTexto: "",
       aulaTemPasta: false, aulaPastaLink: "#",
@@ -3938,6 +3948,7 @@ class Component extends DCLogic {
           aulaTemPlayer: !!emb,
           aulaPlayerSrc: emb ? emb.src : "",
           aulaSoLink: !!linkGrav && !emb,
+          aulaAbrirTexto: emb && emb.servico === "Drive" ? L.naoAbriuNoDrive : L.abrirNoServico,
           aulaLink: linkGrav || "#",
           // pasta do Drive não é vídeo: a tela diz o que o link é
           aulaLinkIcone: ehPastaA ? "▣" : "▷",
