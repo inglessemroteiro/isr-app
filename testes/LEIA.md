@@ -145,6 +145,12 @@ Se o React ainda não estiver baixado:
   pastas do Drive sozinha (com a sessão da pessoa), publica o que é
   novo, troca o link do Drive pelo do YouTube, e não pede o Drive outra
   vez dentro da mesma hora.
+- `gravacoes-dos-clubes.js` — a pasta do clube no Drive acha o clube
+  pelo nome, abrir Gravações publica os encontros gravados (sem os de
+  outro ciclo e sem repetir), a aluna do clube assiste na página do
+  clube e troca de encontro na lista; na área da aluna o F5 fica na
+  tela aberta e o "voltar" volta uma tela; e a barra solta no fim do
+  título da sessão sai.
 - `gravacao-no-youtube-funcao.js` — a função que recebe o aviso do
   Zapier não dá sucesso falso quando o banco central está numa versão
   antiga (responde 503 com a versão dele), e responde 200, 409 e 400

@@ -39,7 +39,7 @@ var CHUNK = 45000;                // limite seguro por célula
 // ?action= devolve este número: é assim que se sabe, olhando, se a
 // versão que está no ar é a mesma do arquivo — sem isso, uma publicação
 // esquecida parece funcionar até a hora errada.
-var VERSAO_SCRIPT = "2026.12.11-c";
+var VERSAO_SCRIPT = "2026.12.11-d";
 
 // ── A CHAVE DO SISTEMA ───────────────────────────────────────────
 //
@@ -663,6 +663,12 @@ function videoNoYoutube_(idArquivo) {
   } catch (err) {}
   return YT_JA_NO_YOUTUBE_[idArquivo] || "";
 }
+// pasta de clube tem "Club" no nome ("CLUB Pronunciation Club - T.
+// Gabriela Souza (recurring)", "[ISR] Conversation Club - With Luana").
+// Os encontros dos clubes também vão para o YouTube.
+function ehPastaDeClube_(nome) {
+  return /\bclubs?\b|\bclube/i.test(String(nome || ""));
+}
 // pasta de turma tem dia e horário no nome ("MON 7h BR| 11h NL");
 // clube, aula particular e nivelamento ficam de fora
 function ehPastaDeTurma_(nome) {
@@ -693,7 +699,7 @@ function enviarGravacoesAoYoutube() {
     var it = DriveApp.getFolderById(PASTA_GERAL_GRAVACOES_).getFolders();
     while (it.hasNext()) {
       var pasta = it.next();
-      if (!ehPastaDeTurma_(pasta.getName())) continue;
+      if (!ehPastaDeTurma_(pasta.getName()) && !ehPastaDeClube_(pasta.getName())) continue;
       var fs = pasta.getFiles();
       while (fs.hasNext()) {
         var f = fs.next();

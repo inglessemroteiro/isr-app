@@ -394,6 +394,32 @@
           </sc-if>
           </div>
 
+          <!-- ══ AS GRAVAÇÕES DO CLUBE ══════════════════════════
+               O mesmo player das aulas da turma: o encontro escolhido
+               toca aqui, e a lista ao lado troca de encontro. -->
+          <sc-if value="{{ cbTemGravacoes }}">
+            <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start">
+              <section style="flex:1 1 460px;min-width:0;background:var(--color-primary-900);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+                <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.75)">{{ L.gravacoesDoClube }} · {{ cbGravTitulo }}</div>
+                <sc-if value="{{ cbTemPlayerG }}">
+                  <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000">
+                    <iframe src="{{ cbPlayerSrc }}" title="{{ L.gravacoesDoClube }}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+                  </div>
+                </sc-if>
+                <a href="{{ cbGravAbrirLink }}" target="_blank" rel="noopener" style="align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;border-radius:999px;background:var(--color-button-primary);color:var(--color-primary-900);font-size:13.5px;font-weight:700;padding:0 18px;text-decoration:none">{{ cbGravAbrirTexto }} →</a>
+              </section>
+              <aside style="flex:1 1 260px;min-width:240px;background:var(--color-neutral-0);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:6px">
+                <div style="font-size:16px;font-weight:800;color:var(--color-primary-900);padding:0 6px 6px">{{ L.gravacoesDoClube }}</div>
+                <sc-for list="{{ cbGravLista }}" as="g" hint-placeholder-count="4">
+                  <div onclick="{{ g.go }}" role="button" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:{{ g.bg }};cursor:pointer">
+                    <span style="flex:none;font-size:12px;color:var(--color-secondary-500)">{{ g.marca }}</span>
+                    <span style="flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--color-primary-900)">{{ g.titulo }}</span>
+                  </div>
+                </sc-for>
+              </aside>
+            </div>
+          </sc-if>
+
           <!-- ══ O FÓRUM DO CLUBE · arquivo 04 ══════════════════
                Entre um encontro e outro passam sete dias. O fórum é o
                que mantém o clube de pé no meio deles.
@@ -1650,7 +1676,7 @@ class Component extends DCLogic {
             // a revisão do dia: se está correndo, e de quantas partiu
             revCorrendo: false, revTotal: 0,
             // qual clube dela está aberto, e qual do catálogo está sendo visto
-            clubeSel: "", clubeVendo: "",
+            clubeSel: "", clubeVendo: "", cbGravSel: "",
             // o formulário de sugerir um clube: aberto ou não, e o
             // que a gravação recusou
             sgAberto: false, sgErro: "",
@@ -1711,9 +1737,44 @@ class Component extends DCLogic {
   sgHoraRef = React.createRef(); sgProfRef = React.createRef();
   sgObsRef = React.createRef();
 
+  // ── A TELA ABERTA MORA NO ENDEREÇO ────────────────────────────
+  //
+  // A tela aberta ficava só na memória da página: o F5 voltava para o
+  // início, e o "voltar" do navegador saía do site em vez de voltar à
+  // tela anterior. Agora cada tela tem o seu endereço (#aula, #clubs…):
+  // recarregar fica onde estava, e voltar volta uma tela.
+  static PAGINAS = ["home", "notebook", "review", "aula", "biblioteca", "clubs",
+                    "profile", "progress", "shop", "account"];
+  paginaDaUrl() {
+    try {
+      const h = decodeURIComponent((window.location.hash || "").replace(/^#/, ""));
+      return Component.PAGINAS.indexOf(h) >= 0 ? h : "home";
+    } catch (e) { return "home"; }
+  }
+  marcarPaginaNaUrl(page) {
+    if (this.paginaNaUrl === undefined || page === this.paginaNaUrl) return;
+    this.paginaNaUrl = page;
+    try {
+      const base = window.location.pathname + window.location.search;
+      window.history.pushState({ page }, "", page === "home" ? base : base + "#" + page);
+    } catch (e) {}
+  }
+
   componentDidMount() {
     this.onR = () => this.setState({ w: window.innerWidth });
     try { this.setState({ w: window.innerWidth }); window.addEventListener("resize", this.onR); } catch (e) {}
+    try {
+      const inicial = this.paginaDaUrl();
+      this.paginaNaUrl = inicial;
+      if (inicial !== this.state.page) this.setState({ page: inicial });
+      this.onVoltar = () => {
+        const p = this.paginaDaUrl();
+        this.paginaNaUrl = p;
+        this.setState({ page: p, notif: false, recado: "" });
+        try { window.scrollTo(0, 0); } catch (e) {}
+      };
+      window.addEventListener("popstate", this.onVoltar);
+    } catch (e) {}
     // As palavras das aulas publicadas entram no cofre dela uma vez por
     // abertura do app — não a cada desenho da tela. A função é
     // idempotente e nunca toca palavra que ela já tem, mas escrever em
@@ -1758,6 +1819,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount() {
     try { window.removeEventListener("resize", this.onR); } catch (e) {}
+    try { window.removeEventListener("popstate", this.onVoltar); } catch (e) {}
     try { clearInterval(this.relogioVivo); } catch (e) {}
   }
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
@@ -1804,6 +1866,7 @@ class Component extends DCLogic {
     const T = (en, pt) => this.T(en, pt);
     const wide = this.state.w >= 900;
     const page = this.state.page;
+    this.marcarPaginaNaUrl(page);
 
     // ── as palavras da casca, nos dois idiomas ──
     const L = {
@@ -2056,6 +2119,9 @@ class Component extends DCLogic {
         "O vídeo não abriu? Assistir no Google Drive"),
       naoAbriuPasta: T("Video not loading? Open your group's folder on Google Drive",
         "O vídeo não abriu? Abrir a pasta da turma no Google Drive"),
+      gravacoesDoClube: T("Club recordings", "Gravações do clube"),
+      naoAbriuPastaClube: T("Video not loading? Open the club's folder on Google Drive",
+        "O vídeo não abriu? Abrir a pasta do clube no Google Drive"),
       abrirPastaDasGravacoes: T("Open the recordings folder",
                                 "Abrir a pasta das gravações"),
       tarefaDeCasa: T("homework", "tarefa de casa"),
@@ -2258,6 +2324,8 @@ class Component extends DCLogic {
       onSgAbrir: () => {}, onSgFechar: () => {}, onSgEnviar: () => {},
       cbTemEmoji: false, cbEmoji: "", cbSemEncontros: false, cbRodape: "",
       cbMaterialTitulo: "",
+      cbTemGravacoes: false, cbTemPlayerG: false, cbPlayerSrc: "", cbGravTitulo: "",
+      cbGravAbrirLink: "#", cbGravAbrirTexto: "", cbGravLista: [],
       fmResumo: "", fmFechado: true, fmAberto: false, fmVazio: true,
       fmTitulo: "", fmCorpo: "", fmTopicos: [], fmErro: false, fmErroTexto: "",
       onFmAbrir: () => {}, onFmCancelar: () => {}, onFmTitulo: () => {},
@@ -4378,7 +4446,7 @@ class Component extends DCLogic {
         label: (c.emoji ? c.emoji + " " : "") + c.nome,
         bg: c.id === cbSelId ? "var(--color-primary-900)" : "var(--color-neutral-0)",
         fg: c.id === cbSelId ? "var(--color-neutral-0)" : "var(--color-primary-900)",
-        go: () => this.setState({ clubeSel: c.id, recado: "" })
+        go: () => this.setState({ clubeSel: c.id, cbGravSel: "", recado: "" })
       })),
       cbAberto: !!cbA,
       cbTemEmoji: !!(cbA && cbA.emoji), cbEmoji: (cbA && cbA.emoji) || "",
@@ -4506,6 +4574,36 @@ class Component extends DCLogic {
       cbTemMateriais: !!(cbA && (cbA.materiais || []).length),
       cbMats: cbA ? (cbA.materiais || []).map(m => ({
         t: m.label || m.titulo || T("material", "material"), href: m.link || "#" })) : [],
+      // ── AS GRAVAÇÕES DO CLUBE ──
+      // O mesmo que as aulas da turma já têm: o vídeo do encontro,
+      // tocando aqui (pelo YouTube quando ele já subiu), e a lista dos
+      // encontros gravados para escolher. Só quem é do clube chega aqui.
+      ...(() => {
+        const gs = (cbA && CRM.gravacoesDoClube) ? CRM.gravacoesDoClube(cbA.id) : [];
+        if (!gs.length) return { cbTemGravacoes: false, cbGravLista: [] };
+        const gSel = gs.filter(g => g.data === this.state.cbGravSel)[0] || gs[0];
+        const emb = CRM.videoIncorporado ? CRM.videoIncorporado(gSel.link) : null;
+        const temaDe = (d) => {
+          const e = ((cbA && cbA.encontros) || []).filter(x => x && x.data === d)[0];
+          return (e && e.tema) || "";
+        };
+        const tituloDe = (g) => [CRM.ddmm(g.data), temaDe(g.data)].filter(Boolean).join(" · ");
+        return {
+          cbTemGravacoes: true,
+          cbTemPlayerG: !!emb, cbPlayerSrc: emb ? emb.src : "",
+          cbGravTitulo: tituloDe(gSel),
+          cbGravAbrirLink: gSel.pasta || gSel.link || "#",
+          cbGravAbrirTexto: gSel.pasta ? L.naoAbriuPastaClube
+            : (emb && emb.servico === "Drive" ? L.naoAbriuNoDrive : L.abrirNoServico),
+          cbGravLista: gs.map(g => {
+            const atual = g === gSel;
+            return { titulo: tituloDe(g),
+              bg: atual ? "var(--color-button-secondary)" : "transparent",
+              marca: atual ? "▶" : "▷",
+              go: () => this.setState({ cbGravSel: g.data }) };
+          })
+        };
+      })(),
       cbSair: () => {
         if (!cbA) return;
         CRM.clubeSair(cbA.id, p.id);
