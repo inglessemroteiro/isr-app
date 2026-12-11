@@ -124,3 +124,9 @@ Se o React ainda não estiver baixado:
   `handoff/aluna/07 Shop.md` e `08 Account.md`: a vitrine em grade, os
   três estados do botão de resgate, o resgate em duas etapas, as
   páginas numeradas das trocas e os três cartões da Conta.
+- `painel-da-central.js` — o painel ao lado da fila na Central: o botão
+  da pessoa abre o painel sem sair da tela, a mensagem vem do modelo da
+  regra com o nome dela, "Enviar no WhatsApp" pergunta se saiu e só o
+  "Sim, enviada" registra o contato e o próximo check-in, feito e adiado
+  passam para a próxima pessoa, a nota entra no histórico, e o que tem
+  tela própria (folha, pendência) continua sendo link.
