@@ -145,6 +145,10 @@ Se o React ainda não estiver baixado:
   pastas do Drive sozinha (com a sessão da pessoa), publica o que é
   novo, troca o link do Drive pelo do YouTube, e não pede o Drive outra
   vez dentro da mesma hora.
+- `gravacao-no-youtube-funcao.js` — a função que recebe o aviso do
+  Zapier não dá sucesso falso quando o banco central está numa versão
+  antiga (responde 503 com a versão dele), e responde 200, 409 e 400
+  nos outros casos.
 - `painel-da-central.js` — o painel ao lado da fila na Central: o botão
   da pessoa abre o painel sem sair da tela, a mensagem vem do modelo da
   regra com o nome dela, a lista "Outros modelos" traz o repositório

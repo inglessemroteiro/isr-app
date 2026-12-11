@@ -62,10 +62,14 @@ exports.handler = async (event) => {
   } catch (e) {
     return resposta(502, { ok: false, erro: "o banco central não respondeu" });
   }
-  if (corpo && corpo.ok) return resposta(200, { ok: true });
-  // o banco ainda na versão antiga responde a ficha dele, sem guardar
+  // O banco na versão antiga não conhece a ação e responde a ficha
+  // dele — { ok: true, servico: … } — sem guardar nada. Esse "ok" é
+  // falso: conferir a ficha ANTES, senão o Zapier recebe sucesso e o
+  // vídeo nunca chega às aulas.
   if (corpo && corpo.servico) {
-    return resposta(503, { ok: false, erro: "o banco central ainda não sabe guardar o vídeo do YouTube" });
+    return resposta(503, { ok: false, erro: "o banco central ainda não sabe guardar o vídeo do YouTube",
+      versaoDoBanco: String(corpo.versao || "") });
   }
+  if (corpo && corpo.ok) return resposta(200, { ok: true });
   return resposta(409, { ok: false, erro: String((corpo && (corpo.error || corpo.erro)) || "recusado") });
 };
