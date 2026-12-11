@@ -79,7 +79,14 @@
             <sc-if value="{{ q.temFeito }}">
               <span onclick="{{ q.onFeito }}" style="font-size: 12px; font-weight: 600; color: var(--color-success-dark); cursor: pointer;">feito</span>
             </sc-if>
-            <sc-if value="{{ q.temAcao }}">
+            <!-- Mensagem para uma pessoa abre o painel ao lado, e a fila
+                 fica atrás. Antes o botão levava para Mensagens, e cada
+                 check-in era ida e volta entre duas telas. O que tem
+                 tela própria (folha, pendência) continua sendo link. -->
+            <sc-if value="{{ q.abrePainel }}">
+              <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ q.onAbrir }}" style="padding: 0 16px; min-height: 44px; font-size: 13px;">{{ q.acao }}</button>
+            </sc-if>
+            <sc-if value="{{ q.vaiParaTela }}">
               <a href="{{ q.acaoHref }}" style="background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 0 16px; min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 3px 0 var(--color-primary-950);">{{ q.acao }}</a>
             </sc-if>
           </div>
@@ -144,6 +151,121 @@
   </div>
 
 </main>
+
+<!-- PAINEL AO LADO DA FILA -->
+<!-- Abre por cima da Central, que fica atrás com a fila no mesmo
+     lugar. Fechar (×, Esc ou clique fora) volta para ela. -->
+<sc-if value="{{ painelAberto }}" hint-placeholder-val="{{ false }}">
+  <div>
+    <button aria-label="Fechar o painel" tabindex="-1" onclick="{{ onPFechar }}" style="position: fixed; inset: 0; background: rgba(22, 73, 81, 0.3); border: 0; z-index: 40; cursor: default;"></button>
+    <aside role="dialog" aria-modal="true" aria-label="{{ pNome }}" style="position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--color-button-secondary); z-index: 41; overflow-y: auto; box-shadow: -16px 0 40px rgba(22, 73, 81, 0.18);">
+      <div style="position: sticky; top: 0; z-index: 1; background: var(--color-button-secondary); padding: 10px 18px; border-bottom: 1px solid var(--color-tertiary-50); display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); flex: 1; min-width: 140px;">{{ pPos }}</span>
+        <sc-if value="{{ pVarias }}">
+          <div style="display: flex; gap: 8px;">
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onPAnterior }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); min-height: 40px; padding: 0 14px; font-size: 13px;">← Anterior</button>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onPProxima }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); min-height: 40px; padding: 0 14px; font-size: 13px;">Próxima →</button>
+          </div>
+        </sc-if>
+        <button class="isr-botao isr-botao--texto" aria-label="Fechar" onclick="{{ onPFechar }}" style="width: 44px; min-height: 44px; font-size: 24px; color: var(--color-primary-900);">×</button>
+      </div>
+
+      <div style="padding: 18px 18px 60px; display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <h2 ref="{{ tituloPainel }}" tabindex="-1" style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.15; outline: none;">{{ pNome }}</h2>
+          <div style="font-size: 14px; color: var(--color-primary-800); margin-top: 4px;">{{ pMotivo }} <span style="font-size: 12px; font-weight: 700; color: {{ pIdadeCor }};">{{ pIdade }}</span></div>
+          <a href="{{ pPerfilHref }}" class="lk" style="display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--color-primary-500);">abrir perfil completo</a>
+        </div>
+
+        <section style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 18px;">
+          <sc-for list="{{ pResumo }}" as="r" hint-placeholder-count="4">
+            <div>
+              <div style="font-size: 11.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ r.k }}</div>
+              <div style="font-size: 14px; font-weight: 500;">{{ r.v }}</div>
+            </div>
+          </sc-for>
+        </section>
+
+        <!-- MENSAGEM -->
+        <section style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">mensagem para {{ pPrimeiro }}</div>
+          <sc-if value="{{ pTemModelos }}">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <sc-for list="{{ pTpls }}" as="t" hint-placeholder-count="2">
+                <button class="isr-botao isr-botao--pilula" onclick="{{ t.onClick }}" style="background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.bd }}; min-height: 36px; padding: 0 14px; font-size: 12px;">{{ t.titulo }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ pEscrevendo }}">
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <textarea class="isr-campo" aria-label="Mensagem" value="{{ pMsg }}" oninput="{{ onPMsg }}" rows="7" style="border: 1px solid var(--color-tertiary-100); border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.55; resize: vertical; background: var(--color-bg-default);"></textarea>
+              <sc-if value="{{ pDestacado }}">
+                <div style="background: var(--color-warning-light); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600;">Complete os campos [DESTACADO] antes de enviar.</div>
+              </sc-if>
+              <sc-if value="{{ pSemFone }}">
+                <div style="background: var(--color-warning-light); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600;">Sem WhatsApp no cadastro. Copie o texto ou complete o telefone no perfil.</div>
+              </sc-if>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <sc-if value="{{ pTemFone }}">
+                  <a href="{{ pWaLink }}" target="_blank" rel="noopener" onclick="{{ onPEnviar }}" style="text-decoration: none; background: #25D366; color: #0b3d1f; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 600; box-shadow: 0 3px 0 #1a9e4b;">Enviar no WhatsApp</a>
+                </sc-if>
+                <button class="isr-botao isr-botao--pilula" onclick="{{ onPCopiar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); padding: 12px 18px; font-size: 14px;">{{ pCopiarLabel }}</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- O WhatsApp abre em outra aba e a tela não fica sabendo se a
+               mensagem saiu. Por isso pergunta, em vez de dar por feito. -->
+          <sc-if value="{{ pConfirmando }}">
+            <div style="background: var(--color-secondary-100); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
+              <div style="font-size: 15px; font-weight: 700;">A mensagem para {{ pPrimeiro }} foi enviada?</div>
+              <sc-if value="{{ pEhCheckin }}">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                  <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-900);">próximo check-in em</span>
+                  <sc-for list="{{ pProx }}" as="d" hint-placeholder-count="3">
+                    <button class="isr-botao isr-botao--pilula" onclick="{{ d.onClick }}" style="background: {{ d.bg }}; color: {{ d.fg }}; border: 1px solid {{ d.bd }}; min-height: 36px; padding: 0 12px; font-size: 12px;">{{ d.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onPMandei }}" style="min-height: 44px; padding: 0 18px; font-size: 14px;">Sim, enviada</button>
+                <button class="isr-botao isr-botao--pilula" onclick="{{ onPAindaNao }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); min-height: 44px; padding: 0 18px; font-size: 14px;">Ainda não</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <div style="display: flex; gap: 4px; flex-wrap: wrap; border-top: 1px solid var(--color-border-light); padding-top: 8px;">
+            <button class="isr-botao isr-botao--texto" onclick="{{ onPAdiar }}" style="min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-tertiary-500);">Adiar para amanhã</button>
+            <button class="isr-botao isr-botao--texto" onclick="{{ onPFeito }}" style="min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-success-dark);">Marcar feito sem mensagem</button>
+          </div>
+        </section>
+
+        <!-- HISTÓRICO E NOTA -->
+        <section style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 4px;">últimos registros</div>
+          <sc-for list="{{ pHist }}" as="h" hint-placeholder-count="3">
+            <div style="display: flex; gap: 10px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--color-border-light);">
+              <span style="color: var(--color-tertiary-500); width: 42px; flex: none;">{{ h.d }}</span>
+              <span style="color: var(--color-primary-800);">{{ h.t }}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{ pSemHist }}">
+            <div style="font-size: 13px; color: var(--color-primary-800);">Nenhum registro ainda.</div>
+          </sc-if>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <input class="isr-campo" aria-label="Nota sobre {{ pPrimeiro }}" placeholder="Anotar a resposta dela" value="{{ pNota }}" oninput="{{ onPNota }}" style="flex: 1; min-width: 0; border: 1px solid var(--color-tertiary-100); border-radius: 14px; padding: 11px 14px; font-size: 15px;" />
+            <button class="isr-botao isr-botao--pilula" onclick="{{ onPSalvarNota }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); padding: 0 16px; min-height: 44px; font-size: 13px;">Salvar</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+</sc-if>
+
+<sc-if value="{{ temAviso }}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 12px 20px; font-size: 14px; font-weight: 500; z-index: 60; box-shadow: 0 8px 24px rgba(22, 73, 81, 0.28); max-width: calc(100% - 24px);">{{ aviso }}</div>
+</sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: &quot;1180px&quot;, &quot;height&quot;: &quot;100vh&quot;}}">
 class Component extends DCLogic {
@@ -157,7 +279,14 @@ class Component extends DCLogic {
   // quemNaFila: "" = a minha fila (o padrão), "todas" = a escola
   // inteira, ou o nome de alguém. verTodos: a fila mostra 12 por
   // vez; quem tem 79 precisa de um jeito de ver o resto.
-  state = { tick: 0, quemNaFila: "", verTodos: false };
+  //
+  // painel: a chave (sinal|pessoa) do item aberto no painel ao lado,
+  // ou null. etapa: "escrever" ou "confirmar" — o WhatsApp abre em
+  // outra aba e a tela não sabe se a mensagem saiu, então pergunta.
+  // msg: null = o texto do modelo; texto = o que a pessoa editou.
+  state = { tick: 0, quemNaFila: "", verTodos: false,
+    painel: null, etapa: "escrever", tplId: null, msg: null, prox: 30, nota: "", copiado: false, aviso: "" };
+  tituloPainel = React.createRef();
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
 
@@ -165,10 +294,175 @@ class Component extends DCLogic {
     this.onDados = () => this.bump();
     window.addEventListener("isr-dados", this.onDados);
     window.addEventListener("isr-dados-novos", this.onDados);
+    this.onTecla = (e) => { if (e.key === "Escape" && this.state.painel) this.fecharPainel(); };
+    document.addEventListener("keydown", this.onTecla);
   }
   componentWillUnmount() {
     window.removeEventListener("isr-dados", this.onDados);
     window.removeEventListener("isr-dados-novos", this.onDados);
+    document.removeEventListener("keydown", this.onTecla);
+    clearTimeout(this.tAviso);
+  }
+  componentDidUpdate(antes, estadoAntes) {
+    // quem usa teclado ou leitor de tela vai para o nome da aluna ao
+    // abrir o painel e a cada "próxima"
+    if (this.state.painel && this.state.painel !== estadoAntes.painel && this.tituloPainel.current) {
+      try { this.tituloPainel.current.focus(); } catch (e) {}
+    }
+  }
+
+  // ── O PAINEL AO LADO DA FILA ──────────────────────────────────
+  // O check-in era: Central → Mensagens → WhatsApp → voltar para a
+  // Central e achar a próxima. Agora a mensagem, o histórico e o
+  // "feito" ficam num painel por cima da fila, e ao terminar uma o
+  // painel já abre a seguinte. Os modelos e o registro são os mesmos
+  // da tela Mensagens; a tela Mensagens continua para o avulso.
+  chave(item) { return (item.sinal || item.regra || "") + "|" + item.pessoaId; }
+  abrirPainel(chave) {
+    this.setState({ painel: chave, etapa: "escrever", tplId: null, msg: null, prox: 30, nota: "", copiado: false });
+  }
+  fecharPainel() { this.setState({ painel: null }); }
+  avisar(texto) {
+    clearTimeout(this.tAviso);
+    this.setState({ aviso: texto });
+    this.tAviso = setTimeout(() => this.setState({ aviso: "" }), 5000);
+  }
+  isoDe(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+      + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  daquiA(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return this.isoDe(d); }
+  // o mesmo registro do "feito" da fila, com o próximo check-in já
+  // marcado quando ele foi escolhido no painel
+  registrarFeito(item, nota, proxDias) {
+    const CRM = window.ISRCRM;
+    const TIPO = { faltou: "falta", atrasada: "cobranca", renovacao: "renovacao" };
+    CRM.registrarToque(item.pessoaId, TIPO[item.toque] || "checkin", "Pela Central · " + nota);
+    if (item.sinal === "checkin_agendado") {
+      CRM.registrarCheckinFeito(item.pessoaId);
+      if (proxDias) CRM.setProximoCheckin(item.pessoaId, this.daquiA(proxDias));
+    }
+    // feito é marca durável e sincronizada, presa ao fato que foi
+    // resolvido — não um adiamento de um dia neste aparelho
+    CRM.marcarItemFeito(item.sinal || item.regra, item.pessoaId, item.fato);
+  }
+
+  montarPainel(filaAll) {
+    const CRM = window.ISRCRM;
+    const doPainel = filaAll.filter(x => !x.href && x.pessoaId && String(x.pessoaId).indexOf(":") < 0);
+    const chaves = doPainel.map(x => this.chave(x));
+    const pos = chaves.indexOf(this.state.painel);
+    if (pos < 0) return { painelAberto: false };
+    const item = doPainel[pos];
+    const atual = chaves[pos];
+    const ddmm = (s) => s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "";
+    const rec = (CRM.recipients() || []).filter(r => r.id === item.pessoaId)[0] || { nome: item.nome };
+    const pessoa = CRM.getPessoa(item.pessoaId) || {};
+    const primeiro = (CRM.firstName && CRM.firstName(item.nome)) || item.nome;
+
+    // os modelos da mesma categoria do modelo que a regra sugere: no
+    // check-in, os de check-in; na cobrança, os de pagamento
+    const todos = CRM.TEMPLATES || [];
+    const base = todos.filter(t => t.id === item.tpl)[0];
+    const tpls = base ? todos.filter(t => t.categoria === base.categoria) : [];
+    const tpl = tpls.filter(t => t.id === this.state.tplId)[0] || base || null;
+    const preenchida = tpl ? CRM.fillTemplate(tpl.corpo, { nome: rec.nome, turma: rec.turma, nivel: rec.nivel,
+      horarios: rec.horarios, valor: rec.valor, vencimento: rec.vencimento, link: rec.link }) : "";
+    const msg = this.state.msg !== null ? this.state.msg : preenchida;
+    const ehCheckin = item.sinal === "checkin_agendado";
+    const prox = this.state.prox;
+
+    // o mais novo primeiro; no mesmo dia, o último registrado
+    const hist = (pessoa.historico || []).slice().reverse()
+      .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0))
+      .slice(0, 4).map(h => ({ d: ddmm(h.data), t: h.texto }));
+    const ult = CRM.ultimoToque ? CRM.ultimoToque(item.pessoaId) : null;
+    const id = CRM.idadeNaFila ? CRM.idadeNaFila(item) : { label: "", velho: false };
+
+    // terminou uma, abre a seguinte; a última fecha o painel
+    const seguir = (texto) => {
+      const resto = chaves.slice(pos + 1).concat(chaves.slice(0, pos));
+      if (resto.length) this.abrirPainel(resto[0]); else this.fecharPainel();
+      this.avisar(texto);
+      this.bump();
+    };
+    const ir = (d) => this.abrirPainel(chaves[(pos + d + chaves.length) % chaves.length]);
+
+    return {
+      painelAberto: true,
+      pPos: (item.acao || "Mensagem") + " · " + (pos + 1) + " de " + chaves.length,
+      pNome: item.nome, pMotivo: item.motivo || "",
+      pIdade: id.label || "", pIdadeCor: id.velho ? "var(--color-error)" : "var(--color-tertiary-500)",
+      pPerfilHref: "ISR%20-%20Perfil%20v3.dc.html?id=" + item.pessoaId,
+      pResumo: [
+        { k: "situação", v: (rec.tipo || "—") + (rec.turma ? " · " + rec.turma : "") },
+        { k: "nível", v: rec.nivel || "—" },
+        { k: "último contato", v: ult ? ddmm(ult.data) + (ult.nota ? " · " + String(ult.nota).slice(0, 70) : "") : "nenhum registrado" },
+        { k: "responsável", v: item.dono || "—" }
+      ],
+      pHist: hist, pTemHist: hist.length > 0, pSemHist: hist.length === 0,
+      pPrimeiro: primeiro,
+      pTemModelos: tpls.length > 1,
+      pTpls: tpls.map(t => {
+        const on = tpl && t.id === tpl.id;
+        return { titulo: t.titulo,
+          bg: on ? "var(--color-primary-900)" : "var(--color-neutral-0)",
+          fg: on ? "var(--color-neutral-0)" : "var(--color-primary-900)",
+          bd: on ? "var(--color-primary-900)" : "var(--color-tertiary-100)",
+          onClick: () => this.setState({ tplId: t.id, msg: null, etapa: "escrever" }) };
+      }),
+      pMsg: msg,
+      onPMsg: (e) => this.setState({ msg: e.target.value, copiado: false }),
+      pDestacado: msg.indexOf("[DESTACADO") >= 0,
+      pEscrevendo: this.state.etapa === "escrever",
+      pConfirmando: this.state.etapa === "confirmar",
+      pTemFone: !!rec.telefone, pSemFone: !rec.telefone,
+      pWaLink: rec.telefone ? CRM.waLink(rec.telefone, msg) : "#",
+      onPEnviar: () => this.setState({ etapa: "confirmar" }),
+      onPAindaNao: () => this.setState({ etapa: "escrever" }),
+      pCopiarLabel: this.state.copiado ? "Copiado" : "Copiar",
+      onPCopiar: () => {
+        const feito = () => this.setState({ copiado: true });
+        try { navigator.clipboard.writeText(msg).then(feito, feito); } catch (e) { feito(); }
+      },
+      pEhCheckin: ehCheckin,
+      pProx: [15, 30, 45].map(d => {
+        const on = d === prox;
+        return { label: d + " dias · " + ddmm(this.daquiA(d)),
+          bg: on ? "var(--color-primary-900)" : "var(--color-neutral-0)",
+          fg: on ? "var(--color-neutral-0)" : "var(--color-primary-900)",
+          bd: on ? "var(--color-primary-900)" : "var(--color-tertiary-100)",
+          onClick: () => this.setState({ prox: d }) };
+      }),
+      onPMandei: () => {
+        this.registrarFeito(item, "mensagem: " + (tpl ? tpl.titulo : "texto livre"), ehCheckin ? prox : 0);
+        seguir(ehCheckin ? "Check-in de " + primeiro + " feito. Próximo em " + ddmm(this.daquiA(prox)) + "."
+          : "Contato com " + primeiro + " registrado.");
+      },
+      onPFeito: () => {
+        this.registrarFeito(item, item.motivo || "", ehCheckin ? prox : 0);
+        seguir(ehCheckin ? "Check-in de " + primeiro + " feito. Próximo em " + ddmm(this.daquiA(prox)) + "."
+          : primeiro + " saiu da fila.");
+      },
+      onPAdiar: () => {
+        CRM.adiarItem(item.sinal || item.regra, item.pessoaId);
+        seguir(primeiro + " volta para a fila amanhã.");
+      },
+      pNota: this.state.nota,
+      onPNota: (e) => this.setState({ nota: e.target.value }),
+      onPSalvarNota: () => {
+        const t = (this.state.nota || "").trim();
+        if (!t) return;
+        CRM.addNote(item.pessoaId, t);
+        this.setState({ nota: "" });
+        this.avisar("Nota salva no histórico de " + primeiro + ".");
+        this.bump();
+      },
+      onPAnterior: () => ir(-1),
+      onPProxima: () => ir(1),
+      onPFechar: () => this.fecharPainel(),
+      pUmaSo: chaves.length < 2, pVarias: chaves.length > 1
+    };
   }
 
   hojeIso() {
@@ -182,7 +476,8 @@ class Component extends DCLogic {
     const vazio = { eyebrow: "", fila: [], filaCount: "0", filaVazia: true, filaSub: "",
       equipe: [], temEquipe: false, donos: [], metas: [], veMetas: false, onMetas: () => {},
       veAtas: false, veLinksDaDirecao: false, areas: [], filaVaziaTexto: "",
-      temMais: false, maisLabel: "", onVerTodos: () => {} };
+      temMais: false, maisLabel: "", onVerTodos: () => {},
+      painelAberto: false, aviso: "", temAviso: false };
     if (!CRM) return vazio;
 
     // Duas identidades, e confundi-las falsifica o registro:
@@ -253,25 +548,20 @@ class Component extends DCLogic {
         temPerfil: !!ehPessoa, semPerfil: !ehPessoa,
         perfilHref: ehPessoa ? "ISR%20-%20Perfil%20v3.dc.html?id=" + item.pessoaId : "#",
         acao: ehPendencia ? "Abrir" : (item.acao || "Abrir"),
-        acaoHref: item.href ? encodeURI(item.href)
-          : (ehPessoa ? "ISR%20-%20Mensagens%20v3.dc.html?para=" + item.pessoaId
-              + (item.tpl ? "&tpl=" + item.tpl : "") : "#"),
-        temAcao: !!item.href || !!ehPessoa,
+        acaoHref: item.href ? encodeURI(item.href) : "#",
+        abrePainel: !item.href && !!ehPessoa,
+        vaiParaTela: !!item.href,
+        onAbrir: () => this.abrirPainel(this.chave(item)),
         temFeito: !!ehPessoa || !!ehPendencia,
         onFeito: () => {
           if (ehPendencia) { CRM.setTarefaFeita(item.tarefaId, true); this.bump(); return; }
-          const TIPO = { faltou: "falta", atrasada: "cobranca", renovacao: "renovacao" };
-          CRM.registrarToque(item.pessoaId, TIPO[item.toque] || "checkin",
-            "Pela Central · " + (item.motivo || ""));
-          if (item.sinal === "checkin_agendado") CRM.registrarCheckinFeito(item.pessoaId);
-          // feito é marca durável e sincronizada, presa ao fato que foi
-          // resolvido — não um adiamento de um dia neste aparelho
-          CRM.marcarItemFeito(item.sinal || item.regra, item.pessoaId, item.fato);
+          this.registrarFeito(item, item.motivo || "", null);
           this.bump();
         },
         onAdiar: () => { CRM.adiarItem(item.sinal || item.regra, item.pessoaId); this.bump(); }
       };
     });
+    const painel = this.montarPainel(filaAll);
     const escondidas = Math.max(0, filaOrd.length - LIMITE);
 
     // filas da equipe: quem vê a escola inteira precisa saber se a fila
@@ -432,7 +722,9 @@ class Component extends DCLogic {
               pct: pct(pm.renovacoes, pm.metaRenovacoes), cor: "var(--color-secondary-500)",
               sub: Math.max(0, pm.metaRenovacoes - pm.renovacoes) + " para a meta" })
       ],
-      areas: AREAS
+      areas: AREAS,
+      ...painel,
+      aviso: this.state.aviso, temAviso: !!this.state.aviso
     };
   }
 }
