@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-m",
+  numero: "2026.12.11-n",
   data: "11/12/2026",
-  nota: "Link do YouTube entra sozinho nas aulas, e gravação nova é publicada sem abrir a tela de Gravações"
+  nota: "O aviso do YouTube não dá mais sucesso falso quando o banco central está numa versão antiga"
 };
