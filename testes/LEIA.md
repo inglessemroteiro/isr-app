@@ -124,6 +124,10 @@ Se o React ainda não estiver baixado:
   `handoff/aluna/07 Shop.md` e `08 Account.md`: a vitrine em grade, os
   três estados do botão de resgate, o resgate em duas etapas, as
   páginas numeradas das trocas e os três cartões da Conta.
+- `drive-diz-o-motivo.js` — quando o Google recusa a leitura do Drive,
+  a mensagem diz o motivo de verdade (chave limitada a sites, Drive API
+  desligada ou fora das restrições da chave, chave inválida, pasta não
+  encontrada) em vez de mandar sempre conferir o compartilhamento.
 - `gravacoes-automaticas.js` — as gravações entram sozinhas: abrir a
   tela de Gravações lê a pasta geral do Drive (com a sessão da pessoa),
   acha a pasta de cada turma pelo dia e horário no nome, publica o que
