@@ -31,6 +31,10 @@ const P = require("./preparar.js");
   const erros = []; p.on("pageerror", (e) => erros.push(String(e).slice(0, 200)));
   await p.goto(P.endereco("ISR - Gravacoes v3.dc.html"));
   await p.waitForTimeout(2800);
+  // a pasta de uma turma, colada à mão, fica atrás deste botão: o
+  // normal agora é o sistema ler todas as pastas sozinho
+  await p.click("button:has-text('colar a pasta de uma turma à mão')");
+  await p.waitForTimeout(300);
 
   const dados = await p.evaluate(() => {
     const C = window.ISRCRM;

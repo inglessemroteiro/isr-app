@@ -35,7 +35,7 @@
          naquela turma. Dizer isso aqui é o que evita o link do Drive
          aberto para a escola inteira. -->
     <section style="background: var(--color-primary-50); border-radius: 20px; padding: 14px 18px; font-size: 13.5px; line-height: 1.6;">
-      Cole o link do Google Drive na aula. A gravação aparece no caderno só para as alunas matriculadas naquela turma — por isso o link é por aula, e não uma pasta solta.
+      As gravações entram sozinhas, a partir das pastas do Drive. Cada uma aparece no caderno só para as alunas matriculadas naquela turma — por isso o link é por aula, e não uma pasta solta.
     </section>
 
     <!-- NÚMEROS -->
@@ -56,9 +56,28 @@
          sistema lê e casa cada arquivo com a aula daquele dia. -->
     <section class="isr-cartao" style="padding: 18px 22px; display: flex; flex-direction: column; gap: 12px;">
       <div>
-        <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); font-weight: 500;">Preencher a partir da pasta do Drive</div>
-        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Cole o endereço da pasta de uma turma. O sistema põe os arquivos em ordem, da gravação mais antiga para a mais recente, e segue a ordem das aulas: a primeira gravação é a aula 1, a segunda é a aula 2, e assim por diante. O que já tem gravação não é trocado.</p>
+        <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); font-weight: 500;">Gravações do Drive, automático</div>
+        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Toda vez que esta tela abre, o sistema lê a pasta "Google Meet" do Drive, acha a pasta de cada turma pelo dia e horário no nome e publica as gravações novas: a primeira gravação da pasta é a aula 1, a segunda é a aula 2, e assim por diante. O que já tem gravação não é trocado.</p>
       </div>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <p role="status" style="margin: 0; flex: 1; min-width: 220px; font-size: 13px; font-weight: 600; line-height: 1.5; color: {{ autoCor }};">{{ autoStatus }}</p>
+        <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onConferir }}" style="flex: none; font-size: 12.5px; padding: 11px 18px">{{ autoBotao }}</button>
+      </div>
+      <sc-if value="{{ autoTemTurmas }}">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <sc-for list="{{ autoTurmas }}" as="at" hint-placeholder-count="4">
+            <div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 12.5px;">
+              <span style="flex: none; font-weight: 600; min-width: 220px;">{{ at.turma }}</span>
+              <span style="flex: 1; min-width: 160px; color: {{ at.cor }};">{{ at.texto }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ autoTemSemTurma }}">
+        <p style="margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-warning-dark);">{{ autoSemTurma }}</p>
+      </sc-if>
+      <button class="isr-botao isr-botao--texto" onclick="{{ onAMao }}" style="align-self: flex-start; color: var(--color-tertiary-500); font-size: 12px; padding: 4px 0">{{ aMaoLabel }}</button>
+      <sc-if value="{{ aMao }}">
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
         <select class="isr-campo" onchange="{{ onPastaTurma }}" style="padding: 10px 12px; font-size: 12.5px; min-width: 220px">
           <sc-for list="{{ pastaTurmas }}" as="tu" hint-placeholder-count="4">
@@ -85,6 +104,7 @@
           </div>
         </div>
       </sc-if>
+      </sc-if>
     </section>
 
     <!-- FILTROS -->
@@ -92,6 +112,9 @@
       <sc-for list="{{ filtros }}" as="ft" hint-placeholder-count="3">
         <button class="isr-botao isr-botao--pilula" onclick="{{ ft.onClick }}" style="background: {{ ft.bg }}; color: {{ ft.fg }}; font-size: 12.5px; padding: 9px 15px">{{ ft.label }}</button>
       </sc-for>
+      <sc-if value="{{ temFiltroPasta }}">
+        <button class="isr-botao isr-botao--texto" onclick="{{ onFiltroPasta }}" style="color: var(--color-tertiary-500); font-size: 12px; padding: 6px 4px">{{ filtroPastaLabel }}</button>
+      </sc-if>
       <span style="flex: 1; min-width: 4px;"></span>
       <select class="isr-campo" onchange="{{ onProfessora }}" style="padding: 9px 12px; font-size: 12.5px">
         <sc-for list="{{ professoras }}" as="pr" hint-placeholder-count="4">
@@ -148,7 +171,7 @@
       </sc-if>
     </section>
 
-    <p style="margin: 0; font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.6;">A lista é das aulas com chamada salva: aula sem chamada não existe para a escola, e gravação de aula que não foi registrada não tem a quem aparecer. O link também pode ser colado na própria chamada, no Painel do professor.</p>
+    <p style="margin: 0; font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.6;">A lista é das aulas do calendário do ciclo que já aconteceram. O link também pode ser colado à mão aqui, ou na própria chamada, no Painel do professor.</p>
 
   </div>
 </main>
@@ -176,7 +199,10 @@ class Component extends DCLogic {
             // a pasta do Drive: qual turma, o que a busca achou, e o
             // recado do que aconteceu
             pastaTurma: "", pastaBuscando: false, pastaAviso: "",
-            pastaAvisoRuim: false, pastaAchados: null };
+            pastaAvisoRuim: false, pastaAchados: null,
+            // a conferência automática de todas as pastas, e o filtro
+            // que mostra só as turmas que têm pasta no Drive
+            auto: null, autoRodando: false, soComPasta: true, aMao: false };
   refs = {};
   pastaRef = React.createRef();
 
@@ -186,6 +212,18 @@ class Component extends DCLogic {
     this.onDados = () => this.bump();
     window.addEventListener("isr-dados", this.onDados);
     window.addEventListener("isr-dados-novos", this.onDados);
+    this.conferirPastas();
+  }
+
+  // Ao abrir a tela, o sistema lê a pasta geral do Drive e publica as
+  // gravações novas de todas as turmas. Ninguém cola nada.
+  async conferirPastas() {
+    const CRM = window.ISRCRM;
+    if (!CRM || !CRM.conferirPastasDeGravacao || this.state.autoRodando) return;
+    this.setState({ autoRodando: true });
+    const r = await CRM.conferirPastasDeGravacao();
+    this.setState({ autoRodando: false, auto: r });
+    this.bump();
   }
   componentWillUnmount() {
     window.removeEventListener("isr-dados", this.onDados);
@@ -208,6 +246,9 @@ class Component extends DCLogic {
       onLimparPasta: () => {}, pastaTemAviso: false, pastaAviso: "",
       pastaAvisoCor: "", pastaTemAchados: false, pastaAchados: [],
       pastaPublicarLabel: "",
+      autoStatus: "", autoCor: "", autoBotao: "", onConferir: () => {}, autoTurmas: [],
+      autoTemTurmas: false, autoSemTurma: "", autoTemSemTurma: false, temFiltroPasta: false,
+      filtroPastaLabel: "", onFiltroPasta: () => {}, aMao: false, aMaoLabel: "", onAMao: () => {},
       pag: { precisa: false, resumo: "", opcoes: [], botoes: [], onPorPagina: () => {} } };
 
     // ── as aulas que já aconteceram, com chamada ou sem ──
@@ -237,7 +278,12 @@ class Component extends DCLogic {
       return g && g.link ? g : null;
     };
 
-    const todas = feitas.filter(c => !profSel || c.professora === profSel);
+    // só as turmas que têm pasta no Drive: as outras são turmas que a
+    // escola não dá mais, e enchiam a lista de aulas "sem gravação"
+    const comPasta = CRM.turmasComPastaDeGravacao ? CRM.turmasComPastaDeGravacao() : [];
+    const filtrarPasta = this.state.soComPasta && comPasta.length > 0;
+    const todas = feitas.filter(c => (!profSel || c.professora === profSel)
+      && (!filtrarPasta || comPasta.indexOf(c.turma) >= 0));
     const semLink = todas.filter(c => !comGravacao(c));
     const comLink = todas.filter(c => comGravacao(c));
 
@@ -282,6 +328,46 @@ class Component extends DCLogic {
       professoras: [{ id: "", label: "Todas as professoras", sel: !profSel }]
         .concat(profs.map(n => ({ id: n, label: n, sel: n === profSel }))),
       onProfessora: (e) => this.setState({ professora: e.target.value, pagina: 1 }),
+
+      // ── A CONFERÊNCIA AUTOMÁTICA ──
+      ...(() => {
+        const a = this.state.auto;
+        const rodando = this.state.autoRodando;
+        const turmas = (a && a.ok && a.turmas) || [];
+        let status = "";
+        if (rodando) status = "Conferindo as pastas do Drive…";
+        else if (a && !a.ok) status = a.erro || "Não foi possível ler o Drive agora.";
+        else if (a) status = (a.publicadas
+            ? (a.publicadas === 1 ? "1 gravação nova publicada agora." : a.publicadas + " gravações novas publicadas agora.")
+            : "Nenhuma gravação nova: tudo o que está no Drive já está publicado.")
+          + " " + turmas.length + (turmas.length === 1 ? " turma com pasta." : " turmas com pasta.");
+        return {
+          autoStatus: status,
+          autoCor: a && !a.ok && !rodando ? "var(--color-error-dark)" : "var(--color-primary-800)",
+          autoBotao: rodando ? "Conferindo…" : "Conferir agora",
+          onConferir: () => this.conferirPastas(),
+          autoTurmas: turmas.map(t => ({
+            turma: t.turma,
+            texto: t.arquivos + (t.arquivos === 1 ? " gravação na pasta" : " gravações na pasta")
+              + (t.publicadas ? " · " + t.publicadas + " publicada" + (t.publicadas === 1 ? "" : "s") + " agora" : "")
+              + (t.semCalendario ? " · " + t.semCalendario + " sem data no calendário do ciclo" : "")
+              + (t.semAula ? " · " + t.semAula + " a mais do que as aulas do programa" : ""),
+            cor: t.semCalendario || t.semAula ? "var(--color-warning-dark)" : "var(--color-tertiary-500)"
+          })),
+          autoTemTurmas: turmas.length > 0,
+          autoSemTurma: (a && a.ok && a.semTurma && a.semTurma.length)
+            ? "Pastas sem turma ativa com o mesmo dia e horário: " + a.semTurma.join(" · ") : "",
+          autoTemSemTurma: !!(a && a.ok && a.semTurma && a.semTurma.length),
+          temFiltroPasta: comPasta.length > 0,
+          filtroPastaLabel: this.state.soComPasta
+            ? "mostrando só as " + comPasta.length + " turmas com pasta no Drive · ver todas"
+            : "mostrando todas as turmas · ver só as com pasta no Drive",
+          onFiltroPasta: () => this.setState(s => ({ soComPasta: !s.soComPasta, pagina: 1 })),
+          aMao: this.state.aMao,
+          aMaoLabel: this.state.aMao ? "fechar" : "colar a pasta de uma turma à mão",
+          onAMao: () => this.setState(s => ({ aMao: !s.aMao }))
+        };
+      })(),
 
       // ── A PASTA DO DRIVE PREENCHE AS AULAS ────────────────────
       ...(() => {

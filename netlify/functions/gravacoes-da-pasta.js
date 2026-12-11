@@ -51,6 +51,64 @@ function idDaPasta(texto) {
   return /^[A-Za-z0-9_-]{10,}$/.test(t) ? t : "";
 }
 
+// ── A PASTA GERAL: TODAS AS TURMAS DE UMA VEZ ──────────────────
+//
+// O Meet guarda a pasta de cada turma dentro de uma pasta só ("Google
+// Meet"). Com ?raiz=<id>, a função devolve as pastas que estão nela,
+// cada uma com os arquivos que tem dentro. Quem decide qual pasta é de
+// qual turma é o sistema, pelo dia e horário no nome.
+async function listarTudo(q, campos) {
+  const out = [];
+  let token = "";
+  for (let i = 0; i < 20; i++) {
+    const url = "https://www.googleapis.com/drive/v3/files"
+      + "?q=" + encodeURIComponent(q)
+      + "&fields=" + encodeURIComponent("nextPageToken,files(" + campos + ")")
+      + "&pageSize=1000&key=" + encodeURIComponent(CHAVE)
+      + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+    const r = await fetch(url);
+    if (!r.ok) { const e = new Error("drive"); e.status = r.status; throw e; }
+    const d = await r.json();
+    (d.files || []).forEach((f) => out.push(f));
+    token = d.nextPageToken || "";
+    if (!token) break;
+  }
+  return out;
+}
+
+async function pastasDaRaiz(raiz) {
+  if (!raiz) return resposta(400, { ok: false, erro: "endereço de pasta do Drive inválido" });
+  const PASTA = "application/vnd.google-apps.folder";
+  let pastas, arquivos = [];
+  try {
+    pastas = await listarTudo("'" + raiz + "' in parents and mimeType = '" + PASTA
+      + "' and trashed = false", "id,name");
+    // os arquivos de várias pastas numa consulta só, de 20 em 20
+    for (let i = 0; i < pastas.length; i += 20) {
+      const grupo = pastas.slice(i, i + 20).map((p) => "'" + p.id + "' in parents").join(" or ");
+      const fs = await listarTudo("(" + grupo + ") and mimeType != '" + PASTA
+        + "' and trashed = false", "id,name,mimeType,parents");
+      arquivos = arquivos.concat(fs);
+    }
+  } catch (e) {
+    if (e && (e.status === 403 || e.status === 404)) {
+      return resposta(404, { ok: false, erro: "O Drive não devolveu a pasta geral das gravações. "
+        + "Confira se ela está compartilhada como \"qualquer pessoa com o link\"." });
+    }
+    return resposta(502, { ok: false, erro: "não foi possível falar com o Drive" });
+  }
+  const porPasta = {};
+  arquivos.forEach((f) => (f.parents || []).forEach((p) => {
+    (porPasta[p] = porPasta[p] || []).push({
+      id: f.id, nome: String(f.name || "").trim(), tipo: f.mimeType || "",
+      link: "https://drive.google.com/file/d/" + f.id + "/view"
+    });
+  }));
+  return resposta(200, { ok: true, raiz: raiz,
+    pastas: pastas.map((p) => ({ id: p.id, nome: String(p.name || "").trim(),
+      arquivos: porPasta[p.id] || [] })) });
+}
+
 exports.handler = async (event, context) => {
   const usuario = context && context.clientContext && context.clientContext.user;
   if (!usuario) return resposta(401, { ok: false, erro: "sessão necessária" });
@@ -62,6 +120,7 @@ exports.handler = async (event, context) => {
   }
 
   const q = event.queryStringParameters || {};
+  if (q.raiz) return pastasDaRaiz(idDaPasta(q.raiz));
   const pasta = idDaPasta(q.pasta);
   if (!pasta) return resposta(400, { ok: false, erro: "endereço de pasta do Drive inválido" });
 
