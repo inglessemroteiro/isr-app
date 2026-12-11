@@ -62,7 +62,10 @@ const P = require("./preparar.js");
     botao: !!document.getElementById("btConvite"),
     funcao: typeof window.aceitarConvite,
     semSenha: typeof window.aceitarConviteSemSenha,
-    novaSenha: document.querySelectorAll('input[autocomplete="new-password"]').length
+    // a troca da senha PROVISÓRIA (telaTrocar) fica de fora: só
+    // chega a ela quem entrou com a senha que a escola mandou
+    novaSenha: [...document.querySelectorAll('input[autocomplete="new-password"]')]
+      .filter((x) => !x.closest("#telaTrocar")).length
   }));
   T("a tela de criar senha no convite não existe", resto.telaConvite === false, resto);
   T("o campo de criar senha não existe", resto.campo === false, resto);

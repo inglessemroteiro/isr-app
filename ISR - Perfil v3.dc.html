@@ -865,7 +865,22 @@
                          uma aluna não entra e as outras entram, a
                          diferença está na conta, do outro lado. -->
                     <span onclick="{{ onConferirConta }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ contaBotao }}</span>
+                    <!-- Quando o link do e-mail não chega: uma senha só
+                         dela, mandada pelo WhatsApp, trocada no primeiro
+                         acesso. -->
+                    <span onclick="{{ onSenhaProvisoria }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ senhaBotao }}</span>
                   </div>
+                </sc-if>
+                <sc-if value="{{ temSenha }}">
+                  <div style="margin-top: 8px; background: var(--color-success-light, #e8f5ef); border-radius: 12px; padding: 9px 11px;">
+                    <p style="margin: 0 0 4px; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">Senha provisória de {{ senhaPara }}:</p>
+                    <p style="margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--color-primary-900); font-family: monospace;">{{ senhaValor }}</p>
+                    <p style="margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: var(--color-tertiary-500);">Ela entra com esta senha e, em seguida, escolhe a dela. A senha não fica guardada aqui: mande agora.</p>
+                    <a href="{{ senhaWhats }}" target="_blank" rel="noopener" class="isr-botao isr-botao--pilula isr-botao--escuro" style="font-size: 11.5px; padding: 8px 14px; text-decoration: none; display: inline-block">Mandar pelo WhatsApp</a>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ temSenhaErro }}">
+                  <p style="margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--color-error-dark);">{{ senhaErro }}</p>
                 </sc-if>
                 <sc-if value="{{ temConta }}">
                   <p style="margin: 8px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">{{ contaResumo }}</p>
@@ -1044,7 +1059,9 @@ class Component extends DCLogic {
       convitePode: false, conviteBotao: "", conviteTexto: "", conviteAviso: false,
       conviteAvisoTexto: "", conviteAvisoCor: "", onConvidar: () => {},
       contaBotao: "Conferir o acesso", temConta: false, contaResumo: "",
-      contaPresa: false, onConferirConta: () => {}, onRecomecar: () => {} };
+      contaPresa: false, onConferirConta: () => {}, onRecomecar: () => {},
+      senhaBotao: "Gerar senha provisória", temSenha: false, senhaPara: "", senhaValor: "",
+      senhaWhats: "#", temSenhaErro: false, senhaErro: "", onSenhaProvisoria: () => {} };
     let p = CRM.getPessoa(this.pessoaId());
     if (!p) p = CRM.getPessoas()[0] || null;
     if (!p) return { ok: false, naoEncontrada: true, waDireto: "#" };
@@ -2157,6 +2174,29 @@ class Component extends DCLogic {
             texto: r.ok
               ? "Conta refeita. O convite novo foi enviado para " + r.email + "."
               : r.erro } });
+          this.bump();
+        });
+      };
+      // ── a senha provisória ──
+      const sp = this.state.senhaRes;
+      const minhaSenha = !!(sp && sp.id === p.id);
+      out.senhaBotao = minhaSenha && sp.lendo ? "Gerando…" : "Gerar senha provisória";
+      out.temSenha = minhaSenha && !!sp.senha;
+      out.senhaPara = minhaSenha ? (sp.email || "") : "";
+      out.senhaValor = minhaSenha ? (sp.senha || "") : "";
+      out.senhaWhats = minhaSenha ? (sp.whatsapp || "#") : "#";
+      out.temSenhaErro = minhaSenha && !!sp.erro;
+      out.senhaErro = minhaSenha ? (sp.erro || "") : "";
+      out.onSenhaProvisoria = () => {
+        if (minhaSenha && sp.lendo) return;
+        if (typeof window !== "undefined" && window.confirm && !window.confirm(
+          "Gerar uma senha provisória para " + (p.email || "esta aluna") + "?\n\n"
+          + "Se ela já tem senha, a antiga deixa de valer.")) return;
+        this.setState({ senhaRes: { id: p.id, lendo: true } });
+        CRM.senhaProvisoria(p).then((r) => {
+          this.setState({ senhaRes: r.ok
+            ? { id: p.id, email: r.email, senha: r.senha, whatsapp: r.whatsapp }
+            : { id: p.id, erro: r.erro } });
           this.bump();
         });
       };

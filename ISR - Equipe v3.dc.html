@@ -202,6 +202,23 @@
               <sc-if value="{{ mb.conviteAviso }}">
                 <p style="margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--color-tertiary-50); font-size: 11.5px; line-height: 1.5; color: {{ mb.conviteAvisoCor }};">{{ mb.conviteAvisoTexto }}</p>
               </sc-if>
+              <!-- Quando o link do e-mail não chega: uma senha só dela,
+                   mandada pelo WhatsApp e trocada no primeiro acesso.
+                   Só a gestora gera — o servidor confere. -->
+              <sc-if value="{{ mb.convitePode }}">
+                <p style="margin: 10px 0 0;"><span onclick="{{ mb.onSenhaProvisoria }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ mb.senhaBotao }}</span></p>
+              </sc-if>
+              <sc-if value="{{ mb.temSenha }}">
+                <div style="margin-top: 8px; background: var(--color-button-secondary); border-radius: 12px; padding: 9px 11px;">
+                  <p style="margin: 0 0 4px; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">Senha provisória de {{ mb.senhaPara }}:</p>
+                  <p style="margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--color-primary-900); font-family: monospace;">{{ mb.senhaValor }}</p>
+                  <p style="margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: var(--color-tertiary-500);">Ela entra com esta senha e, em seguida, escolhe a dela. A senha não fica guardada aqui: mande agora.</p>
+                  <a href="{{ mb.senhaWhats }}" target="_blank" rel="noopener" class="isr-botao isr-botao--pilula isr-botao--escuro" style="font-size: 11.5px; padding: 8px 14px; text-decoration: none; display: inline-block">Mandar pelo WhatsApp</a>
+                </div>
+              </sc-if>
+              <sc-if value="{{ mb.temSenhaErro }}">
+                <p style="margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--color-error-dark);">{{ mb.senhaErro }}</p>
+              </sc-if>
             </div>
 
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -519,6 +536,32 @@ class Component extends DCLogic {
             conviteAvisoTexto: (res && res.id === m.id) ? res.texto : "",
             conviteAvisoCor: (res && res.id === m.id && res.bom)
               ? "var(--color-success-dark)" : "var(--color-error-dark)",
+            ...(() => {
+              const sp = this.state.senhaRes;
+              const minha = !!(sp && sp.id === m.id);
+              return {
+                senhaBotao: minha && sp.lendo ? "Gerando…" : "Gerar senha provisória",
+                temSenha: minha && !!sp.senha,
+                senhaPara: minha ? (sp.email || "") : "",
+                senhaValor: minha ? (sp.senha || "") : "",
+                senhaWhats: minha ? (sp.whatsapp || "#") : "#",
+                temSenhaErro: minha && !!sp.erro,
+                senhaErro: minha ? (sp.erro || "") : "",
+                onSenhaProvisoria: () => {
+                  if (minha && sp.lendo) return;
+                  if (typeof window !== "undefined" && window.confirm && !window.confirm(
+                    "Gerar uma senha provisória para " + (m.email || m.nome) + "?\n\n"
+                    + "Se ela já tem senha, a antiga deixa de valer.")) return;
+                  this.setState({ senhaRes: { id: m.id, lendo: true } });
+                  CRM.senhaProvisoria(m).then((r) => {
+                    this.setState({ senhaRes: r.ok
+                      ? { id: m.id, email: r.email, senha: r.senha, whatsapp: r.whatsapp }
+                      : { id: m.id, erro: r.erro } });
+                    this.bump();
+                  });
+                }
+              };
+            })(),
             onConvidar: () => {
               this.setState({ conviteRes: { id: m.id, bom: true, texto: "Enviando…" } });
               CRM.convidarEquipe(m.id).then((r) => {

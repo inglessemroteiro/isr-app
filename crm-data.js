@@ -11533,6 +11533,70 @@
       podeEntrar: !!perfilDosPapeis(m.papeis || []) };
   }
 
+  // ── A SENHA PROVISÓRIA ────────────────────────────────────────
+  //
+  // Quando o link por e-mail não chega, a escola gera na ficha uma
+  // senha provisória, diferente para cada pessoa, e manda pelo
+  // WhatsApp. Quem entra com ela escolhe a própria senha antes de
+  // ver qualquer coisa (aluna.html e gestao.html).
+  //
+  // Uma senha só para todo mundo seria mais fácil de dizer, e por
+  // isso mesmo ela não existe: bastaria saber o e-mail de alguém para
+  // entrar no lugar dela.
+  //
+  // Recebe a ficha de aluna, a ficha da Equipe ou o id de uma delas.
+  // A senha não é guardada em lugar nenhum daqui: ela vai na resposta,
+  // para a tela mostrar e o WhatsApp levar, e some.
+  var RECADO_SENHA = {
+    sem_permissao: "Gerar senha provisória é da gestora, da operação ou da comercial.",
+    so_gestora: "A senha de quem é da Equipe abre a gestão, então só a gestora gera.",
+    fora_da_base: "Este e-mail não está em nenhuma ficha da escola que o servidor "
+      + "conheça. Se a ficha é nova, espere salvar e tente de novo."
+  };
+  function senhaProvisoria(fichaOuId) {
+    var f = (fichaOuId && typeof fichaOuId === "object") ? fichaOuId
+      : (getPessoa(fichaOuId)
+        || equipeLista().filter(function (x) { return x.id === fichaOuId; })[0]);
+    if (!f) return Promise.resolve({ ok: false, erro: "Ficha não encontrada." });
+    var email = String(f.email || "").trim().toLowerCase();
+    if (!email || email.indexOf("@") < 1) {
+      return Promise.resolve({ ok: false,
+        erro: "A ficha de " + firstName(f.nome) + " não tem e-mail. "
+          + "A senha vale para o e-mail da ficha, então ele precisa estar lá." });
+    }
+    return chamarFuncao("senha-provisoria", { body: { email: email } })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; })
+          .then(function (d) { return { d: d, status: r.status }; });
+      })
+      .then(function (res) {
+        var d = res.d;
+        if (!d || !d.ok || !d.senha) {
+          if (d && RECADO_SENHA[d.motivo]) {
+            return { ok: false, email: email, erro: RECADO_SENHA[d.motivo] };
+          }
+          return Object.assign(recadoDoConvite(d, res.status), { email: email });
+        }
+        var recado = recadoDaSenha(f, email, d.senha);
+        return { ok: true, email: email, senha: d.senha, criouConta: !!d.criouConta,
+          recado: recado, whatsapp: waLink(f.whatsapp || f.telefone || "", recado) };
+      })
+      .catch(function () {
+        return { ok: false, erro: "Não foi possível falar com o servidor. "
+          + "Confira a conexão e tente de novo." };
+      });
+  }
+  function recadoDaSenha(f, email, senha) {
+    var site = (typeof location !== "undefined" && location.origin
+      && /^https?:/.test(location.origin)) ? location.origin : "https://inglessemroteiro.netlify.app";
+    return "Oi, " + firstName(f.nome) + "! Aqui está o seu acesso ao Inglês sem Roteiro:\n\n"
+      + "Endereço: " + site + "/aluna.html\n"
+      + "E-mail: " + email + "\n"
+      + "Senha provisória: " + senha + "\n\n"
+      + "Toque em “Tenho uma senha”, entre com esses dados e, logo em seguida, "
+      + "escolha a sua própria senha. A provisória deixa de valer na troca.";
+  }
+
   // ── QUEM CONSEGUE ENTRAR, E QUEM NÃO ──────────────────────────
   //
   // Três coisas têm de estar de pé para a aluna abrir o app: um e-mail
@@ -20938,6 +21002,7 @@
     cadernoDaAluna: cadernoDaAluna, notaDaAula: notaDaAula, salvarNotaDaAula: salvarNotaDaAula,
     convidarAluna: convidarAluna,
     contaDaAluna: contaDaAluna, recomecarConta: recomecarConta, conviteDaAluna: conviteDaAluna,
+    senhaProvisoria: senhaProvisoria,
     convidarAlunas: convidarAlunas, situacaoDeAcesso: situacaoDeAcesso,
     quemNaoEntrou: quemNaoEntrou,
     materiaisDoCiclo: materiaisDoCiclo, guiaDoNivel: guiaDoNivel,
