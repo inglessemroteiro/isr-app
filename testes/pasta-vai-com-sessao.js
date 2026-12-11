@@ -48,6 +48,10 @@ const P = require("./preparar.js");
   const erros = []; p.on("pageerror", (e) => erros.push(String(e).slice(0, 200)));
   await p.goto(P.endereco("ISR - Gravacoes v3.dc.html"));
   await p.waitForTimeout(2800);
+  // a tela lê sozinha a pasta geral ao abrir; a busca de UMA pasta,
+  // colada à mão, fica atrás deste botão
+  await p.click("button:has-text('colar a pasta de uma turma à mão')");
+  await p.waitForTimeout(300);
 
   const LINK = "https://drive.google.com/drive/folders/1PastaDeTesteAAAAAAAA";
   const procurar = async () => {
@@ -71,13 +75,14 @@ const P = require("./preparar.js");
   await procurar();
 
   console.log("— a chamada vai com a sessão —");
-  T("a função foi chamada", pedidos.length === 1, pedidos);
+  const daPasta = pedidos.filter((x) => /[?&]pasta=/.test(x.url));
+  T("a função foi chamada", daPasta.length === 1, pedidos);
   T("com o cabeçalho de identidade",
-    !!pedidos[0] && /^Bearer .+/.test(pedidos[0].auth), pedidos[0]);
-  T("é um GET", !!pedidos[0] && pedidos[0].metodo === "GET", pedidos[0]);
+    !!daPasta[0] && /^Bearer .+/.test(daPasta[0].auth), daPasta[0]);
+  T("é um GET", !!daPasta[0] && daPasta[0].metodo === "GET", daPasta[0]);
   T("e a pasta vai no endereço",
-    !!pedidos[0] && pedidos[0].url.indexOf(encodeURIComponent(LINK)) > 0,
-    pedidos[0] && pedidos[0].url);
+    !!daPasta[0] && daPasta[0].url.indexOf(encodeURIComponent(LINK)) > 0,
+    daPasta[0] && daPasta[0].url);
 
   console.log("\n— sessão vencida diz o que fazer —");
   await p.unroute("**/.netlify/functions/gravacoes-da-pasta*");
