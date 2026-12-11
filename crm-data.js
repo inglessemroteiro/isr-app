@@ -13764,6 +13764,119 @@
     return { ok: true, gravadas: n, pulados: pulados };
   }
 
+  // ── AS PASTAS DE TODAS AS TURMAS, SEM COLAR NADA ──────────────
+  //
+  // O Meet grava cada turma numa pasta com o nome do evento, e todas
+  // essas pastas moram juntas na pasta "Google Meet" do Drive da
+  // escola. Colar o endereço de cada pasta, turma por turma, toda
+  // semana, era o mesmo trabalho manual com um passo a menos.
+  //
+  // O nome da pasta já diz de que turma ela é: o dia e o horário de
+  // Brasília estão nele ("Basic (A1) MON 7h BR| 11h NL Group Session"),
+  // e são os mesmos do nome da turma no sistema ("Basics · MON 7h BR|
+  // 11h NL"). Pasta sem dia e horário de Brasília (clube, aula
+  // particular, nivelamento) não é de turma, e fica de fora.
+  var PASTA_GERAL_GRAVACOES = "1av0WtcGavGwWoCjHrh0XbDh7YUiump9y";
+  var PASTAS_DAS_TURMAS_KEY = "isr-turmas-com-pasta";
+  function horarioNoNome(texto) {
+    var t = String(texto == null ? "" : texto);
+    var d = /\b(MON|TUE|WED|THU|FRI|SAT|SUN)\b/i.exec(t);
+    var h = /(\d{1,2})\s*h(?:\d{2})?\s*BR\b/i.exec(t);
+    // turma presencial na Holanda pode trazer só o horário de lá
+    var nl = /(\d{1,2})\s*h(?:\d{2})?\s*NL\b/i.exec(t);
+    if (!d || (!h && !nl)) return null;
+    var niveis = (t.toUpperCase().match(/\b(A0|A1|A2|B1|B2|C1|C2)\b/g) || []);
+    return { dia: d[1].toUpperCase(), hora: h ? parseInt(h[1], 10) : null,
+      horaNL: nl ? parseInt(nl[1], 10) : null, niveis: niveis };
+  }
+  // Mesmo dia e mesmo horário: o de Brasília quando os dois nomes o
+  // trazem, e o da Holanda quando um deles só tem esse.
+  function mesmoHorario(a, b) {
+    if (!a || !b || a.dia !== b.dia) return false;
+    if (a.hora !== null && b.hora !== null) return a.hora === b.hora;
+    return a.horaNL !== null && a.horaNL === b.horaNL;
+  }
+  // A turma ATIVA cuja pasta é esta, ou "" quando nenhuma é. Duas
+  // turmas no mesmo dia e horário se separam pelo nível; se nem assim,
+  // nenhuma: publicar na turma errada é pior que não publicar.
+  function turmaDaPastaDoDrive(nomePasta) {
+    var hp = horarioNoNome(nomePasta);
+    if (!hp) return "";
+    var cand = turmasAtivas().filter(function (u) {
+      var ht = horarioNoNome(u.nivel + " " + u.turma);
+      return mesmoHorario(ht, hp);
+    });
+    if (cand.length > 1 && hp.niveis.length) {
+      cand = cand.filter(function (u) {
+        var ht = horarioNoNome(u.nivel + " " + u.turma);
+        return ht.niveis.some(function (n) { return hp.niveis.indexOf(n) >= 0; });
+      });
+    }
+    return cand.length === 1 ? (cand[0].nivel + " · " + cand[0].turma) : "";
+  }
+  // As turmas que têm pasta no Drive, da última conferência. É o que
+  // a tela de Gravações usa para mostrar só as turmas de verdade.
+  function turmasComPastaDeGravacao() {
+    try { return JSON.parse(localStorage.getItem(PASTAS_DAS_TURMAS_KEY)) || []; }
+    catch (e) { return []; }
+  }
+  // Recebe as pastas como o servidor as lê ({ nome, arquivos }) e
+  // publica o que é novo. Nada já publicado é trocado.
+  //
+  // Arquivo de mais de uma semana antes da primeira aula do ciclo é de
+  // outro ciclo: a pasta do evento recorrente pode guardar o passado,
+  // e pela regra da posição ele empurraria todas as gravações uma aula
+  // para a frente.
+  function publicarGravacoesDasPastas(pastas) {
+    var porTurma = {}, semTurma = [];
+    (pastas || []).forEach(function (p) {
+      if (!p || !horarioNoNome(p.nome)) return;
+      var label = turmaDaPastaDoDrive(p.nome);
+      if (!label) { semTurma.push(p.nome); return; }
+      porTurma[label] = porTurma[label] || { pastas: [], arquivos: [] };
+      porTurma[label].pastas.push(p.nome);
+      porTurma[label].arquivos = porTurma[label].arquivos.concat(p.arquivos || []);
+    });
+    var total = 0, turmas = [];
+    Object.keys(porTurma).forEach(function (label) {
+      var u = turmasLista().filter(function (x) { return (x.nivel + " · " + x.turma) === label; })[0];
+      var datas = u ? datasDasSessoes(u.id) : {};
+      var primeira = Object.keys(datas).map(function (n) { return datas[n] && datas[n].data; })
+        .filter(Boolean).sort()[0] || "";
+      var limite = "";
+      if (primeira) {
+        var d0 = new Date(primeira + "T12:00:00"); d0.setDate(d0.getDate() - 7); limite = iso(d0);
+      }
+      var arquivos = porTurma[label].arquivos.filter(function (a) {
+        var q = dataNoNomeDaGravacao(a && a.nome);
+        return !limite || !q || q >= limite;
+      });
+      var casou = casarGravacoesComAulas(label, arquivos);
+      var feito = aplicarGravacoesDaPasta(casou.casados);
+      total += feito.gravadas;
+      turmas.push({ turma: label, pastas: porTurma[label].pastas,
+        arquivos: arquivos.length, publicadas: feito.gravadas,
+        semAula: casou.semAula.length, semCalendario: casou.semCalendario.length });
+    });
+    try { localStorage.setItem(PASTAS_DAS_TURMAS_KEY, JSON.stringify(Object.keys(porTurma))); } catch (e) {}
+    turmas.sort(function (a, b) { return a.turma.localeCompare(b.turma); });
+    return { ok: true, publicadas: total, turmas: turmas, semTurma: semTurma };
+  }
+  // Lê a pasta geral pelo servidor, já com a sessão da pessoa, e
+  // publica. Quem chama é a tela de Gravações, ao abrir.
+  function conferirPastasDeGravacao() {
+    return chamarFuncao("gravacoes-da-pasta?raiz=" + encodeURIComponent(PASTA_GERAL_GRAVACOES),
+      { method: "GET" })
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (corpo) {
+        if (!corpo || !corpo.ok) {
+          return { ok: false, erro: (corpo && corpo.erro) || "Não foi possível ler o Drive agora." };
+        }
+        return publicarGravacoesDasPastas(corpo.pastas || []);
+      })
+      .catch(function () { return { ok: false, erro: "Não foi possível falar com o servidor agora." }; });
+  }
+
   // ── PASTA NÃO É VÍDEO ─────────────────────────────────────────
   //
   // A escola às vezes cola, no campo da gravação, o endereço da PASTA
@@ -20614,6 +20727,10 @@
     aulasParaGravacao: aulasParaGravacao,
     casarGravacoesComAulas: casarGravacoesComAulas,
     aplicarGravacoesDaPasta: aplicarGravacoesDaPasta,
+    turmaDaPastaDoDrive: turmaDaPastaDoDrive,
+    publicarGravacoesDasPastas: publicarGravacoesDasPastas,
+    conferirPastasDeGravacao: conferirPastasDeGravacao,
+    turmasComPastaDeGravacao: turmasComPastaDeGravacao,
     favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,
     favoritarAula: favoritarAula, chaveDaAula: chaveDaAula,
     entregaDaTarefa: entregaDaTarefa, entregarTarefa: entregarTarefa,

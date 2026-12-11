@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-e",
+  numero: "2026.12.11-f",
   data: "11/12/2026",
-  nota: "No painel da Central dá para escolher qualquer modelo de mensagem, inclusive os que a equipe criou"
+  nota: "As gravações entram sozinhas das pastas do Drive, e a tela de Gravações mostra só as turmas que têm pasta"
 };
