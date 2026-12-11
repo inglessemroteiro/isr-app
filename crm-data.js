@@ -10962,6 +10962,7 @@
       titulo: dados.titulo || "Aula gravada",
       data: dados.data || iso(today()),
       link: dados.link || "",
+      pasta: dados.pasta || "",
       por: (gestaoUser() || {}).nome || "" };
     l.push(g); gravacoesSave(l); return g;
   }
@@ -10972,6 +10973,21 @@
     return gravacoesLista().filter(function (g) {
       return g.tipo === "turma" && g.turma === turmaLabel && g.data === dataIso;
     })[0] || null;
+  }
+  // A pasta do Drive de onde a gravação veio. A tela da aluna usa como
+  // caminho de reserva ("O vídeo não abriu?"): a pasta da turma, com
+  // todas as gravações dela, e não só o arquivo. Só grava quando muda,
+  // para abrir a tela de Gravações não carimbar tudo de novo.
+  function marcarPastaDaGravacao(turmaLabel, dataIso, pastaUrl) {
+    if (!pastaUrl) return false;
+    var l = gravacoesLista(), mudou = false;
+    l.forEach(function (g) {
+      if (g.tipo !== "turma" || g.turma !== turmaLabel || g.data !== dataIso) return;
+      if (g.pasta === pastaUrl) return;
+      g.pasta = pastaUrl; carimbar(g); mudou = true;
+    });
+    if (mudou) gravacoesSave(l);
+    return mudou;
   }
   // Salva ou atualiza a gravação de uma aula da turma numa data.
   function setGravacaoDaAula(turmaLabel, dataIso, link, titulo) {
@@ -13750,6 +13766,7 @@
       if (atual && idDrive && atual !== it.arquivo.link
           && atual.indexOf(idDrive) >= 0 && /youtu/.test(it.arquivo.link)) atual = "";
       casados.push({ arquivo: it.arquivo, data: d, turma: alvo, n: s.n,
+        pasta: it.arquivo.pasta || "",
         titulo: s.titulo || "",
         jaTinha: !!atual, igual: atual === it.arquivo.link });
     });
@@ -13765,10 +13782,16 @@
     var n = 0, pulados = 0;
     (casados || []).forEach(function (c) {
       if (!c || !c.arquivo || !c.data) return;
-      if (c.igual) { pulados++; return; }
-      if (c.jaTinha && !opcoes.porCima) { pulados++; return; }
+      // a pasta da turma vai junto mesmo quando o link não muda: é o
+      // caminho de reserva da aluna quando o vídeo não abre
+      var pastaUrl = c.pasta ? "https://drive.google.com/drive/folders/" + c.pasta : "";
+      if (c.igual || (c.jaTinha && !opcoes.porCima)) {
+        marcarPastaDaGravacao(c.turma, c.data, pastaUrl);
+        pulados++; return;
+      }
       setGravacaoDaAula(c.turma, c.data, c.arquivo.link,
         c.n ? "Aula " + c.n : "Aula de " + ddmm(c.data));
+      marcarPastaDaGravacao(c.turma, c.data, pastaUrl);
       n++;
     });
     return { ok: true, gravadas: n, pulados: pulados };
@@ -13845,7 +13868,8 @@
       if (!label) { semTurma.push(p.nome); return; }
       porTurma[label] = porTurma[label] || { pastas: [], arquivos: [] };
       porTurma[label].pastas.push(p.nome);
-      porTurma[label].arquivos = porTurma[label].arquivos.concat(p.arquivos || []);
+      porTurma[label].arquivos = porTurma[label].arquivos.concat((p.arquivos || [])
+        .map(function (a) { return a && p.id ? Object.assign({}, a, { pasta: a.pasta || p.id }) : a; }));
     });
     var total = 0, turmas = [];
     Object.keys(porTurma).forEach(function (label) {
@@ -20756,6 +20780,7 @@
     gravacoesLista: gravacoesLista, gravacoesRaw: gravacoesRaw,
     addGravacao: addGravacao, removeGravacao: removeGravacao,
     gravacaoDaAula: gravacaoDaAula, setGravacaoDaAula: setGravacaoDaAula,
+    marcarPastaDaGravacao: marcarPastaDaGravacao,
     gravacoesParaAluna: gravacoesParaAluna, tarefasDeCasa: tarefasDeCasa,
     flinUrl: flinUrl, setFlinUrl: setFlinUrl, flinDaAluna: flinDaAluna, liberarFlin: liberarFlin,
     historicoDeNiveis: historicoDeNiveis,

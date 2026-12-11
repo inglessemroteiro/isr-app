@@ -149,6 +149,16 @@ const P = require("./preparar.js");
     /1A_aula1/.test(gravadas.a1), gravadas);
   T("a aula 2 recebeu a segunda", /1A_aula2/.test(gravadas.a2), gravadas);
   T("o que estava colado à mão não foi trocado", /1ColadaAMao/.test(gravadas.b1), gravadas);
+  const pastas = await p.evaluate(({ A, B }) => {
+    const C = window.ISRCRM;
+    const g = (l, d) => ((C.gravacaoDaAula(l, d) || {}).pasta || "");
+    return { a1: g(A.label, A.d1), a2: g(A.label, A.d2), b1: g(B.label, B.d1) };
+  }, { A, B });
+  T("cada gravação guarda a pasta da turma, para o 'O vídeo não abriu?'",
+    pastas.a1 === "https://drive.google.com/drive/folders/pA"
+      && pastas.a2 === "https://drive.google.com/drive/folders/pA", pastas);
+  T("até a aula com link colado à mão ganha a pasta da turma",
+    pastas.b1 === "https://drive.google.com/drive/folders/pB", pastas);
 
   console.log("\n— a lista mostra só as turmas com pasta —");
   const labels = async () => p.evaluate(() => [...document.querySelectorAll("main section.isr-cartao")].pop()
