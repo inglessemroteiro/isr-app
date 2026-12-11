@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-g",
+  numero: "2026.12.11-h",
   data: "11/12/2026",
-  nota: "A aluna vê só as aulas deste ciclo, a pasta colada numa aula vira o vídeo, e a recusa do Drive diz o motivo certo"
+  nota: "As pastas de gravação passam a ser lidas pelo banco central, com a conta da escola"
 };

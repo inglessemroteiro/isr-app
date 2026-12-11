@@ -127,7 +127,10 @@ Se o React ainda não estiver baixado:
 - `drive-diz-o-motivo.js` — quando o Google recusa a leitura do Drive,
   a mensagem diz o motivo de verdade (chave limitada a sites, Drive API
   desligada ou fora das restrições da chave, chave inválida, pasta não
-  encontrada) em vez de mandar sempre conferir o compartilhamento.
+  encontrada) em vez de mandar sempre conferir o compartilhamento; e,
+  com o banco central configurado, a leitura passa por ele (o Apps
+  Script, com a conta da escola), pedindo a versão nova do script
+  quando a que está no ar ainda não sabe ler as pastas.
 - `gravacoes-automaticas.js` — as gravações entram sozinhas: abrir a
   tela de Gravações lê a pasta geral do Drive (com a sessão da pessoa),
   acha a pasta de cada turma pelo dia e horário no nome, publica o que

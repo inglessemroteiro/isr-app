@@ -29,7 +29,7 @@ var CHUNK = 45000;                // limite seguro por célula
 // ?action= devolve este número: é assim que se sabe, olhando, se a
 // versão que está no ar é a mesma do arquivo — sem isso, uma publicação
 // esquecida parece funcionar até a hora errada.
-var VERSAO_SCRIPT = "2026.11.10-a";
+var VERSAO_SCRIPT = "2026.12.11-a";
 
 // ── A CHAVE DO SISTEMA ───────────────────────────────────────────
 //
@@ -60,7 +60,8 @@ var VERSAO_SCRIPT = "2026.11.10-a";
 var ACOES_DO_SISTEMA = {
   sistemaLoad: 1, sistemaSave: 1, acessoConfere: 1, cadastrosPendentes: 1,
   atividadesPendentes: 1, assinaturasPendentes: 1,
-  cadastroProcessado: 1, atividadeProcessada: 1, assinaturaProcessada: 1
+  cadastroProcessado: 1, atividadeProcessada: 1, assinaturaProcessada: 1,
+  pastasDeGravacao: 1
 };
 function chaveDoSistema_() {
   try { return PropertiesService.getScriptProperties().getProperty("ISR_BASE_CHAVE") || ""; }
@@ -84,8 +85,10 @@ function doGet(e) {
   if (action === "jotform") return json_(jotformProxy_(e.parameter.path, e.parameter.key, e.parameter.base));
   if (action === "atividadesPendentes") return json_(atividadesPendentes_());
   if (action === "assinaturasPendentes") return json_(assinaturasPendentes_());
+  if (action === "pastasDeGravacao")
+    return json_(pastasDeGravacao_(e.parameter.raiz, e.parameter.pasta));
   return json_({ ok: true, servico: "ISR Banco Central", versao: VERSAO_SCRIPT,
-    leituras: ["sistemaLoad", "acessoConfere", "cadastrosPendentes",
+    leituras: ["sistemaLoad", "acessoConfere", "cadastrosPendentes", "pastasDeGravacao",
       "atividadesPendentes", "assinaturasPendentes", "systemeContacts", "jotform"],
     escritas: ["sistemaSave", "novoCadastro", "cadastroProcessado",
       "novaAtividade", "atividadeProcessada", "assinaturaEvento", "assinaturaProcessada"],
@@ -550,6 +553,59 @@ function acessoConfere_(email) {
 }
 
 // ── HELPER ───────────────────────────────────────────────────────
+// ── AS PASTAS DE GRAVAÇÃO DO DRIVE ───────────────────────────────
+//
+// O Meet grava cada turma numa pasta, e todas moram juntas na pasta
+// "Google Meet". O site precisava ler o que tem dentro delas para
+// publicar as gravações sozinho, e tentou com uma chave de API do
+// Google: o Google recusa ("insufficientFilePermissions"), porque uma
+// chave só lista pasta PÚBLICA na busca, e as pastas da escola são
+// "qualquer pessoa com o link" — o certo para elas.
+//
+// Este script roda com a conta de quem o publicou, que já enxerga as
+// pastas. Ele só LÊ: nomes, ids e o endereço de cada arquivo.
+//
+//   ?action=pastasDeGravacao&raiz=<id>   as pastas dentro da raiz,
+//                                        cada uma com os arquivos
+//   ?action=pastasDeGravacao&pasta=<id>  os arquivos de uma pasta só
+function arquivosDaPasta_(pasta) {
+  var out = [], it = pasta.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    out.push({ id: f.getId(), nome: String(f.getName() || "").trim(),
+      tipo: f.getMimeType() || "",
+      link: "https://drive.google.com/file/d/" + f.getId() + "/view" });
+  }
+  return out;
+}
+function pastasDeGravacao_(raiz, pasta) {
+  try {
+    if (pasta) {
+      return { ok: true, pasta: pasta, arquivos: arquivosDaPasta_(DriveApp.getFolderById(pasta)) };
+    }
+    if (!raiz) return { ok: false, error: "falta a pasta" };
+    var pastas = [], it = DriveApp.getFolderById(raiz).getFolders();
+    while (it.hasNext()) {
+      var p = it.next();
+      pastas.push({ id: p.getId(), nome: String(p.getName() || "").trim(),
+        arquivos: arquivosDaPasta_(p) });
+    }
+    return { ok: true, raiz: raiz, pastas: pastas };
+  } catch (err) {
+    return { ok: false, error: "o Drive recusou: " + String(err && err.message || err) };
+  }
+}
+
+// Rode esta função UMA vez no editor (selecione-a e clique em
+// Executar): o Google pede a autorização de leitura do Drive, e o
+// registro de execução mostra quantas pastas e gravações ele achou.
+function testarPastasDeGravacao() {
+  var r = pastasDeGravacao_("1av0WtcGavGwWoCjHrh0XbDh7YUiump9y", "");
+  if (!r.ok) { Logger.log(r.error); return; }
+  r.pastas.forEach(function (p) { Logger.log(p.nome + " · " + p.arquivos.length + " arquivo(s)"); });
+  Logger.log(r.pastas.length + " pasta(s) na pasta Google Meet.");
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
