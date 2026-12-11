@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-a",
+  numero: "2026.12.11-d",
   data: "11/12/2026",
   nota: "O check-in e as mensagens da fila abrem num painel ao lado, sem sair da Central"
 };

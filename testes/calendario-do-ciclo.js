@@ -110,22 +110,30 @@ const TABELA = [
     const dataS3 = d[3] ? d[3].data : "";
     // nenhuma chamada nessa data
     const temChamada = !!C.getChamada(label, dataS3);
+    // a pasta na ordem: o terceiro arquivo é a aula 3, que é esta
     const r = C.casarGravacoesComAulas(label, [
-      { id: "1AAA", nome: "Turma - " + dataS3.replace(/-/g, "/") + " 09:00 – Recording",
-        link: "https://drive.google.com/file/d/1AAA/view" }
+      { id: "1AAA", nome: "Turma - 2026/11/09 09:00 – Recording",
+        link: "https://drive.google.com/file/d/1AAA/view" },
+      { id: "1BBB", nome: "Turma - 2026/11/16 09:00 – Recording",
+        link: "https://drive.google.com/file/d/1BBB/view" },
+      { id: "1CCC", nome: "Turma - 2026/11/23 09:00 – Recording",
+        link: "https://drive.google.com/file/d/1CCC/view" }
     ]);
     const feito = C.aplicarGravacoesDaPasta(r.casados);
     const g = C.gravacaoDaAula(label, dataS3);
     return { dataS3, temChamada, casados: r.casados.length,
       semAula: r.semAula.length, gravadas: feito.gravadas,
+      naTerceira: (r.casados.filter((c) => c.n === 3)[0] || {}).data || "",
       link: g ? g.link : "" };
   });
   T("a sessão 3 tem data e não tem chamada",
     !!semChamada.dataS3 && semChamada.temChamada === false, semChamada);
   T("mesmo assim a gravação acha a aula",
-    semChamada.casados === 1 && semChamada.semAula === 0, semChamada);
+    semChamada.casados === 3 && semChamada.semAula === 0, semChamada);
+  T("a terceira gravação da pasta é a aula 3, na data do calendário",
+    semChamada.naTerceira === semChamada.dataS3, semChamada);
   T("e fica publicada nela",
-    semChamada.gravadas === 1 && /1AAA/.test(semChamada.link), semChamada);
+    semChamada.gravadas === 3 && /1CCC/.test(semChamada.link), semChamada);
 
   T("nenhum erro de JavaScript", erros.length === 0, erros.slice(0, 2));
   await b.close();

@@ -57,7 +57,7 @@
     <section class="isr-cartao" style="padding: 18px 22px; display: flex; flex-direction: column; gap: 12px;">
       <div>
         <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); font-weight: 500;">Preencher a partir da pasta do Drive</div>
-        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Cole o endereço da pasta de uma turma. O sistema lê a data no nome de cada arquivo e publica cada gravação na aula daquele dia. O que já tem gravação não é trocado.</p>
+        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Cole o endereço da pasta de uma turma. O sistema põe os arquivos em ordem, da gravação mais antiga para a mais recente, e segue a ordem das aulas: a primeira gravação é a aula 1, a segunda é a aula 2, e assim por diante. O que já tem gravação não é trocado.</p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
         <select class="isr-campo" onchange="{{ onPastaTurma }}" style="padding: 10px 12px; font-size: 12.5px; min-width: 220px">
@@ -210,14 +210,21 @@ class Component extends DCLogic {
       pastaPublicarLabel: "",
       pag: { precisa: false, resumo: "", opcoes: [], botoes: [], onPorPagina: () => {} } };
 
-    // ── as aulas com chamada salva ──
-    // chamadasFeitas devolve turma, particular e aula extra. Gravação é
-    // de aula de turma: a particular é de uma aluna só, e a aula extra
-    // tem convidadas de turmas diferentes — nos dois casos "quem estava
-    // matriculada naquela turma" não é a pergunta certa.
+    // ── as aulas que já aconteceram, com chamada ou sem ──
+    //
+    // Esta lista saía das chamadas lançadas, e a aula que aconteceu mas
+    // que ninguém lançou não aparecia: nem para colar o link à mão, nem
+    // nos contadores. A aula existe porque está no calendário do ciclo;
+    // a chamada diz quem estava nela.
+    //
+    // Só aula de turma entra. A particular é de uma aluna só, e a aula
+    // extra tem convidadas de turmas diferentes — nos dois casos "quem
+    // estava matriculada naquela turma" não é a pergunta certa.
     // A professora vê as gravações das aulas dela.
     const profVisao = CRM.professoraDaVisao ? CRM.professoraDaVisao() : "";
-    const feitas = (CRM.chamadasFeitas ? CRM.chamadasFeitas(profVisao, 120) : [])
+    const feitas = (CRM.aulasParaGravacao
+      ? CRM.aulasParaGravacao(profVisao, 120)
+      : (CRM.chamadasFeitas ? CRM.chamadasFeitas(profVisao, 120) : []))
       .filter(c => c.tipo === "turma")
       .sort((a, b) => (a.data < b.data ? 1 : -1));
 
@@ -278,7 +285,22 @@ class Component extends DCLogic {
 
       // ── A PASTA DO DRIVE PREENCHE AS AULAS ────────────────────
       ...(() => {
+        // ── A LISTA É DAS TURMAS, E NÃO DAS CHAMADAS ────────────
+        //
+        // Esta lista saía das chamadas já lançadas, e com isso a turma
+        // que ninguém lançou não aparecia: era impossível escolhê-la
+        // para preencher a pasta dela. A escola procurou a Essentials
+        // MON aqui e não achou, tendo as sete gravações na mão. A
+        // turma existe porque está na lista de turmas; a chamada diz
+        // quem estava em cada aula, e não serve de porteira.
         const turmas = [];
+        (CRM.turmasLista ? CRM.turmasLista() : []).forEach(t => {
+          const label = t.nivel + " · " + t.turma;
+          if (turmas.indexOf(label) < 0) turmas.push(label);
+        });
+        turmas.sort((a, b) => a.localeCompare(b));
+        // e o que aparece nas chamadas sem estar na lista de turmas
+        // continua à mão: pode ser turma de ciclo passado
         feitas.forEach(c => { if (c.turma && turmas.indexOf(c.turma) < 0) turmas.push(c.turma); });
         const tSel = this.state.pastaTurma || turmas[0] || "";
         const achados = this.state.pastaAchados;
@@ -286,22 +308,32 @@ class Component extends DCLogic {
         // o que será de fato publicado: o que não tem gravação ainda
         const aPublicar = casados.filter(c => !c.jaTinha);
         const linhas = [];
+        // a ordem da pasta é a ordem das aulas: a linha diz em qual
+        // aula cada arquivo entra, pela posição dele
         casados.forEach(c => linhas.push({
-          quando: CRM.ddmm(c.data),
+          quando: "Aula " + c.n + " · " + CRM.ddmm(c.data),
           estado: c.igual ? "já está publicada, e é esta mesma"
             : c.jaTinha ? "já tem outra gravação publicada · esta não entra"
             : "vai ser publicada nesta aula",
           cor: c.jaTinha ? "var(--color-tertiary-500)" : "var(--color-success-dark)"
         }));
         ((achados && achados.semAula) || []).forEach(x => linhas.push({
-          quando: CRM.ddmm(x.data),
-          estado: "não há chamada desta turma neste dia · a aula precisa existir primeiro",
+          quando: "—",
+          estado: "a pasta tem mais arquivos do que o programa tem aulas · "
+            + String((x.arquivo && x.arquivo.nome) || "").slice(0, 50),
           cor: "var(--color-warning-dark)"
         }));
         ((achados && achados.semData) || []).forEach(x => linhas.push({
           quando: "—",
-          estado: "arquivo sem data no nome: " + String(x.nome || "").slice(0, 60),
+          estado: "arquivo sem data no nome, fora da ordem: "
+            + String(x.nome || "").slice(0, 50),
           cor: "var(--color-tertiary-500)"
+        }));
+        ((achados && achados.semCalendario) || []).forEach(x => linhas.push({
+          quando: "Aula " + x.n,
+          estado: "esta aula não tem data · cole o calendário do ciclo "
+            + "em Programas e a gravação entra",
+          cor: "var(--color-warning-dark)"
         }));
         return {
           pastaRef: this.pastaRef,
@@ -372,7 +404,8 @@ class Component extends DCLogic {
           label: c.turma,
           quando: CRM.ddmm(c.data),
           professora: c.professora || "sem professora",
-          // quem vê o link: as alunas que estavam na chamada daquele dia
+          // quem vê o link: as alunas da chamada daquele dia, e quando
+          // não há chamada, as matriculadas na turma
           publico: c.total + (c.total === 1 ? " aluna" : " alunas"),
           tem: !!g, link: g ? g.link : "#", atual: g ? g.link : "",
           editando, ref: this.refs[chave],
@@ -411,7 +444,7 @@ class Component extends DCLogic {
       vazioTexto: filtro === "sem"
         ? "Todas as aulas dadas têm gravação publicada."
         : (filtro === "com" ? "Nenhuma gravação publicada ainda."
-          : "Nenhuma aula com chamada salva nos últimos 120 dias."),
+          : "Nenhuma aula de turma nos últimos 120 dias."),
       pag
     };
   }
