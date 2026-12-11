@@ -128,7 +128,8 @@ Se o React ainda não estiver baixado:
   tela de Gravações lê a pasta geral do Drive (com a sessão da pessoa),
   acha a pasta de cada turma pelo dia e horário no nome, publica o que
   é novo sem trocar o que já tem, ignora clube, aula particular e
-  arquivo de outro ciclo, e a lista mostra só as turmas com pasta.
+  arquivo de outro ciclo, troca o endereço de pasta colado no lugar
+  do vídeo, e a lista mostra só as turmas com pasta.
 - `painel-da-central.js` — o painel ao lado da fila na Central: o botão
   da pessoa abre o painel sem sair da tela, a mensagem vem do modelo da
   regra com o nome dela, a lista "Outros modelos" traz o repositório

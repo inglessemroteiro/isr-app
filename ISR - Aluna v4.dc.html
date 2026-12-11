@@ -3711,10 +3711,26 @@ class Component extends DCLogic {
         // Reposição, aula extra, e as aulas de uma turma anterior em
         // que ela esteve. Elas têm chamada e não têm sessão: continuam
         // na lista, porque são aulas dela e podem ter gravação.
+        // ── SÓ O CICLO DE AGORA ───────────────────────────────────
+        //
+        // As aulas de agosto e setembro, do ciclo passado, enchiam a
+        // lista de "Aula · sem gravação" antes da sessão 1 deste ciclo.
+        // A escola quer que a aluna veja só o ciclo em que está. O
+        // ciclo começa na primeira sessão do calendário; uma semana de
+        // folga cobre a reposição marcada logo antes dela.
+        const inicioCiclo = (() => {
+          const ds = Object.keys(cadDatas || {}).map(n => cadDatas[n] && cadDatas[n].data)
+            .filter(Boolean).sort();
+          if (!ds.length) return "";
+          const d0 = new Date(ds[0] + "T12:00:00");
+          d0.setDate(d0.getDate() - 7);
+          return CRM.iso ? CRM.iso(d0) : d0.toISOString().slice(0, 10);
+        })();
         (cadLista || []).slice()
           .sort((a, b) => (String(a.data || "") < String(b.data || "") ? -1 : 1))
           .forEach(c => {
             if (!c || !c.data || usadas[c.data]) return;
+            if (inicioCiclo && c.data < inicioCiclo) return;
             const k = chaveDe(c.turma, c.data);
             if (jaTem[k]) return;
             jaTem[k] = true;

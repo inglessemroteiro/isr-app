@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-f",
+  numero: "2026.12.11-g",
   data: "11/12/2026",
-  nota: "As gravações entram sozinhas das pastas do Drive, e a tela de Gravações mostra só as turmas que têm pasta"
+  nota: "A aluna vê só as aulas deste ciclo, e o link de pasta colado numa aula é trocado pelo vídeo"
 };

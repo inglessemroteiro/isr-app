@@ -13739,6 +13739,10 @@
       if (!d) { semCalendario.push({ arquivo: it.arquivo, n: s.n }); return; }
       var g = gravacaoDaAula(alvo, d);
       var atual = (g && g.link) || "";
+      // o endereço de uma PASTA colado no lugar da gravação não é
+      // gravação: a aluna recebe uma lista para procurar dentro. O
+      // arquivo certo entra por cima dele.
+      if (atual && ehPastaDoDrive(atual)) atual = "";
       casados.push({ arquivo: it.arquivo, data: d, turma: alvo, n: s.n,
         titulo: s.titulo || "",
         jaTinha: !!atual, igual: atual === it.arquivo.link });

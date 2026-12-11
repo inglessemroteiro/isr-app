@@ -117,9 +117,14 @@ const P = require("./preparar.js");
     { id: "pC", nome: "CLUB Book Club - T. Gabriela (recurring)", arquivos: [ arq("1Clube", A.d1) ] },
     { id: "pD", nome: "Basic (A1) SUN 3h BR| 7h NL Group Session", arquivos: [] }
   ];
-  // a aula 1 da turma B já tinha gravação colada à mão
-  await p.evaluate((B) => window.ISRCRM.setGravacaoDaAula(B.label, B.d1,
-    "https://drive.google.com/file/d/1ColadaAMao/view", "Aula"), B);
+  // a aula 1 da turma B já tinha gravação colada à mão; na aula 1 da
+  // turma A alguém colou o endereço da PASTA, que não é gravação
+  await p.evaluate(({ A, B }) => {
+    window.ISRCRM.setGravacaoDaAula(B.label, B.d1,
+      "https://drive.google.com/file/d/1ColadaAMao/view", "Aula");
+    window.ISRCRM.setGravacaoDaAula(A.label, A.d1,
+      "https://drive.google.com/drive/u/0/folders/1PastaColadaAAAAAA", "Aula");
+  }, { A, B });
 
   console.log("\n— abrir a tela publica sozinho —");
   await p.goto(P.endereco("ISR - Gravacoes v3.dc.html"));
@@ -138,6 +143,8 @@ const P = require("./preparar.js");
     const g = (l, d) => ((C.gravacaoDaAula(l, d) || {}).link || "");
     return { a1: g(A.label, A.d1), a2: g(A.label, A.d2), b1: g(B.label, B.d1) };
   }, { A, B });
+  T("o endereço da pasta colado na aula 1 foi trocado pelo vídeo",
+    !/folders/.test(gravadas.a1), gravadas);
   T("a aula 1 recebeu a gravação mais antiga do ciclo, e não a de outro ciclo",
     /1A_aula1/.test(gravadas.a1), gravadas);
   T("a aula 2 recebeu a segunda", /1A_aula2/.test(gravadas.a2), gravadas);

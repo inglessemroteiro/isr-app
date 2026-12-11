@@ -460,17 +460,35 @@ const P = require("./preparar.js");
   //
   // É a mesma regra que as gravações já seguem: a aula é dela se ela
   // aparece na chamada.
-  console.log("\n— aula de turma antiga continua sendo dela —");
+  //
+  // MAS SÓ O CICLO DE AGORA. As aulas de agosto e setembro, do ciclo
+  // passado, enchiam a lista de "Aula · sem gravação" antes da sessão
+  // 1. A escola quer que a aluna veja só o ciclo em que está: a aula
+  // de outra turma DENTRO do ciclo (uma reposição, uma troca de turma
+  // no meio dele) continua; a de antes do ciclo, não.
+  console.log("\n— aula de outra turma: só a do ciclo de agora —");
   const mudou = await p.evaluate((s) => {
     const C = window.ISRCRM;
     const antiga = "Antiga Teste · MON 09:00";
-    // uma aula numa turma que ela não tem mais: chamada com ela dentro
+    const t = C.turmasLista().filter((x) => (x.nivel + " · " + x.turma) === s.turma)[0];
+    const ds = Object.values(C.datasDasSessoes(t.id, { encaixarPorOrdem: true }))
+      .map((x) => x && x.data).filter(Boolean).sort();
+    // dois dias depois da primeira aula do ciclo: não cai em sessão
+    const d0 = new Date(ds[0] + "T12:00:00"); d0.setDate(d0.getDate() + 2);
+    const dentro = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
     const pres = {}; pres[s.aId] = "presente";
+    // uma aula do ciclo passado, numa turma que ela não tem mais
     C.salvarChamada(antiga, "2026-03-09", pres, "Gabi Teste", {},
-      { topico: "Aula da turma antiga", sessao: 3 });
+      { topico: "Aula do ciclo passado", sessao: 3 });
     C.setGravacaoDaAula(antiga, "2026-03-09",
+      "https://drive.google.com/file/d/1CicloPassado555/view", "Passado");
+    // e uma reposição noutra turma, dentro deste ciclo
+    C.salvarChamada(antiga, dentro, pres, "Gabi Teste", {},
+      { topico: "Reposição noutra turma", sessao: 1 });
+    C.setGravacaoDaAula(antiga, dentro,
       "https://drive.google.com/file/d/1TurmaAntiga777/view", "Antiga");
-    return { antiga: antiga };
+    return { antiga: antiga, dentro: dentro,
+      rotulo: dentro.slice(8, 10) + "/" + dentro.slice(5, 7) };
   }, semeou);
   await p.setViewportSize({ width: 1280, height: 1400 });
   await p.reload();
@@ -489,14 +507,10 @@ const P = require("./preparar.js");
       .filter(Boolean);
     return { datas: faixa, texto: main.innerText.replace(/\s+/g, " ") };
   });
-  T("a aula da turma antiga entra na lista",
-    comPassado.datas.indexOf("09/03") >= 0, comPassado.datas.slice(0, 14));
-  // A conferência é sobre a POSIÇÃO, e não sobre uma reordenação: o
-  // rótulo é dia/mês, sem ano, e janeiro de 2027 ordenado como texto
-  // cairia antes de dezembro de 2026. O que importa é que a aula
-  // antiga abre a lista, em vez de ser jogada para o fim.
-  T("a aula antiga abre a lista, e não fica no fim",
-    comPassado.datas[0] === "09/03", comPassado.datas.slice(0, 14));
+  T("a aula do ciclo passado não entra na lista",
+    comPassado.datas.indexOf("09/03") < 0, comPassado.datas.slice(0, 14));
+  T("a reposição noutra turma, dentro do ciclo, entra",
+    comPassado.datas.indexOf(mudou.rotulo) >= 0, { procura: mudou.rotulo, datas: comPassado.datas.slice(0, 14) });
   // As datas da turma de agora são semeadas em relação a HOJE, então
   // fixar "10/11" e "01/12" aqui fazia a suíte quebrar sozinha dois
   // dias depois de escrita. A conferência é de ORDEM: o rótulo é
@@ -507,25 +521,25 @@ const P = require("./preparar.js");
     const p = s.split("/"), d = parseInt(p[0], 10), m = parseInt(p[1], 10);
     return (m <= 2 ? m + 12 : m) * 100 + d;
   };
-  const daTurma = comPassado.datas.slice(1).map(ordem);
-  T("e as aulas da turma de agora vêm depois dela, na ordem",
+  const daTurma = comPassado.datas.map(ordem);
+  T("e a lista segue a ordem das datas",
     daTurma.length >= 3 && daTurma.every((v, i) => i === 0 || v > daTurma[i - 1]),
     comPassado.datas.slice(0, 14));
 
   // A data deixou de ser um elemento só: a linha da lista diz "09/03 ·
   // sem gravação", porque dizer a data sem dizer o que há na aula era
   // metade da informação. O clique é na linha que contém a data.
-  const abriuAntiga = await p.evaluate(() => {
+  const abriuAntiga = await p.evaluate((m) => {
     const main = document.querySelector("main") || document.body;
     const alvo = [...main.querySelectorAll("*")]
-      .filter((x) => x.children.length === 0 && /^09\/03\b/.test(x.textContent.trim()))[0];
+      .filter((x) => x.children.length === 0 && x.textContent.trim().indexOf(m.rotulo) === 0)[0];
     if (!alvo) return false;
     // a linha inteira é o que abre a aula: do texto da data sobe-se
     // até encontrar quem escuta o clique
     let no = alvo;
     for (let i = 0; i < 4 && no; i++) { no.click(); no = no.parentElement; }
     return true;
-  });
+  }, mudou);
   await p.waitForTimeout(1200);
   const naAntiga = await p.evaluate(() => ({
     texto: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " "),
@@ -549,10 +563,10 @@ const P = require("./preparar.js");
   await p.waitForTimeout(900);
   const ondeFoi = await p.evaluate((d) => {
     const C = window.ISRCRM;
-    const naAntiga = C.entregaDaTarefa(d.aId, d.antiga, "2026-03-09");
-    const naAtual = C.entregaDaTarefa(d.aId, d.turma, "2026-03-09");
+    const naAntiga = C.entregaDaTarefa(d.aId, d.antiga, d.dentro);
+    const naAtual = C.entregaDaTarefa(d.aId, d.turma, d.dentro);
     return { antiga: naAntiga ? naAntiga.texto : "", atual: naAtual ? naAtual.texto : "" };
-  }, { aId: semeou.aId, antiga: mudou.antiga, turma: semeou.turma });
+  }, { aId: semeou.aId, antiga: mudou.antiga, turma: semeou.turma, dentro: mudou.dentro });
   T("a entrega foi gravada na turma daquela aula",
     /aula antiga/.test(ondeFoi.antiga), ondeFoi);
   T("e não na turma de agora", ondeFoi.atual === "", ondeFoi);
