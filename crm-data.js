@@ -13743,6 +13743,12 @@
       // gravação: a aluna recebe uma lista para procurar dentro. O
       // arquivo certo entra por cima dele.
       if (atual && ehPastaDoDrive(atual)) atual = "";
+      // o link do Drive DESTE MESMO arquivo, que agora também está no
+      // YouTube, dá lugar ao do YouTube: o player do Drive não toca em
+      // muitos navegadores. Link colado à mão de outro vídeo fica.
+      var idDrive = String(it.arquivo.id || "");
+      if (atual && idDrive && atual !== it.arquivo.link
+          && atual.indexOf(idDrive) >= 0 && /youtu/.test(it.arquivo.link)) atual = "";
       casados.push({ arquivo: it.arquivo, data: d, turma: alvo, n: s.n,
         titulo: s.titulo || "",
         jaTinha: !!atual, igual: atual === it.arquivo.link });

@@ -365,8 +365,10 @@ const P = require("./preparar.js");
     && /Foto, PDF, áudio ou vídeo, até 4 MB/.test(tela.texto), tela.texto.slice(0, 1000));
   T("os clubes dela aparecem na mesma página",
     /os meus clubes/i.test(tela.texto), tela.texto.slice(0, 1200));
-  T("e o review continua alcançável",
-    /review/i.test(tela.texto), tela.texto.slice(0, 1200));
+  // a escola não usa mais o cofre de palavras: o cartão de revisão saiu
+  T("e o cartão de revisão não aparece mais",
+    !/nada para revisar|palavras para revisar|no seu cofre|cofre está vazio/i.test(tela.texto),
+    tela.texto.slice(0, 1200));
 
   // ── a entrega, pela tela ─────────────────────────────────────
   const enviou = await p.evaluate(() => {

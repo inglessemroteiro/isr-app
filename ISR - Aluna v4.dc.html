@@ -902,11 +902,6 @@
           </sc-if>
           <div onclick="{{ onIrClubes }}" style="font-size:13px;font-weight:800;color:var(--color-text-light);cursor:pointer">{{ L.verClubes }} →</div>
         </section>
-        <section style="flex:1 1 280px;min-width:0;background:var(--color-neutral-0);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
-          <div style="font-size:12px;font-weight:700;color:var(--color-tertiary-700)">{{ L.semFila }}</div>
-          <div style="font-size:14.5px;line-height:1.55;color:var(--color-primary-900)">{{ aulaReviewLinha }}</div>
-          <div onclick="{{ onIrReview }}" style="font-size:13px;font-weight:800;color:var(--color-text-light);cursor:pointer">{{ L.revComecar }} →</div>
-        </section>
       </div>
     </sc-if>
 
@@ -1875,8 +1870,9 @@ class Component extends DCLogic {
       bibVazio: T("Write your suggestion.", "Escreva a sua sugestão."),
       bibCartao: T("library", "biblioteca"),
       bibCartaoVal: T("Coming soon", "Em breve"),
-      bibCartaoLinha: T("Exercises to practise on your own what each session worked on.",
-        "Exercícios para praticar por conta o que cada sessão trabalhou."),
+      // o mesmo texto da página da biblioteca, o da Gabi
+      bibCartaoLinha: T("Here you will be able to study independently and complement what was learnt in the group classes.",
+        "Aqui você vai poder estudar de forma independente e complementar o que foi aprendido nas aulas em grupo."),
       bibCartaoIr: T("See more", "Saber mais"),
       // ── caderno, arquivo 02 ──
       vaiSaber: T("today you will…", "hoje você vai…"),
@@ -2452,23 +2448,9 @@ class Component extends DCLogic {
       return achado;
     })();
 
-    // A revisão do dia é o quarto item que o arquivo 01 pede na lista
-    // da semana, e era o único que faltava. Só entra quando há palavra
-    // no cofre: antes disso a linha mandaria para uma tela vazia.
-    (() => {
-      const r = (CRM.revisaoDeHoje && CRM.revisaoDeHoje(p.id)) || { devidas: [], total: 0 };
-      if (!r.total) return;
-      const feita = CRM.revisaoFeitaHoje ? CRM.revisaoFeitaHoje(p.id) : false;
-      const faltam = r.devidas.length;
-      week.push(linha(isoDe(hoje0) + "4", feita || faltam === 0,
-        T("Daily review", "Revisão do dia"),
-        r.total + T(" word in your vault", " palavra no seu cofre")
-          + (r.total === 1 ? "" : "s"),
-        feita || faltam === 0
-          ? T("done today", "feita hoje")
-          : faltam + T(" to go", " para hoje"),
-        feita || faltam === 0 ? "feito" : "hoje"));
-    })();
+    // A revisão do dia saiu da lista da semana: a escola não usa mais
+    // o cofre de palavras, e a linha levava a uma tela que a aluna não
+    // conseguia usar.
     week.sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0));
     const feitosNaSemana = week.filter(w => w.feito).length;
     const proxima = seteDias[0] || null;
