@@ -31,6 +31,45 @@
 //   arquivo que a aluna manda com a tarefa.
 const CHAVE = process.env.GOOGLE_API_KEY;
 
+// ── PELO BANCO CENTRAL, E NÃO PELA CHAVE ────────────────────────
+//
+// A chave de API do Google só LISTA o que está dentro de uma pasta
+// pública na busca. As pastas da escola são "qualquer pessoa com o
+// link", e o Google respondeu "insufficientFilePermissions" com tudo
+// certo dos dois lados. Quem enxerga as pastas é a conta da escola, e
+// o Apps Script do banco central roda com ela: é por ele que a leitura
+// passa agora. A chave fica só como caminho de reserva, para quando o
+// banco central não estiver configurado.
+const URL_BASE = process.env.ISR_BASE_URL;
+const CHAVE_BASE = process.env.ISR_BASE_CHAVE || "";
+
+async function viaBase(params) {
+  const sep = URL_BASE.indexOf("?") >= 0 ? "&" : "?";
+  const qs = Object.keys(params).map((k) => k + "=" + encodeURIComponent(params[k])).join("&");
+  let r, corpo = null;
+  try {
+    r = await fetch(URL_BASE + sep + "action=pastasDeGravacao&" + qs
+      + (CHAVE_BASE ? "&chave=" + encodeURIComponent(CHAVE_BASE) : ""), { redirect: "follow" });
+    corpo = await r.json();
+  } catch (e) {
+    return resposta(502, { ok: false, erro: "O banco central não respondeu agora. Tente de novo em instantes." });
+  }
+  // o script antigo não conhece a ação e responde com a ficha dele
+  // ({ ok: true, servico: ... }), sem pastas: isso é "falta publicar"
+  const antigo = !!(corpo && corpo.servico && !corpo.pastas && !corpo.arquivos);
+  if (corpo && corpo.ok && !antigo) return resposta(200, corpo);
+  const erro = String((corpo && (corpo.error || corpo.erro)) || "");
+  if (antigo || /a[çc][ãa]o desconhecida/i.test(erro)) {
+    return resposta(503, { ok: false, erro: "O Apps Script do banco central ainda não sabe ler as pastas do Drive. "
+      + "Cole a versão nova do arquivo apps-script-sistema.js no Apps Script e publique uma nova versão "
+      + "(Implantar → Gerenciar implantações → editar → Nova versão), autorizando o acesso ao Drive." });
+  }
+  if (/chave do sistema/i.test(erro)) {
+    return resposta(502, { ok: false, erro: "O banco central recusou a chave do sistema (ISR_BASE_CHAVE)." });
+  }
+  return resposta(502, { ok: false, erro: erro || "O banco central não conseguiu ler o Drive." });
+}
+
 const CABECALHOS = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store"
@@ -154,13 +193,24 @@ exports.handler = async (event, context) => {
   const usuario = context && context.clientContext && context.clientContext.user;
   if (!usuario) return resposta(401, { ok: false, erro: "sessão necessária" });
 
+  const q = event.queryStringParameters || {};
+  if (URL_BASE) {
+    if (q.raiz) {
+      const raiz = idDaPasta(q.raiz);
+      if (!raiz) return resposta(400, { ok: false, erro: "endereço de pasta do Drive inválido" });
+      return viaBase({ raiz: raiz });
+    }
+    const umaPasta = idDaPasta(q.pasta);
+    if (!umaPasta) return resposta(400, { ok: false, erro: "endereço de pasta do Drive inválido" });
+    return viaBase({ pasta: umaPasta });
+  }
+
   if (!CHAVE) {
     return resposta(503, { ok: false, semChave: true,
       erro: "A chave do Google não está configurada. Ela se chama GOOGLE_API_KEY e "
         + "vai no painel do Netlify, em Site configuration → Environment variables." });
   }
 
-  const q = event.queryStringParameters || {};
   if (q.raiz) return pastasDaRaiz(idDaPasta(q.raiz));
   const pasta = idDaPasta(q.pasta);
   if (!pasta) return resposta(400, { ok: false, erro: "endereço de pasta do Drive inválido" });
