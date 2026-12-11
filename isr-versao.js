@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-d",
+  numero: "2026.12.11-e",
   data: "11/12/2026",
   nota: "A busca na pasta do Drive vai com a sessão de quem está pedindo"
 };
