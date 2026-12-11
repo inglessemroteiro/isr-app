@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.11-a",
+  numero: "2026.12.11-b",
   data: "11/12/2026",
-  nota: "A pasta do Drive entra em ordem: a gravação mais antiga é a aula 1, a seguinte é a aula 2"
+  nota: "A pasta do Drive entra em ordem, e toda turma aparece na lista de Gravações, com chamada ou sem"
 };

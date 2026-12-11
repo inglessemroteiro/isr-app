@@ -278,7 +278,22 @@ class Component extends DCLogic {
 
       // ── A PASTA DO DRIVE PREENCHE AS AULAS ────────────────────
       ...(() => {
+        // ── A LISTA É DAS TURMAS, E NÃO DAS CHAMADAS ────────────
+        //
+        // Esta lista saía das chamadas já lançadas, e com isso a turma
+        // que ninguém lançou não aparecia: era impossível escolhê-la
+        // para preencher a pasta dela. A escola procurou a Essentials
+        // MON aqui e não achou, tendo as sete gravações na mão. A
+        // turma existe porque está na lista de turmas; a chamada diz
+        // quem estava em cada aula, e não serve de porteira.
         const turmas = [];
+        (CRM.turmasLista ? CRM.turmasLista() : []).forEach(t => {
+          const label = t.nivel + " · " + t.turma;
+          if (turmas.indexOf(label) < 0) turmas.push(label);
+        });
+        turmas.sort((a, b) => a.localeCompare(b));
+        // e o que aparece nas chamadas sem estar na lista de turmas
+        // continua à mão: pode ser turma de ciclo passado
         feitas.forEach(c => { if (c.turma && turmas.indexOf(c.turma) < 0) turmas.push(c.turma); });
         const tSel = this.state.pastaTurma || turmas[0] || "";
         const achados = this.state.pastaAchados;
