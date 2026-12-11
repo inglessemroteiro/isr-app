@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-h",
-  data: "10/12/2026",
-  nota: "O calendário do ciclo manda nas datas de todas as turmas, e a chamada deixa de ser bloqueio"
+  numero: "2026.12.11-c",
+  data: "11/12/2026",
+  nota: "A tela de Gravações sai do calendário do ciclo: a aula aparece com chamada lançada ou sem"
 };

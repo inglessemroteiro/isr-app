@@ -95,7 +95,7 @@ const P = require("./preparar.js");
   // O clube "Movie Lovers" é de sábado 20:30 em Amsterdã. Em Jacarta,
   // o encontro é domingo de madrugada — e tem de aparecer no domingo
   // da semana dela, com a data do domingo.
-  const porFuso = {};
+  const porFuso = {}, porFusoClube = {};
   for (const tz of ["America/Sao_Paulo", "Asia/Jakarta"]) {
     const ctx = await P.novoContexto(b, {
       contexto: { timezoneId: tz },
@@ -111,16 +111,25 @@ const P = require("./preparar.js");
     // semeado numa data futura. As datas da semente envelhecem: ao
     // passarem, proximoEncontroDoClube devolve nulo, a semana da
     // aluna fica sem o encontro e seis verificações caíam de uma vez,
-    // sem nada ter mudado no sistema. Agora a suíte põe o encontro no
-    // próximo sábado, que é o dia do clube, e confere a relação entre
-    // os dois relógios.
+    // sem nada ter mudado no sistema. Agora a suíte põe ela mesma o
+    // encontro, e confere a relação entre os dois relógios.
+    //
+    // DOIS dias a partir de hoje, e não o próximo sábado. São dois
+    // limites ao mesmo tempo: para hoje e para amanhã a tela da aluna
+    // escreve "Hoje" e "Amanhã" em vez da data — e está certa em
+    // escrever —, e a semana dela só mostra os sete dias seguintes.
+    // Marcar no próximo sábado caía nos dois: numa sexta-feira o
+    // encontro era "Amanhã" e a suíte não achava data para ler; jogado
+    // para o sábado seguinte, saía da semana e desaparecia da tela. O
+    // dia da semana não importa aqui, porque o que esta suíte verifica
+    // é a conversão de fuso.
     const id = await p.evaluate(() => {
       const C = window.ISRCRM;
       const a = C.getPessoas().filter((x) => x.status === "aluna")[0];
       const cl = C.clubesLista().filter((c) => /movie lovers/i.test(c.nome || ""))[0];
       if (cl) {
         const d = new Date(); d.setHours(0, 0, 0, 0);
-        const ate = (6 - d.getDay() + 7) % 7 || 7;   // o sábado que vem
+        const ate = 2;                               // nem hoje, nem amanhã
         const p2 = (n) => (n < 10 ? "0" : "") + n;
         const dia = (n) => {
           const x = new Date(d); x.setDate(x.getDate() + n * 7);
@@ -136,6 +145,28 @@ const P = require("./preparar.js");
     await p.waitForTimeout(3000);
     const texto = await p.evaluate(() => document.body.innerText);
     porFuso[tz] = texto;
+    // ── A DATA SE LÊ NA TELA DO CLUBE, E NÃO NO CARTÃO DA SEMANA ──
+    //
+    // O cartão da home mostra o próximo encontro, e só dentro da
+    // semana do calendário. Em Jacarta o encontro cai um dia depois
+    // do de São Paulo, e quando o de São Paulo é no domingo o de
+    // Jacarta já é da semana seguinte e some do cartão. Junto com o
+    // "Hoje"/"Amanhã", que a tela escreve em vez da data e escreve
+    // certo, não havia dia nenhum que servisse às duas pontas numa
+    // sexta-feira. A tela do clube lista TODOS os encontros com a
+    // data escrita, e é lá que esta relação se verifica.
+    const bater = (re) => p.evaluate((fonte) => {
+      const alvo = new RegExp(fonte);
+      const el = [...document.querySelectorAll("*")]
+        .filter((x) => x.children.length === 0 && alvo.test(x.textContent || ""))[0];
+      if (el) el.click();
+      return !!el;
+    }, re);
+    await bater("Ver os clubes");
+    await p.waitForTimeout(1800);
+    await bater("Movie Lovers");
+    await p.waitForTimeout(1500);
+    porFusoClube[tz] = await p.evaluate(() => document.body.innerText);
     T(`${tz} · a tela da aluna abre sem erro`, erros.length === 0, erros.slice(0, 2));
     await ctx.close();
   }
@@ -152,18 +183,27 @@ const P = require("./preparar.js");
   // aqui fazia a suíte quebrar sozinha ao virar o mês. O que se
   // verifica é a RELAÇÃO: a mesma hora em dois relógios, e o dia de
   // Jacarta um à frente do de São Paulo.
+  // O primeiro encontro na tela do clube: "dom 13 dez" numa linha e a
+  // hora na seguinte.
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun",
+                 "jul", "ago", "set", "out", "nov", "dez"];
   const encontroDe = (txt) => {
-    const l = txt.split("\n").map((x) => x.trim()).filter(Boolean);
-    const i = l.findIndex((x) => /movie lovers/i.test(x));
-    for (let k = i + 1; k >= 0 && k < i + 4 && k < l.length; k++) {
-      const m = /(\d{2})\/(\d{2}) · (\d{2}:\d{2})/.exec(l[k] || "");
-      if (m) return { dia: +m[1], mes: +m[2], hora: m[3], linha: l[k] };
+    const l = (txt || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    for (let k = 0; k < l.length - 1; k++) {
+      const m = /^[a-zç]{3} (\d{1,2}) ([a-z]{3})$/.exec(l[k]);
+      if (!m || MESES.indexOf(m[2]) < 0) continue;
+      const h = /^(\d{2}:\d{2})$/.exec(l[k + 1]);
+      if (!h) continue;
+      return { dia: +m[1], mes: MESES.indexOf(m[2]) + 1, hora: h[1],
+        linha: l[k] + " · " + l[k + 1] };
     }
     return null;
   };
-  const eSp = encontroDe(sp), eJk = encontroDe(jk);
-  T("São Paulo · o encontro aparece com dia e hora", !!eSp, linhaDe(sp));
-  T("Jacarta · o encontro aparece com dia e hora", !!eJk, linhaDe(jk));
+  const clSp = porFusoClube["America/Sao_Paulo"] || "";
+  const clJk = porFusoClube["Asia/Jakarta"] || "";
+  const eSp = encontroDe(clSp), eJk = encontroDe(clJk);
+  T("São Paulo · o encontro aparece com dia e hora", !!eSp, clSp.slice(0, 160));
+  T("Jacarta · o encontro aparece com dia e hora", !!eJk, clJk.slice(0, 160));
   T("São Paulo · a hora é 16:30", !!eSp && eSp.hora === "16:30", eSp);
   T("Jacarta · a hora é 02:30", !!eJk && eJk.hora === "02:30", eJk);
   T("Jacarta · a data é o dia seguinte ao de São Paulo",
@@ -172,8 +212,8 @@ const P = require("./preparar.js");
   T("Jacarta · nenhum '(+1)' sobrou na tela da aluna", jk.indexOf("(+1)") < 0,
     linhaDe(jk));
   T("Jacarta · a data de quem conduz não aparece com a hora dela",
-    !!eSp && !!eJk && !(new RegExp(String(eSp.dia).padStart(2, "0") + "\\/"
-      + String(eSp.mes).padStart(2, "0") + " · 02:30").test(jk)), linhaDe(jk));
+    !!eSp && !!eJk && !(new RegExp("^[a-zç]{3} " + eSp.dia + " "
+      + MESES[eSp.mes - 1] + "$", "m").test(clJk)), eJk);
 
   // ── A HORA ESCRITA À MÃO ──────────────────────────────────────
   //

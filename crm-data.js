@@ -13640,55 +13640,111 @@
     }
     return "";
   }
-  // Casa os arquivos da pasta com as aulas DESTA turma.
+  // ── AS AULAS QUE PRECISAM DE GRAVAÇÃO ─────────────────────────
   //
-  // A aula é a que tem chamada naquela data: é a chamada que diz que
-  // a aula aconteceu e quem estava nela. Arquivo cuja data não tem
-  // chamada fica de fora, e a tela mostra isso — pode ser aula que
-  // ninguém lançou, e aí o buraco é outro.
+  // A tela de Gravações montava a lista dela a partir das CHAMADAS
+  // lançadas, e com isso a aula que aconteceu mas que ninguém lançou
+  // não aparecia em lugar nenhum: nem para colar o link à mão, nem nos
+  // contadores de "sem gravação". A escola tinha as gravações na mão e
+  // a tela dizia que não havia aula.
+  //
+  // A aula existe porque está no calendário do ciclo. A chamada diz
+  // quem estava nela, e não serve de porteira. Esta lista sai do
+  // calendário de cada turma, e as chamadas de turmas que não estão
+  // mais na lista — ciclo passado — continuam vindo junto.
+  function aulasParaGravacao(professora, dias) {
+    var n = dias || 120;
+    var desde = addDays(-n), hoje = iso(today());
+    var out = [], vistas = {};
+    turmasLista().forEach(function (u) {
+      var label = u.nivel + " · " + u.turma;
+      if (professora && (u.teacher || "") !== professora) return;
+      var sessoes = planoSessoes(u.id) || [];
+      var datas = datasDasSessoes(u.id);
+      sessoes.forEach(function (s) {
+        if (!s || !s.n) return;
+        var d = datas[s.n] && datas[s.n].data;
+        // aula que ainda não aconteceu não precisa de gravação
+        if (!d || d < desde || d > hoje) return;
+        var k = label + "|" + d;
+        if (vistas[k]) return;
+        vistas[k] = 1;
+        var ch = getChamada(label, d);
+        var total = 0;
+        if (ch) {
+          total = Object.keys(ch.presencas || {}).length;
+        } else {
+          // sem chamada, quem vê o link são as matriculadas na turma
+          total = (alunasDaTurma(label, d) || []).length;
+        }
+        out.push({ turma: label, data: d, tipo: "turma",
+          professora: u.teacher || "", turmaId: u.id,
+          sessao: s.n, titulo: s.titulo || "",
+          temChamada: !!ch, total: total });
+      });
+    });
+    // o que só existe nas chamadas: turma de ciclo passado, por exemplo
+    chamadasFeitas(professora, n).forEach(function (c) {
+      if (!c || c.tipo !== "turma") return;
+      var k = c.turma + "|" + c.data;
+      if (vistas[k]) return;
+      vistas[k] = 1;
+      out.push({ turma: c.turma, data: c.data, tipo: "turma",
+        professora: c.professora || "", turmaId: c.turmaId || "",
+        sessao: 0, titulo: "", temChamada: true, total: c.total || 0 });
+    });
+    return out.sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  }
+  // Casa os arquivos da pasta com as aulas DESTA turma, por POSIÇÃO.
+  //
+  // A regra da escola é esta, e só esta: a primeira gravação da pasta
+  // é a aula 1, a segunda é a aula 2, e assim por diante. A pasta de
+  // uma turma guarda as gravações dela na ordem em que aconteceram.
+  //
+  // Antes isto casava pela data do nome do arquivo com a data da aula,
+  // e era o item de bloqueio: um feriado, uma aula remarcada ou uma
+  // chamada não lançada desencontravam as duas datas, e a gravação
+  // ficava de fora mesmo estando na pasta certa, na ordem certa. A
+  // data do nome continua servindo para UMA coisa: ordenar a pasta.
   function casarGravacoesComAulas(turmaLabel, arquivos) {
     var alvo = String(turmaLabel || "");
-    var porData = {};
-    var m = chamadasAll();
-    Object.keys(m).forEach(function (k) {
-      var ch = m[k];
-      if (!ch || ch.turma !== alvo || !ch.data) return;
-      porData[ch.data] = ch;
-    });
-    // ── A AULA DO CALENDÁRIO TAMBÉM RECEBE ────────────────────
-    //
-    // Exigir chamada aqui era o item de bloqueio: a escola publicava
-    // sete gravações e seis ficavam de fora porque ninguém tinha
-    // lançado a chamada daqueles dias. A aula existe porque está no
-    // calendário do ciclo; a chamada diz quem estava nela.
     var turmaReg = turmasLista().filter(function (x) {
       return (x.nivel + " · " + x.turma) === alvo;
     })[0] || null;
-    if (turmaReg) {
-      (planoSessoes(turmaReg.id) || []).forEach(function (sx) {
-        if (!sx || !sx.n || !sx.semanaIni) return;
-        var dt = diaDaTurmaNaSemana(turmaReg, sx.semanaIni, sx.semanaFim);
-        if (dt && !porData[dt]) porData[dt] = { turma: alvo, data: dt, doCalendario: true };
-      });
-    }
-    var casados = [], semAula = [], semData = [];
+    // A ORDEM DA PASTA: a data no nome do arquivo, da mais antiga para
+    // a mais recente. Arquivo sem data no nome NÃO entra na fila: não
+    // há como saber que lugar ele ocupa, e enfiá-lo no fim empurraria
+    // uma gravação para a aula errada.
+    var fila = [], semData = [];
     (arquivos || []).forEach(function (a) {
       if (!a || !a.link) return;
-      var d = dataNoNomeDaGravacao(a.nome);
-      if (!d) { semData.push(a); return; }
-      var ch = porData[d];
-      if (!ch) { semAula.push({ arquivo: a, data: d }); return; }
-      // a gravação não mora na chamada: mora na lista de gravações,
-      // sob o par turma+data. Ler o campo errado aqui fazia o lote
-      // achar que nenhuma aula tinha gravação, e escrever por cima de
-      // todas elas
+      var q = dataNoNomeDaGravacao(a.nome);
+      if (!q) { semData.push({ arquivo: a, nome: a.nome || "" }); return; }
+      fila.push({ arquivo: a, quando: q });
+    });
+    fila.sort(function (x, y) { return x.quando < y.quando ? -1 : 1; });
+    // As aulas desta turma, na ordem do número da sessão.
+    var sessoes = (turmaReg ? planoSessoes(turmaReg.id) || [] : [])
+      .filter(function (s) { return s && s.n; })
+      .sort(function (a, b) { return a.n - b.n; });
+    var datas = turmaReg ? datasDasSessoes(turmaReg.id) : {};
+    var casados = [], semAula = [], semCalendario = [];
+    fila.forEach(function (it, i) {
+      var s = sessoes[i];
+      // mais arquivos do que aulas: o que sobra não tem aula
+      if (!s) { semAula.push({ arquivo: it.arquivo, data: it.quando }); return; }
+      var d = (datas[s.n] && datas[s.n].data) || "";
+      // a gravação mora sob o par turma+data: aula sem data não tem
+      // onde receber
+      if (!d) { semCalendario.push({ arquivo: it.arquivo, n: s.n }); return; }
       var g = gravacaoDaAula(alvo, d);
       var atual = (g && g.link) || "";
-      casados.push({ arquivo: a, data: d, turma: alvo,
-        jaTinha: !!atual, igual: atual === a.link });
+      casados.push({ arquivo: it.arquivo, data: d, turma: alvo, n: s.n,
+        titulo: s.titulo || "",
+        jaTinha: !!atual, igual: atual === it.arquivo.link });
     });
-    casados.sort(function (x, y) { return x.data < y.data ? 1 : -1; });
-    return { casados: casados, semAula: semAula, semData: semData };
+    return { casados: casados, semAula: semAula, semData: semData,
+      semCalendario: semCalendario };
   }
   // Grava o que foi casado. Por padrão não escreve por cima do que já
   // existe: a escola pode ter colado à mão a gravação certa de uma
@@ -13702,7 +13758,7 @@
       if (c.igual) { pulados++; return; }
       if (c.jaTinha && !opcoes.porCima) { pulados++; return; }
       setGravacaoDaAula(c.turma, c.data, c.arquivo.link,
-        "Aula de " + ddmm(c.data));
+        c.n ? "Aula " + c.n : "Aula de " + ddmm(c.data));
       n++;
     });
     return { ok: true, gravadas: n, pulados: pulados };
@@ -20555,6 +20611,7 @@
     // a pasta do Drive vira as gravações das aulas
     idDaPastaDoDrive: idDaPastaDoDrive,
     dataNoNomeDaGravacao: dataNoNomeDaGravacao,
+    aulasParaGravacao: aulasParaGravacao,
     casarGravacoesComAulas: casarGravacoesComAulas,
     aplicarGravacoesDaPasta: aplicarGravacoesDaPasta,
     favoritosDaAluna: favoritosDaAluna, ehFavorita: ehFavorita,
