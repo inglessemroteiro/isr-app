@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.10-h",
-  data: "10/12/2026",
-  nota: "O calendário do ciclo manda nas datas de todas as turmas, e a chamada deixa de ser bloqueio"
+  numero: "2026.12.11-a",
+  data: "11/12/2026",
+  nota: "A pasta do Drive entra em ordem: a gravação mais antiga é a aula 1, a seguinte é a aula 2"
 };

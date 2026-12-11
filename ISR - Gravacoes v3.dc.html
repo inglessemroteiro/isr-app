@@ -57,7 +57,7 @@
     <section class="isr-cartao" style="padding: 18px 22px; display: flex; flex-direction: column; gap: 12px;">
       <div>
         <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); font-weight: 500;">Preencher a partir da pasta do Drive</div>
-        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Cole o endereço da pasta de uma turma. O sistema lê a data no nome de cada arquivo e publica cada gravação na aula daquele dia. O que já tem gravação não é trocado.</p>
+        <p style="margin: 6px 0 0; font-size: 12.5px; color: var(--color-primary-800); line-height: 1.6;">Cole o endereço da pasta de uma turma. O sistema põe os arquivos em ordem, da gravação mais antiga para a mais recente, e segue a ordem das aulas: a primeira gravação é a aula 1, a segunda é a aula 2, e assim por diante. O que já tem gravação não é trocado.</p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
         <select class="isr-campo" onchange="{{ onPastaTurma }}" style="padding: 10px 12px; font-size: 12.5px; min-width: 220px">
@@ -286,22 +286,32 @@ class Component extends DCLogic {
         // o que será de fato publicado: o que não tem gravação ainda
         const aPublicar = casados.filter(c => !c.jaTinha);
         const linhas = [];
+        // a ordem da pasta é a ordem das aulas: a linha diz em qual
+        // aula cada arquivo entra, pela posição dele
         casados.forEach(c => linhas.push({
-          quando: CRM.ddmm(c.data),
+          quando: "Aula " + c.n + " · " + CRM.ddmm(c.data),
           estado: c.igual ? "já está publicada, e é esta mesma"
             : c.jaTinha ? "já tem outra gravação publicada · esta não entra"
             : "vai ser publicada nesta aula",
           cor: c.jaTinha ? "var(--color-tertiary-500)" : "var(--color-success-dark)"
         }));
         ((achados && achados.semAula) || []).forEach(x => linhas.push({
-          quando: CRM.ddmm(x.data),
-          estado: "não há chamada desta turma neste dia · a aula precisa existir primeiro",
+          quando: "—",
+          estado: "a pasta tem mais arquivos do que o programa tem aulas · "
+            + String((x.arquivo && x.arquivo.nome) || "").slice(0, 50),
           cor: "var(--color-warning-dark)"
         }));
         ((achados && achados.semData) || []).forEach(x => linhas.push({
           quando: "—",
-          estado: "arquivo sem data no nome: " + String(x.nome || "").slice(0, 60),
+          estado: "arquivo sem data no nome, fora da ordem: "
+            + String(x.nome || "").slice(0, 50),
           cor: "var(--color-tertiary-500)"
+        }));
+        ((achados && achados.semCalendario) || []).forEach(x => linhas.push({
+          quando: "Aula " + x.n,
+          estado: "esta aula não tem data · cole o calendário do ciclo "
+            + "em Programas e a gravação entra",
+          cor: "var(--color-warning-dark)"
         }));
         return {
           pastaRef: this.pastaRef,
