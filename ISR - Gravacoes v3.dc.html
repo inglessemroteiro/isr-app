@@ -364,15 +364,27 @@ class Component extends DCLogic {
             this.setState({ pastaBuscando: true, pastaAviso: "", pastaAchados: null });
             let r = null, corpo = null;
             try {
-              r = await fetch("/.netlify/functions/gravacoes-da-pasta?pasta="
-                + encodeURIComponent(link));
+              // A função pede a sessão de quem está pedindo, e o token
+              // dela não anda sozinho no fetch: ia sem o cabeçalho e a
+              // função respondia "sessão necessária" a quem estava
+              // logada. chamarFuncao é quem anexa o token.
+              r = CRM.chamarFuncao
+                ? await CRM.chamarFuncao("gravacoes-da-pasta?pasta="
+                    + encodeURIComponent(link), { method: "GET" })
+                : await fetch("/.netlify/functions/gravacoes-da-pasta?pasta="
+                    + encodeURIComponent(link));
               corpo = await r.json();
             } catch (e) { corpo = null; }
             this.setState({ pastaBuscando: false });
             if (!corpo || !corpo.ok) {
+              // "sessão necessária" é o que a função responde, e não
+              // diz a quem lê o que fazer a respeito
+              const seca = (corpo && corpo.erro) || "";
               return this.setState({ pastaAvisoRuim: true,
-                pastaAviso: (corpo && corpo.erro)
-                  || "Não foi possível ler a pasta agora." });
+                pastaAviso: /sess[ãa]o necess[áa]ria/i.test(seca)
+                  ? "A sua sessão da equipe venceu. Saia e entre de novo no sistema, "
+                    + "e volte a esta tela."
+                  : (seca || "Não foi possível ler a pasta agora.") });
             }
             const achou = CRM.casarGravacoesComAulas(tSel, corpo.arquivos || []);
             const quantos = (corpo.arquivos || []).length;
