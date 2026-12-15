@@ -1964,7 +1964,9 @@ class Component extends DCLogic {
         const vivo = !!(viva && viva.estado === "ao_vivo");
         const noDia = dia === hojeIso;
         return {
-          planoTemAoVivo: vale,
+          // Dez/2026: sem "Começar aula" (pedido da Gabi). O botão só
+          // aparece para encerrar uma aula que já estava aberta.
+          planoTemAoVivo: vale && vivo,
           planoAoVivoLabel: vivo
             ? Tr("End class", "Encerrar aula")
             : "\u25b6 " + Tr("Start class", "Começar aula"),
@@ -1983,7 +1985,7 @@ class Component extends DCLogic {
             }
             this.bump();
           },
-          planoAoVivoNota: vale,
+          planoAoVivoNota: vale && vivo,
           // ── ABERTA, MAS SEM ROTEIRO PUBLICADO ──
           //
           // Começar abre o caderno para escrita; publicar é o que põe

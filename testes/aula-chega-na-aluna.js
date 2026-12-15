@@ -190,17 +190,15 @@ const P = require("./preparar.js");
   });
   T("existe sessão sem roteiro publicado para o teste", !!semPlano, semPlano);
   if (semPlano) {
+    // Dez/2026: o "Começar aula" saiu das telas. A aula aberta por
+    // outro caminho ainda tem de avisar quando o roteiro não está
+    // publicado: abre-se pelo CRM e confere-se a tela do plano.
+    await p3.evaluate((s) => window.ISRCRM.iniciarAula(s.label, s.data, "Gabi", s.n), semPlano);
     await p3.evaluate((n) => {
       const chip = [...document.querySelectorAll("main span")]
         .filter(x => x.children.length === 2 && x.textContent.trim().indexOf("S" + n) === 0)[0];
       if (chip) chip.click();
     }, semPlano.n);
-    await p3.waitForTimeout(1400);
-    await p3.evaluate(() => {
-      const bt = [...document.querySelectorAll("main button")]
-        .filter(x => /Começar aula/.test(x.textContent.trim()))[0];
-      if (bt) bt.click();
-    });
     await p3.waitForTimeout(1600);
     const aviso = await p3.evaluate(() => (document.querySelector("main") || document.body)
       .innerText.replace(/\s+/g, " "));
