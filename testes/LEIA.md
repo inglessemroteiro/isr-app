@@ -31,6 +31,14 @@ Se o React ainda não estiver baixado:
 
 ## O que cada suíte guarda
 
+- `ponto-da-aula.js` — o ponto da aula: de dezembro de 2026 em diante
+  toda aula dada conta na folha, sem depender da chamada; FEITO, FALTA,
+  CANCELADA PELA ESCOLA e CANCELADA contam, REMARCADA conta na data
+  nova (que aparece na agenda), SUBSTITUIÇÃO conta para quem deu a
+  aula; aula sem ponto conta automaticamente e a folha avisa; meses
+  anteriores seguem a régua antiga; o ponto sobe na sincronização e
+  entra na cópia; no Painel, a aula de hoje ganha FEITO quando chega a
+  hora, com desfazer e as outras situações.
 - `senha-provisoria.js` — a senha provisória, para quando o link do
   e-mail não chega: só gestora, operação e comercial geram (senha de
   quem é da Equipe, só a gestora), só para e-mail que está numa ficha

@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.15-a",
+  numero: "2026.12.15-b",
   data: "15/12/2026",
-  nota: "Senha provisória gerada na ficha, com troca obrigatória no primeiro acesso"
+  nota: "Ponto da aula: botão FEITO na agenda de hoje e toda aula dada conta na folha"
 };

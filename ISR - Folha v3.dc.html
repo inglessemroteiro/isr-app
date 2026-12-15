@@ -356,6 +356,13 @@ class Component extends DCLogic {
           bg: "rgba(207,107,92,0.12)", fg: "var(--color-error)" });
         if (t.abaixoDoMinimo) alertas.push({ label: "Faltam " + t.faltamAlunas + " para o mínimo de " + CRM.MINIMO_TURMA,
           bg: "rgba(207,107,92,0.12)", fg: "var(--color-error)" });
+        // Aula sem ponto conta sozinha — ninguém perde pagamento por
+        // esquecer o FEITO. O aviso é para a gestão conferir antes de
+        // fechar: é por aqui que aparece a aula cancelada que ninguém
+        // marcou.
+        if (t.semPonto) alertas.push({ label: t.semPonto + (t.semPonto === 1
+            ? " aula sem ponto · contou automaticamente, confira" : " aulas sem ponto · contaram automaticamente, confira"),
+          bg: "var(--color-warning-light)", fg: "var(--color-warning-dark)" });
         if (t.inadimplentes) alertas.push({ label: t.inadimplentes + " em aberto · não afeta o pagamento",
           bg: "var(--color-button-secondary)", fg: "var(--color-tertiary-500)" });
         if (t.moedaMista) alertas.push({ label: "Euro a " + $(cfg.cambioEur),
