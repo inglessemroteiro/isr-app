@@ -1,5 +1,9 @@
 // Liberar a aula, onde a aula está.
 //
+// Dez/2026: o "Começar aula" saiu do plano a pedido da Gabi. Esta suíte
+// agora guarda que ele não volta, e que uma aula já aberta ainda se
+// encerra pela tela do plano. (O texto abaixo conta a história.)
+//
 // Publicar o plano e liberar a aula são duas coisas, e a tela tratava
 // só da primeira. Publicar faz a aluna LER a aula. Liberar faz o
 // caderno dela abrir para ESCREVER — é o que iniciarAula marca, e é o
@@ -65,48 +69,27 @@ const P = require("./preparar.js");
   const texto = () => p.evaluate(() => (document.querySelector("main") || document.body)
     .innerText.replace(/\s+/g, " "));
 
-  console.log("— a aula de hoje traz os botões —");
+  console.log("— a aula de hoje, sem Começar aula —");
+  // Dez/2026: a Gabi pediu para tirar o "Começar aula" do plano. O
+  // botão só aparece para ENCERRAR uma aula que já estava aberta.
   let bts = await botoes();
-  T("o botão de começar a aula está na tela do plano",
-    bts.some(t => /Começar aula/.test(t)), bts);
-  T("e o de fazer a chamada também", bts.some(t => /Fazer chamada/.test(t)), bts);
+  T("não há mais botão de começar a aula no plano",
+    !bts.some(t => /Começar aula/.test(t)), bts);
+  T("o de fazer a chamada continua", bts.some(t => /Fazer chamada/.test(t)), bts);
   T("sem tirar o Ajustar de lugar", bts.some(t => /Ajustar/.test(t)), bts);
 
-  let t = await texto();
-  T("a tela separa publicar de liberar",
-    /Publicar abre esta aula para leitura\. Começar abre o caderno das alunas para escrita/.test(t),
-    (t.match(/.{0,10}Publicar abre.{0,100}/) || [""])[0]);
-
-  console.log("\n— o toque libera, e o caderno abre —");
-  const antes = await p.evaluate((a) => window.ISRCRM.aulaViva(a.label, a.hoje).estado,
-    { label: alvo.comHoje.label, hoje: alvo.hoje });
-  T("antes do toque a aula não começou", antes === "nao_comecou", { antes });
-  await p.evaluate(() => {
-    const bt = [...document.querySelectorAll("main button")]
-      .filter(x => /Começar aula/.test(x.textContent))[0];
-    if (bt) bt.click();
-  });
-  await p.waitForTimeout(1300);
-  const vivo = await p.evaluate((a) => window.ISRCRM.aulaViva(a.label, a.hoje).estado,
-    { label: alvo.comHoje.label, hoje: alvo.hoje });
-  T("depois do toque a aula está ao vivo", vivo === "ao_vivo", { vivo });
+  console.log("\n— aula que já estava aberta se encerra daqui —");
+  await p.evaluate((a) => window.ISRCRM.iniciarAula(a.label, a.hoje, "Gabi", a.n),
+    { label: alvo.comHoje.label, hoje: alvo.hoje, n: alvo.comHoje.n });
+  await p.reload();
+  await p.waitForTimeout(3000);
   bts = await botoes();
-  T("e o botão vira Encerrar", bts.some(t => /Encerrar aula/.test(t))
+  T("aberta, aparece Encerrar", bts.some(t => /Encerrar aula/.test(t))
     && !bts.some(t => /Começar aula/.test(t)), bts);
-  t = await texto();
-  // Aberta, a tela diz o estado do caderno — e diz qual dos dois
-  // estados é. Com o roteiro publicado: "Caderno aberto para
-  // escrita". Sem ele, e é o caso desta sessão, o caderno abre VAZIO,
-  // e a tela passou a dizer isso em vez de deixar a professora achar
-  // que estava tudo no lugar. Ver testes/aula-chega-na-aluna.js.
-  T("a tela diz que o caderno está aberto",
+  const t = await texto();
+  T("e a tela diz que o caderno está aberto",
     /Caderno aberto para escrita|O caderno está aberto/.test(t),
     (t.match(/.{0,10}(Caderno aberto para escrita|O caderno está aberto).{0,90}/) || [""])[0]);
-  T("e, sem roteiro publicado, que ele abre sem pergunta",
-    /roteiro desta sessão não está publicado/.test(t),
-    (t.match(/.{0,10}roteiro desta sessão.{0,90}/) || [""])[0]);
-
-  console.log("\n— encerrar fecha o caderno —");
   await p.evaluate(() => {
     const bt = [...document.querySelectorAll("main button")]
       .filter(x => /Encerrar aula/.test(x.textContent))[0];
@@ -115,29 +98,7 @@ const P = require("./preparar.js");
   await p.waitForTimeout(1300);
   const fechada = await p.evaluate((a) => window.ISRCRM.aulaViva(a.label, a.hoje).estado,
     { label: alvo.comHoje.label, hoje: alvo.hoje });
-  T("a aula sai do ar", fechada === "encerrada", { fechada });
-
-  console.log("\n— a sessão de outro dia também se libera —");
-  // na mesma turma, a sessão seguinte: a faixa de cima troca de sessão
-  const trocou = await p.evaluate((n) => {
-    const chip = [...document.querySelectorAll("main span")]
-      .filter(x => x.children.length === 2
-        && x.textContent.trim().indexOf("S" + (n + 1)) === 0)[0];
-    if (!chip) return false;
-    chip.click();
-    return true;
-  }, alvo.comHoje.n);
-  await p.waitForTimeout(1400);
-  T("a faixa troca para a sessão seguinte", trocou, { trocou });
-  const bts2 = await botoes();
-  T("o botão de começar continua lá",
-    bts2.some(t => /Começar aula/.test(t)), bts2);
-  const t2 = await texto();
-  T("e a tela diz de que dia é essa sessão",
-    /Sessão marcada para \d{2}\/\d{2}/.test(t2),
-    (t2.match(/.{0,10}Sessão marcada para.{0,70}/) || [""])[0]);
-  T("sem dizer que não dá para começar",
-    !/não é possível|só no dia|aguarde/i.test(t2), (t2.match(/.{0,60}só no dia.{0,40}/) || [""])[0]);
+  T("encerrar tira a aula do ar", fechada === "encerrada", { fechada });
 
   T("nenhum erro de página", erros.length === 0, erros);
   await b.close();
