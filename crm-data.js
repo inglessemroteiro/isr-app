@@ -7062,6 +7062,8 @@
     // nenhuma outra chave, e ficava de fora de uma cópia que se chama
     // "contém tudo"
     "isr_gravacoes_v1",
+    // o ponto das aulas mexe em pagamento: cópia de tudo leva junto
+    "isr_pontos_v1",
     // o erro reportado é o histórico de o que deu errado e quando: é
     // ele que diz se um defeito voltou
     "isr_reportes_v1",
@@ -7478,6 +7480,8 @@
       resgates: resgatesAll(), recompensasFora: recompensasForaAll(),
       // a chamada do clube vale a mesma coisa: é ela que diz quem faltou
       clubeChamadas: clubeChamadasAll(), clubeForum: forumAll(),
+      // o ponto das aulas: é ele que diz à folha o que foi dado
+      pontos: pontosAll(),
       // o que a aluna pede de clube novo é decisão de grade: tem de
       // chegar na escola, não ficar no aparelho dela
       clubeSugestoes: sugestoesRaw(),
@@ -7528,6 +7532,7 @@
     grava(REVISAO_KEY, d.revisaoDias); grava(ANUNCIOS_KEY, d.anuncios);
     grava(RESGATES_KEY, d.resgates); grava(RECOMPENSAS_OFF_KEY, d.recompensasFora);
     grava(CLUBE_CHAMADAS_KEY, d.clubeChamadas); grava(FORUM_KEY, d.clubeForum);
+    grava(PONTOS_KEY, d.pontos);
     grava(SUGESTOES_KEY, d.clubeSugestoes);
     grava(SYLLABUS_KEY, d.syllabus); grava(PLANOS_KEY, d.planos);
     grava(PROGRAMAS_EST_KEY, d.programasEstudo);
@@ -7595,6 +7600,7 @@
       // lista de ids, sem carimbo por registro: vale a última edição
       recompensasFora: local.recompensasFora,
       clubeChamadas: mesclarMapa(local.clubeChamadas, remoto.clubeChamadas),
+      pontos: mesclarMapa(local.pontos, remoto.pontos),
       // o fórum é um mapa de tópicos com _v por tópico: a resposta que
       // a aluna escreveu no celular e a que a professora escreveu no
       // computador são o mesmo tópico, e vale a mais recente
@@ -10168,6 +10174,7 @@
   // a forma cheia. Com nenhuma substituição registrada — que é o caso
   // de todo mês já fechado —, as duas dão o mesmo número.
   function aulasDadasNoMes(turmaLabel, mesKey, semSubstituta) {
+    if (mesKey >= REGRA_PONTO_DESDE) return aulasDadasPeloPonto(turmaLabel, mesKey, semSubstituta);
     var m = chamadasAll(), n = 0, comTarefa = 0, cobertas = 0;
     Object.keys(m).forEach(function (k) {
       var ch = m[k];
@@ -10186,6 +10193,7 @@
   // As aulas que esta pessoa cobriu no mês, como substituta. Elas não
   // estão em turma nenhuma dela — é por aqui que entram na folha.
   function aulasCobertasNoMes(nome, mesKey) {
+    if (mesKey >= REGRA_PONTO_DESDE) return aulasCobertasPeloPonto(nome, mesKey);
     var n = String(nome || "");
     var m = chamadasAll();
     var out = [];
@@ -10199,6 +10207,234 @@
       out.push({ turma: s.turma, data: s.data, noLugarDe: s.pedidoPor });
     });
     return { aulas: out.length, lista: out };
+  }
+
+  // ── O PONTO DA AULA ───────────────────────────────────────────
+  //
+  // A folha contava a CHAMADA: aula sem chamada salva, ou com a
+  // chamada reaberta, ou sem tópico, não entrava. A chamada virou uma
+  // trava — e o que a escola quer é outra coisa: toda aula dada
+  // conta. O que falta saber é só se ela foi dada.
+  //
+  // Por isso o ponto. Na agenda do dia, quando chega a hora, a aula
+  // ganha "FEITO", e um toque registra o dia e a hora. Se a aula não
+  // foi normal, a professora diz o que houve:
+  //
+  //   FEITO                 aula dada                     conta
+  //   FALTA                 a aluna não veio              conta
+  //   CANCELADA PELA ESCOLA a escola cancelou             conta
+  //   CANCELADA             a aluna cancelou sem aviso    conta
+  //   REMARCADA             vai para outra data           não conta aqui;
+  //                                                       conta na data nova
+  //   SUBSTITUIÇÃO          outra professora deu a aula   conta para a substituta
+  //
+  // E a aula sem ponto NENHUM conta sozinha, como na escala: ninguém
+  // perde pagamento por esquecer de tocar num botão. Na folha ela
+  // aparece como "sem ponto", para a gestão olhar antes de fechar.
+  //
+  // A chamada continua existindo — presença, tópico, lição de casa —,
+  // mas é anotação da aula, e não decide mais se a aula foi paga.
+  //
+  // Vale a partir de dezembro de 2026. Os meses anteriores continuam
+  // contados como foram contados quando a folha deles foi fechada:
+  // mudar a régua para trás mudaria pagamento já feito.
+  var REGRA_PONTO_DESDE = "2026-12";
+  var PONTOS_KEY = "isr_pontos_v1";
+  var PONTO_SITUACOES = {
+    feito: { label: "FEITO", texto: "aula dada", conta: true },
+    falta: { label: "FALTA", texto: "a aluna não veio", conta: true },
+    cancelada_escola: { label: "CANCELADA PELA ESCOLA", texto: "a escola cancelou", conta: true },
+    cancelada: { label: "CANCELADA", texto: "a aluna cancelou sem aviso", conta: true },
+    remarcada: { label: "REMARCADA", texto: "vai para outra data", conta: false },
+    substituicao: { label: "SUBSTITUIÇÃO", texto: "outra professora deu a aula", conta: true }
+  };
+  function pontosAll() {
+    try { return JSON.parse(localStorage.getItem(PONTOS_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function pontosSaveLocal(m) {
+    try { localStorage.setItem(PONTOS_KEY, JSON.stringify(m || {})); } catch (e) {}
+  }
+  // o ponto desfeito fica como registro vazio, com carimbo: apagar a
+  // chave faria o puxe seguinte trazer de volta o ponto do servidor
+  function getPonto(turmaLabel, dataIso) {
+    var p = pontosAll()[turmaLabel + "|" + dataIso] || null;
+    return p && p.status ? p : null;
+  }
+  function baterPonto(turmaLabel, dataIso, status, extra) {
+    extra = extra || {};
+    if (!turmaLabel || !dataIso) return { ok: false, erro: "Aula sem turma ou sem data." };
+    if (status && !PONTO_SITUACOES[status]) return { ok: false, erro: "Situação desconhecida." };
+    if (status === "remarcada") {
+      var nova = String(extra.novaData || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(nova)) return { ok: false, erro: "Escolha a data nova da aula." };
+      if (nova === dataIso) return { ok: false, erro: "A data nova é a mesma da aula." };
+    }
+    if (status === "substituicao" && !String(extra.substituta || "").trim()) {
+      return { ok: false, erro: "Escolha quem deu a aula." };
+    }
+    var m = pontosAll();
+    var k = turmaLabel + "|" + dataIso;
+    var reg = { turma: turmaLabel, data: dataIso, status: status || "",
+      em: new Date().toISOString(), por: extra.por || "" };
+    if (status === "remarcada") reg.novaData = String(extra.novaData).trim();
+    if (status === "substituicao") reg.substituta = String(extra.substituta).trim();
+    // quem mexeu e quando: o ponto mexe em pagamento, e a correção não
+    // pode sumir sem rastro
+    var antes = m[k];
+    reg.hist = ((antes && antes.hist) || []).concat([{ status: status || "desfeito",
+      por: reg.por, em: reg.em }]).slice(-20);
+    carimbar(reg);
+    m[k] = reg;
+    pontosSaveLocal(m);
+    agendarSync();
+    return { ok: true, ponto: reg };
+  }
+  function desfazerPonto(turmaLabel, dataIso, por) {
+    return baterPonto(turmaLabel, dataIso, "", { por: por });
+  }
+
+  // As datas em que uma turma tem aula entre duas datas: o mesmo
+  // calendário da agenda (dia da semana do rótulo, feriados e a
+  // janela do ciclo do tipo da turma), mais as aulas remarcadas PARA
+  // este intervalo.
+  function datasDeAulaDaTurma(u, deIso, ateIso) {
+    var out = {};
+    if (!u || !deIso || !ateIso || ateIso < deIso) return [];
+    var m = (u.turma || "").toUpperCase().match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX)\b/);
+    if (m) {
+      var alvo = DIAS_SEMANA[m[1]];
+      var d = parseISO(deIso), fim = parseISO(ateIso);
+      for (; d && fim && d <= fim; d.setDate(d.getDate() + 1)) {
+        var di = iso(d);
+        if (d.getDay() === alvo && !ehFeriado(di) && temAulaEm(di, tipoDaTurma(u))) out[di] = true;
+      }
+    }
+    var label = u.nivel + " · " + u.turma;
+    var pts = pontosAll();
+    Object.keys(pts).forEach(function (k) {
+      var p = pts[k];
+      if (!p || p.turma !== label || p.status !== "remarcada" || !p.novaData) return;
+      if (p.novaData >= deIso && p.novaData <= ateIso) out[p.novaData] = true;
+    });
+    return Object.keys(out).sort();
+  }
+  function ultimoDiaDoMes(mesKey) {
+    var a = parseInt(mesKey.slice(0, 4), 10), mm = parseInt(mesKey.slice(5, 7), 10);
+    var d = new Date(a, mm, 0);
+    return iso(d);
+  }
+  function turmaDoRotulo(turmaLabel) {
+    return turmasLista().filter(function (u) {
+      return u.nivel + " · " + u.turma === turmaLabel;
+    })[0] || null;
+  }
+  // As aulas de uma turma no mês, uma por data, com o que a folha
+  // precisa saber de cada uma. Só conta o que já aconteceu (até hoje).
+  function aulasDaTurmaNoMes(turmaLabel, mesKey) {
+    var hoje = iso(today());
+    var ini = mesKey + "-01";
+    var fim = ultimoDiaDoMes(mesKey);
+    if (fim > hoje) fim = hoje;
+    if (fim < ini) return [];
+    var u = turmaDoRotulo(turmaLabel);
+    var datas = {};
+    // as aulas que a agenda diz que existem
+    datasDeAulaDaTurma(u, ini, fim).forEach(function (d) { datas[d] = "agenda"; });
+    // as que têm registro mesmo fora da agenda: chamada salva ou ponto
+    var chs = chamadasAll();
+    Object.keys(chs).forEach(function (k) {
+      var ch = chs[k];
+      if (ch && ch.turma === turmaLabel && ch.data >= ini && ch.data <= fim && ch.salvoEm) {
+        if (!datas[ch.data]) datas[ch.data] = "registro";
+      }
+    });
+    var pts = pontosAll();
+    Object.keys(pts).forEach(function (k) {
+      var p = pts[k];
+      if (p && p.status && p.turma === turmaLabel && p.data >= ini && p.data <= fim) {
+        if (!datas[p.data]) datas[p.data] = "registro";
+      }
+    });
+    var temAlunas = alunasDaTurma(turmaLabel).length > 0;
+    return Object.keys(datas).sort().map(function (d) {
+      var pt = getPonto(turmaLabel, d);
+      var ch = chs[turmaLabel + "|" + d] || null;
+      var registrada = !!pt || !!(ch && ch.salvoEm);
+      var situacao = pt ? pt.status : "";
+      // Aula sem registro nenhum conta sozinha — mas só onde ela
+      // poderia ter acontecido: turma com aluna, e a partir do dia em
+      // que esta professora assumiu a turma.
+      var automatica = !registrada;
+      var conta = pt ? PONTO_SITUACOES[pt.status].conta : true;
+      if (automatica && (!u || !temAlunas || (u.teacherDesde && d < u.teacherDesde))) conta = false;
+      var substituta = (pt && pt.status === "substituicao") ? pt.substituta
+        : substitutaDaAula(turmaLabel, d);
+      return { data: d, situacao: situacao, semPonto: !pt, automatica: automatica,
+        conta: conta, substituta: substituta || "",
+        comTarefa: !!(ch && ch.tarefas && Object.keys(ch.tarefas).length),
+        novaData: (pt && pt.novaData) || "" };
+    });
+  }
+  function aulasDadasPeloPonto(turmaLabel, mesKey, semSubstituta) {
+    var n = 0, comTarefa = 0, cobertas = 0, semPonto = 0;
+    aulasDaTurmaNoMes(turmaLabel, mesKey).forEach(function (a) {
+      if (!a.conta) return;
+      if (a.substituta) {
+        cobertas++;
+        if (semSubstituta) return;
+      }
+      n++;
+      if (a.semPonto) semPonto++;
+      if (a.comTarefa) comTarefa++;
+    });
+    return { aulas: n, comTarefa: comTarefa, cobertas: cobertas, semPonto: semPonto,
+      pctTarefa: n ? Math.round((comTarefa / n) * 100) : null };
+  }
+  // As aulas que esta pessoa deu no lugar de outra: as substituições
+  // atribuídas pela escola e as que a professora da turma marcou no
+  // ponto. A mesma aula nas duas listas conta uma vez.
+  function aulasCobertasPeloPonto(nome, mesKey) {
+    var n = String(nome || "");
+    var hoje = iso(today());
+    var vistas = {}, out = [];
+    var add = function (turma, data, noLugarDe) {
+      var k = turma + "|" + data;
+      if (vistas[k] || data > hoje || mesDe(data) !== mesKey) return;
+      var pt = getPonto(turma, data);
+      if (pt && pt.status === "remarcada") return;
+      if (pt && pt.status === "substituicao" && pt.substituta !== n) return;
+      vistas[k] = true;
+      out.push({ turma: turma, data: data, noLugarDe: noLugarDe || "" });
+    };
+    substituicoesLista().forEach(function (s) {
+      if (s.cobre === n && s.status === "atribuida") add(s.turma, s.data, s.pedidoPor);
+    });
+    var pts = pontosAll();
+    Object.keys(pts).forEach(function (k) {
+      var p = pts[k];
+      if (p && p.status === "substituicao" && p.substituta === n) {
+        var u = turmaDoRotulo(p.turma);
+        add(p.turma, p.data, (u && u.teacher) || "");
+      }
+    });
+    return { aulas: out.length, lista: out };
+  }
+  // O ponto das aulas de uma professora, para a tela da folha: quantas
+  // ficaram sem ponto no mês, turma a turma.
+  function pontoDoMes(nome, mesKey) {
+    var mes = mesKey || mesAtualKey();
+    if (mes < REGRA_PONTO_DESDE) return { vale: false, turmas: [], semPonto: 0 };
+    var turmas = turmasLista().filter(function (u) { return u.teacher === nome; })
+      .map(function (u) {
+        var label = u.nivel + " · " + u.turma;
+        var aulas = aulasDaTurmaNoMes(label, mes).filter(function (a) { return a.conta; });
+        return { label: label, aulas: aulas.length,
+          semPonto: aulas.filter(function (a) { return a.semPonto; }).length,
+          datasSemPonto: aulas.filter(function (a) { return a.semPonto; })
+            .map(function (a) { return a.data; }) };
+      });
+    return { vale: true, turmas: turmas,
+      semPonto: turmas.reduce(function (s, t) { return s + t.semPonto; }, 0) };
   }
 
   // Frequência da turma no ciclo corrente (últimos CICLO_MESES meses).
@@ -10358,6 +10594,8 @@
           abaixoDoMinimo: alunas.length < MINIMO_TURMA,
           faltamAlunas: Math.max(0, MINIMO_TURMA - alunas.length),
           aulas: dadas.aulas, pctTarefa: dadas.pctTarefa,
+          // aulas que contaram sozinhas, sem a professora bater o ponto
+          semPonto: dadas.semPonto || 0,
           frequencia: freq.pct, freqOk: freqOk, tarefaOk: tarefaOk, metaOk: metaOk,
           pct: pct, porFatia: porFatia, porPiso: porPiso,
           pisoAplicado: porPiso > porFatia, valor: valor };
@@ -18070,6 +18308,23 @@
             titulo: "Aula · " + u.nivel + " (" + u.turma + ")", responsavel: u.teacher || "" });
         }
       }
+      // A aula REMARCADA aparece no dia novo: é lá que a professora
+      // bate o ponto dela. O dia antigo continua na agenda, com o selo
+      // de remarcada.
+      var rotulo = u.nivel + " · " + u.turma;
+      var pts = pontosAll();
+      Object.keys(pts).forEach(function (k) {
+        var pr = pts[k];
+        if (!pr || pr.turma !== rotulo || pr.status !== "remarcada" || !pr.novaData) return;
+        if (!dentro(pr.novaData)) return;
+        if (itens.some(function (x) { return x.turmaId === u.id && x.data === pr.novaData; })) return;
+        var hv2 = horaDaTurma(u, pr.novaData);
+        itens.push({ data: pr.novaData, hora: horaBase ? hv2.horaVisor : "",
+          horaTurma: horaBase, fusoTurma: u.fuso || "",
+          mudouDeDia: hv2.mudouDeDia, mesmoFuso: hv2.mesmoFuso || hv2.semFuso,
+          tipo: "aula", turmaId: u.id, remarcadaDe: pr.data,
+          titulo: "Aula · " + u.nivel + " (" + u.turma + ")", responsavel: u.teacher || "" });
+      });
     });
     feriadosLista().forEach(function (f) {
       var dIni = parseISO(f.data), dFim = parseISO(f.fim || f.data);
@@ -18152,7 +18407,7 @@
   // não é exemplo. Antes de qualquer coisa, uma cópia de segurança.
   var CHAVES_CONTEUDO = [
     PESSOAS_KEY, "isr_fila_adiados", MARCAS_KEY, "isr_turmas_v1", "isr_eventos_v1",
-    "isr_chamadas_v1", "isr_tarefas_v1", "isr_moedas_v1", "isr_lancamentos_v1",
+    "isr_chamadas_v1", "isr_pontos_v1", "isr_tarefas_v1", "isr_moedas_v1", "isr_lancamentos_v1",
     "isr_toques_v1", "isr_pulsos_v1", "isr_programas_v1", "isr_avisos_v1",
     "isr_custos_v1", "isr_resgates_v1", "isr_folha_paga_v1", "isr_acessos_v1",
     "isr_extrato_reg_v1", "isr_orcamento_v1",
@@ -18228,6 +18483,7 @@
     localStorage.removeItem(TURMAS_KEY);
     localStorage.removeItem(EVENTOS_KEY);
     localStorage.removeItem(CHAMADAS_KEY);
+    localStorage.removeItem(PONTOS_KEY);
     localStorage.removeItem(TAREFAS_KEY);
     localStorage.removeItem(FERIADOS_KEY);
     localStorage.removeItem(METAS_KEY);
@@ -21002,6 +21258,9 @@
     cadernoDaAluna: cadernoDaAluna, notaDaAula: notaDaAula, salvarNotaDaAula: salvarNotaDaAula,
     convidarAluna: convidarAluna,
     contaDaAluna: contaDaAluna, recomecarConta: recomecarConta, conviteDaAluna: conviteDaAluna,
+    baterPonto: baterPonto, desfazerPonto: desfazerPonto, getPonto: getPonto,
+    PONTO_SITUACOES: PONTO_SITUACOES, aulasDaTurmaNoMes: aulasDaTurmaNoMes,
+    pontoDoMes: pontoDoMes, REGRA_PONTO_DESDE: REGRA_PONTO_DESDE,
     senhaProvisoria: senhaProvisoria,
     convidarAlunas: convidarAlunas, situacaoDeAcesso: situacaoDeAcesso,
     quemNaoEntrou: quemNaoEntrou,

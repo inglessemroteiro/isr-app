@@ -890,11 +890,52 @@
         </sc-if>
         <div style="display: flex; flex-direction: column;">
           <sc-for list="{{ agendaHoje }}" as="ag" hint-placeholder-count="3">
-            <button class="isr-botao" onclick="{{ ag.onClick }}" style="display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border-radius: 0; padding: 10px 0; border-bottom: 1px solid var(--color-button-secondary);">
-              <span style="flex: none; min-width: 48px; font-size: 14px; font-weight: 800; color: var(--color-primary-900);">{{ ag.hora }}</span>
-              <span style="flex: 1; min-width: 0; font-size: 14px; color: var(--color-primary-900);">{{ ag.texto }}</span>
-              <span class="isr-selo" style="flex: none; padding: 5px 10px; font-size: 11px; font-weight: 800; background: {{ ag.bg }}; color: {{ ag.fg }}">{{ ag.estado }}</span>
-            </button>
+            <div class="isr-ponto-linha" style="padding: 10px 0; border-bottom: 1px solid var(--color-button-secondary);">
+              <button class="isr-botao" onclick="{{ ag.onClick }}" style="display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; background: transparent; border-radius: 0; padding: 0;">
+                <span style="flex: none; min-width: 48px; font-size: 14px; font-weight: 800; color: var(--color-primary-900);">{{ ag.hora }}</span>
+                <span style="flex: 1; min-width: 0; font-size: 14px; color: var(--color-primary-900);">{{ ag.texto }}</span>
+                <span class="isr-selo" style="flex: none; padding: 5px 10px; font-size: 11px; font-weight: 800; background: {{ ag.bg }}; color: {{ ag.fg }}">{{ ag.estado }}</span>
+              </button>
+              <!-- O PONTO: a aula dada se registra num toque. Sem ponto
+                   nenhum, ela conta sozinha na folha. -->
+              <sc-if value="{{ ag.pontoFeito }}">
+                <div style="display: flex; align-items: center; gap: 10px; margin: 8px 0 0 60px;">
+                  <span class="isr-ponto-selo isr-selo" style="padding: 5px 10px; font-size: 11px; font-weight: 800; background: {{ ag.pontoSeloBg }}; color: {{ ag.pontoSeloFg }}">✓ {{ ag.pontoSelo }}</span>
+                  <span onclick="{{ ag.onDesfazer }}" style="font-size: 11px; font-weight: 600; color: var(--color-tertiary-300); cursor: pointer">desfazer</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ ag.pontoAberto }}">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 60px;">
+                  <span style="font-size: 12px; font-weight: 800; color: var(--color-primary-900);">Registro da aula</span>
+                  <button class="isr-botao isr-botao--pilula isr-botao--escuro isr-ponto-feito" onclick="{{ ag.onFeito }}" style="font-size: 12px; font-weight: 800; padding: 7px 16px">FEITO</button>
+                  <select class="isr-campo isr-ponto-situacao" aria-label="Outra situação" onchange="{{ ag.onSituacao }}" style="padding: 6px 9px; font-size: 12px; border-radius: 999px">
+                    <sc-for list="{{ ag.situacoes }}" as="si" hint-placeholder-count="4">
+                      <option value="{{ si.id }}" selected="{{ si.sel }}">{{ si.label }}</option>
+                    </sc-for>
+                  </select>
+                </div>
+                <sc-if value="{{ ag.outraAberta }}">
+                  <sc-if value="{{ ag.pedeData }}">
+                    <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0 0 60px;">
+                      <span style="font-size: 12px; color: var(--color-primary-800);">Nova data:</span>
+                      <input class="isr-campo isr-ponto-data" type="date" onchange="{{ ag.onNovaData }}" style="padding: 5px 8px; font-size: 12px; border-radius: 7px" />
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ ag.pedeSubstituta }}">
+                    <div style="margin: 8px 0 0 60px;">
+                      <select class="isr-campo isr-ponto-substituta" onchange="{{ ag.onSubstituta }}" style="padding: 6px 9px; font-size: 12px; border-radius: 7px">
+                        <sc-for list="{{ ag.substitutas }}" as="sb" hint-placeholder-count="3">
+                          <option value="{{ sb.id }}">{{ sb.label }}</option>
+                        </sc-for>
+                      </select>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ ag.temPontoErro }}">
+                    <p style="margin: 6px 0 0 60px; font-size: 11.5px; color: var(--color-error-dark);">{{ ag.pontoErro }}</p>
+                  </sc-if>
+                </sc-if>
+              </sc-if>
+            </div>
           </sc-for>
         </div>
       </section>
@@ -1019,6 +1060,19 @@
           <span class="isr-selo" style="flex: none; padding: 6px 13px; font-size: 12px; font-weight: 800; background: {{ sp.bg }}; color: {{ sp.fg }}">{{ sp.estado }}</span>
         </div>
       </sc-for>
+      <!-- Os pedidos das colegas: quem pode cobrir aceita daqui. -->
+      <sc-if value="{{ temSubColegas }}">
+        <div style="font-size: 14px; font-weight: 800; color: var(--color-primary-900); padding-top: 12px;">{{ subColegasTitulo }}</div>
+        <sc-for list="{{ subColegas }}" as="sc" hint-placeholder-count="1">
+          <div class="isr-sub-colega" style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--color-button-secondary);">
+            <div style="flex: 1; min-width: 180px;">
+              <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ sc.quando }}</div>
+              <div style="font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.5; margin-top: 2px;">{{ sc.quem }}</div>
+            </div>
+            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ sc.onAceitar }}" style="flex: none; font-size: 13px; font-weight: 800; padding: 8px 16px">{{ sc.aceitar }}</button>
+          </div>
+        </sc-for>
+      </sc-if>
     </section>
 
     <!-- AULAS SEM CHAMADA -->
@@ -1486,7 +1540,7 @@ class Component extends DCLogic {
   // escolher de novo a cada manhã.
   DIC = {
     L1: ["Toque na coluna do dia para alterar o estado.", "Tap the day column to change the status."],
-    L2: ["tópico da aula · sem ele a aula não conta", "lesson topic · without it the class does not count"],
+    L2: ["tópico da aula", "lesson topic"],
     L3: ["Nenhuma aluna matriculada nesta turma.", "No student enrolled in this class."],
     L4: ["Nenhuma aluna ativa com esse nome.", "No active student with that name."],
     L5: ["Nenhuma aula gravada nesta turma.", "No recorded class for this group."],
@@ -1970,7 +2024,7 @@ class Component extends DCLogic {
       subAberto: false, subBotao: "", onAbrirSub: () => {}, subSemAulas: true,
       subAulas: [], subMotivos: [], subObs: "", onSubObs: () => {},
       subUrgente: false, subErro: false, subErroTexto: "", onPedirSub: () => {},
-      subNenhum: true, subPedidos: [],
+      subNenhum: true, subPedidos: [], temSubColegas: false, subColegas: [], subColegasTitulo: "",
       heroAcoes: [], entregas: [], entregasTitulo: "",
       temHeroPills: false, heroPills: [], verSemChamada: false, onFecharSemChamada: () => {},
       fila: [], filaVazia: true, filaCount: "0",
@@ -2076,6 +2130,9 @@ class Component extends DCLogic {
           : ev ? CRM.aulaExtraLabel(ev) : (daTurma ? daTurma.label : "");
         return {
           dia: dl.label, diaCor: dl.cor, hora: it.hora || "—", data: it.data,
+          // o ponto vale para aula de turma: particular e aula extra
+          // continuam sendo contadas como antes
+          ehTurma: !!daTurma && !ev && !alunaPart,
           temChamada: !!(rotulo && CRM.getChamada(rotulo, it.data)),
           // para o resumo do dia: o nome curto, o projeto e o tamanho
           nivel: daTurma ? daTurma.nivel
@@ -3492,19 +3549,12 @@ class Component extends DCLogic {
             heroQuando: Tr("next class · today · ", "próxima aula · hoje · ")
               + this.aulaComHora(aulaDoDia.label, aulaDoDia.data, aulaDoDia.hora),
             heroTitulo: sessaoDe(aulaDoDia) || aulaDoDia.nivel,
+            // Sem "Começar aula" (dez/2026, pedido da Gabi): o herói
+            // leva ao plano e à chamada, e a aula se registra no FEITO.
             temHeroPrincipal: true,
-            heroPrincipal: "▶ " + Tr("Start class", "Começar aula"),
-            onHeroPrincipal: () => {
-              const dt = aulaDoDia.data || hojeAgora;
-              const v = CRM.aulaViva ? CRM.aulaViva(aulaDoDia.label, dt) : null;
-              if (v && v.estado === "nao_comecou" && CRM.iniciarAula) {
-                CRM.iniciarAula(aulaDoDia.label, dt, (realUser && realUser.nome) || "");
-              }
-              this.setState({ emAula: { label: aulaDoDia.label, data: dt }, vivoAluna: null,
-                vivoFiltro: "todas", vivoTarefa: 0, comentou: "", emAulaTela: "respostas" });
-            },
+            heroPrincipal: Tr("See the plan", "Ver plano"),
+            onHeroPrincipal: irParaOPlano,
             heroAcoes: [
-              { label: Tr("See the plan", "Ver plano"), onClick: irParaOPlano },
               { label: Tr("Take attendance", "Fazer chamada"), onClick: aulaDoDia.onChamada }
             ]
           };
@@ -3671,18 +3721,78 @@ class Component extends DCLogic {
             + " " + hd.getDate() + " " + MES_C[hd.getMonth()],
           agendaVazia: itens.length === 0,
           agendaHoje: itens.map(a => {
-            // "diário pendente" é a aula que aconteceu e ainda não tem
-            // chamada salva. É o mesmo fato que alimenta a folha.
+            // A chamada não é mais o que diz que a aula foi dada: é o
+            // ponto. A chamada virou anotação — o selo diz se ela
+            // existe, sem alarme, e não trava nada.
             const feita = a.temChamada;
+            // ── O PONTO ──
+            // Quando chega a hora, a aula ganha FEITO. Antes da hora,
+            // bater ponto de aula que não aconteceu não faz sentido.
+            const agora = new Date();
+            const hm = String(a.hora || "").match(/(\d{1,2})(?:[:h](\d{2}))?/);
+            const chegou = !hm || (agora.getHours() * 60 + agora.getMinutes())
+              >= (parseInt(hm[1], 10) * 60 + parseInt(hm[2] || "0", 10));
+            const pt = a.ehTurma && CRM.getPonto ? CRM.getPonto(a.label, a.data) : null;
+            const chave = a.label + "|" + a.data;
+            const aberto = this.state.pontoAberto === chave;
+            const modo = aberto ? (this.state.pontoModo || "") : "";
+            const quem = (user && user.nome) || teacher || "";
+            const bater = (status, extra) => {
+              const r = CRM.baterPonto(a.label, a.data, status,
+                Object.assign({ por: quem }, extra || {}));
+              this.setState({ pontoAberto: r.ok ? null : chave, pontoModo: r.ok ? "" : modo,
+                pontoErro: r.ok ? "" : r.erro });
+              this.bump();
+            };
+            const SIT = CRM.PONTO_SITUACOES || {};
+            const seloPonto = pt ? (SIT[pt.status] || {}).label + (pt.status === "remarcada" && pt.novaData
+                ? " · " + pt.novaData.slice(8, 10) + "/" + pt.novaData.slice(5, 7)
+                : pt.status === "substituicao" && pt.substituta ? " · " + pt.substituta : "") : "";
             return {
               hora: a.hora === "—" ? "—" : a.hora,
               texto: this.aulaPorExtenso(a.label, a.data) || a.titulo || a.label || a.nivel,
-              // o ⚠ no desenho dela: o que falta se vê de longe, sem ler
-              estado: feita ? Tr("attendance saved", "chamada salva")
-                : "⚠ " + Tr("diary pending", "diário pendente"),
-              bg: feita ? "var(--color-secondary-100)" : "var(--color-warning-light)",
-              fg: feita ? "var(--color-success-dark)" : "var(--color-warning-dark)",
-              onClick: a.onChamada
+              estado: feita ? Tr("notes saved", "chamada salva")
+                : Tr("attendance (optional)", "chamada"),
+              bg: feita ? "var(--color-secondary-100)" : "var(--color-button-secondary)",
+              fg: feita ? "var(--color-success-dark)" : "var(--color-primary-800)",
+              onClick: a.onChamada,
+              pontoMostra: !!a.ehTurma && chegou,
+              pontoFeito: !!pt,
+              pontoAberto: !!a.ehTurma && chegou && !pt,
+              pontoSelo: seloPonto,
+              pontoSeloBg: pt && pt.status === "feito" ? "var(--color-secondary-100)" : "var(--color-warning-light)",
+              pontoSeloFg: pt && pt.status === "feito" ? "var(--color-success-dark)" : "var(--color-warning-dark)",
+              onFeito: () => bater("feito"),
+              onDesfazer: () => { CRM.desfazerPonto(a.label, a.data, quem); this.bump(); },
+              onOutra: () => this.setState({ pontoAberto: aberto ? null : chave, pontoModo: "", pontoErro: "" }),
+              outraAberta: aberto,
+              // FALTA e CANCELADA são da aluna (vão na chamada), não da
+              // turma: no registro da turma ficam só as três situações
+              // que valem para a aula inteira.
+              situacoes: [{ id: "", label: Tr("Other situation", "Outra situação"), sel: !modo }].concat(
+                ["cancelada_escola", "remarcada", "substituicao"].map(id => ({
+                  id, label: (SIT[id] || {}).label || id, sel: modo === id }))),
+              onSituacao: (e) => {
+                const id = e && e.target ? e.target.value : "";
+                if (!id) { this.setState({ pontoAberto: null, pontoModo: "", pontoErro: "" }); return; }
+                if (id === "remarcada" || id === "substituicao") {
+                  this.setState({ pontoAberto: chave, pontoModo: id, pontoErro: "" });
+                  return;
+                }
+                bater(id);
+              },
+              pedeData: modo === "remarcada",
+              pedeSubstituta: modo === "substituicao",
+              onNovaData: (e) => bater("remarcada", { novaData: e && e.target ? e.target.value : "" }),
+              substitutas: [{ id: "", label: Tr("Who taught?", "Quem deu a aula?") }].concat(
+                (CRM.equipeDocente ? CRM.equipeDocente() : [])
+                  .filter(n => n !== teacher).map(n => ({ id: n, label: n }))),
+              onSubstituta: (e) => {
+                const v = e && e.target ? e.target.value : "";
+                if (v) bater("substituicao", { substituta: v });
+              },
+              pontoErro: aberto ? (this.state.pontoErro || "") : "",
+              temPontoErro: aberto && !!this.state.pontoErro
             };
           })
         };
@@ -3778,6 +3888,25 @@ class Component extends DCLogic {
             this.setState({ subAberto: false, subObs: "", subErro: "" });
             this.bump();
           },
+          // pedidos abertos das colegas, de hoje em diante
+          ...(() => {
+            const abertos = (CRM.substituicoesAbertas ? CRM.substituicoesAbertas() : [])
+              .filter(sb => sb.pedidoPor !== teacher && sb.data >= hojeAgora);
+            return {
+              temSubColegas: abertos.length > 0,
+              subColegasTitulo: Tr("Colleagues asking for cover", "Pedidos das colegas"),
+              subColegas: abertos.map(sb => ({
+                quando: CRM.ddmm(sb.data) + (sb.hora ? " · " + sb.hora : "") + " · " + sb.turma,
+                quem: [sb.pedidoPor, MOT[sb.motivo] || sb.motivo].filter(Boolean).join(" · "),
+                aceitar: Tr("Accept", "Aceitar"),
+                onAceitar: () => {
+                  const r = CRM.atribuirSubstituta(sb.id, teacher, teacher);
+                  if (!r.ok) { this.setState({ subErro: r.erro, subAberto: true }); return; }
+                  this.bump();
+                }
+              }))
+            };
+          })(),
           subNenhum: minhas.length === 0,
           subPedidos: minhas.map(sb => {
             const e = EST[sb.status] || EST.pedida;
@@ -4439,15 +4568,26 @@ class Component extends DCLogic {
         const est = ch && ch.salvoEm
           ? (ch.emEdicao ? "edicao" : (CRM.chamadaValidada(ch) ? "ok" : "sem_topico"))
           : "";
+        // Desde o ponto (dez/2026), quem diz se a aula conta na folha é o
+        // ponto, não a chamada: aqui a caixa só informa.
+        const regraNova = !!(dataSel && CRM.REGRA_PONTO_DESDE
+          && dataSel.slice(0, 7) >= CRM.REGRA_PONTO_DESDE);
         return {
           temCaixaFolha: !!est,
           caixaFolhaBg: est === "ok" ? "var(--color-secondary-100)" : "var(--color-warning-light)",
           caixaFolhaFg: est === "ok" ? "var(--color-success-dark)" : "var(--color-warning-dark)",
-          caixaFolhaTitulo: est === "ok"
+          caixaFolhaTitulo: regraNova
+            ? (est === "edicao" ? Tr("Being corrected", "Em correção") : Tr("Attendance saved", "Chamada salva"))
+            : est === "ok"
             ? Tr("Attendance saved · counts for payroll", "Chamada salva · conta na folha")
             : est === "edicao" ? Tr("Being corrected", "Em correção")
             : Tr("Saved without a topic", "Salva sem tópico"),
-          caixaFolhaTexto: est === "ok"
+          caixaFolhaTexto: regraNova
+            ? (est === "sem_topico"
+              ? Tr("No lesson topic yet — add it when you can. ", "Ainda sem o tópico da lição — escreva quando puder. ")
+              : "") + Tr("Payroll counts the class by the check-in (FEITO), not by this attendance.",
+                "A folha conta a aula pelo registro da aula (FEITO), não por esta chamada.")
+            : est === "ok"
             ? (ch.salvoEm ? Tr("saved on ", "salva em ") + CRM.ddmm(ch.salvoEm.slice(0, 10))
                + (ch.por ? Tr(" by ", " por ") + ch.por : "") : "")
             : est === "edicao"
@@ -4625,7 +4765,11 @@ class Component extends DCLogic {
         const topicoAgora = String(this.state.sessaoChave === chaveT
           && this.state.topicoChamada !== undefined
           ? this.state.topicoChamada : ((chAntes && chAntes.topico) || "")).trim();
-        if (!topicoAgora && !(chAntes && chAntes.noshow)) {
+        // Desde o ponto (dez/2026) o tópico é lembrete: a folha conta a
+        // aula pelo ponto, e a chamada sem tópico salva normalmente.
+        const regraNovaSalvar = !!(dataSel && CRM.REGRA_PONTO_DESDE
+          && dataSel.slice(0, 7) >= CRM.REGRA_PONTO_DESDE);
+        if (!regraNovaSalvar && !topicoAgora && !(chAntes && chAntes.noshow)) {
           this.setState({ erroChamada: this.T(
             "The lesson topic is missing. Write what this class covered, then save.",
             "Falta o tópico da lição. Escreva o que foi esta aula e salve.") });

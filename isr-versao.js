@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.15-a",
+  numero: "2026.12.15-c",
   data: "15/12/2026",
-  nota: "Senha provisória gerada na ficha, com troca obrigatória no primeiro acesso"
+  nota: "Painel do professor: Registro da aula com lista de situações, sem Começar aula, grade de chamadas na turma e aceite de substituição"
 };
