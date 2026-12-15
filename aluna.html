@@ -109,6 +109,19 @@
        disso que a escola ouve reclamação.
        testes/convite-sem-senha.js guarda a ausência dela. -->
 
+  <!-- ── A SENHA PROVISÓRIA SE TROCA ANTES DE TUDO ──────────────
+       A escola gera uma senha provisória na ficha e manda pelo
+       WhatsApp. Quem entra com ela para aqui: escolhe a senha dela, e
+       só então a sessão é guardada e a pessoa segue. A provisória
+       deixa de valer na troca. -->
+  <div class="tela" id="telaTrocar">
+    <p>Você entrou com a senha provisória que a escola mandou. Agora escolha a sua — é com ela que você entra daqui em diante.</p>
+    <input id="trocarSenha1" type="password" placeholder="Nova senha (mínimo 8 caracteres)" autocomplete="new-password" />
+    <input id="trocarSenha2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" />
+    <button id="btTrocar" onclick="trocarSenhaProvisoria()">Salvar e entrar</button>
+    <p class="erro" id="trocarErro"></p>
+  </div>
+
   <!-- chegou pelo link de redefinição: nova senha -->
   <div class="tela" id="telaRecovery">
     <p>Escolha a sua nova senha.</p>
@@ -167,7 +180,7 @@
 
 </div>
 <script>
-  var TELAS = ["telaCarregando", "telaAbrir", "telaLink", "telaLogin", "telaEsqueci", "telaRecovery", "telaReativar", "telaNaoEncontrada", "telaSemBase", "telaEmail", "telaEscolher"];
+  var TELAS = ["telaCarregando", "telaAbrir", "telaLink", "telaLogin", "telaEsqueci", "telaRecovery", "telaTrocar", "telaReativar", "telaNaoEncontrada", "telaSemBase", "telaEmail", "telaEscolher"];
   // O título era "Área da aluna" em cima de TODAS as telas — e o
   // e-mail de convite e de redefinição de senha do Netlify aponta para
   // a raiz do site, que é esta página, tanto para a aluna quanto para a
@@ -177,7 +190,7 @@
   // decidirDestino já manda cada uma para a sua área.
   var TITULOS = { telaLink: "Entrar", telaAbrir: "Entrar",
     telaRecovery: "Nova senha", telaEsqueci: "Trocar a senha",
-    telaLogin: "Entrar com senha" };
+    telaLogin: "Entrar com senha", telaTrocar: "Escolha a sua senha" };
   function mostrar(id) {
     for (var i = 0; i < TELAS.length; i++)
       document.getElementById(TELAS[i]).style.display = TELAS[i] === id ? "block" : "none";
@@ -402,13 +415,81 @@
       if (!r.ok) throw new Error("credenciais");
       return r.json();
     }).then(function (tokens) {
-      guardarSessao(tokens);
-      decidirDestino(email);
+      return precisaTrocar(tokens.access_token).then(function (trocar) {
+        document.getElementById("btLogin").disabled = false;
+        if (trocar) { pedirTroca(email, tokens); return; }
+        guardarSessao(tokens);
+        decidirDestino(email);
+      });
     }).catch(function (e) {
       document.getElementById("btLogin").disabled = false;
       texto("loginErro", String(e.message).indexOf("credenciais") >= 0
         ? "E-mail ou senha incorretos."
         : "Falha de conexão. Tente novamente.");
+    });
+  }
+
+  // ── A SENHA PROVISÓRIA ─────────────────────────────────────────
+  //
+  // A conta que recebeu senha provisória vem marcada pela escola
+  // (app_metadata.trocarSenha). Quem entra com ela não segue antes de
+  // escolher a própria senha, e a sessão só é guardada depois: com a
+  // sessão guardada, recarregar a página pulava a troca.
+  //
+  // Se a pergunta ao Identity falhar, a pessoa entra como sempre: uma
+  // troca que não aconteceu agora acontece na próxima entrada, e
+  // trancar alguém do lado de fora por isso seria pior.
+  var trocaPendente = null;
+  function precisaTrocar(accessToken) {
+    return fetch(API + "/user", { headers: { Authorization: "Bearer " + accessToken } })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (u) { return !!(u && u.app_metadata && u.app_metadata.trocarSenha); })
+      .catch(function () { return false; });
+  }
+  function pedirTroca(email, tokens) {
+    trocaPendente = { email: email, tokens: tokens };
+    texto("trocarErro", "");
+    mostrar("telaTrocar");
+    var c = document.getElementById("trocarSenha1");
+    if (c) try { c.focus(); } catch (e) {}
+  }
+  function trocarSenhaProvisoria() {
+    var s1 = valor("trocarSenha1"), s2 = valor("trocarSenha2");
+    texto("trocarErro", "");
+    if (!trocaPendente) { mostrar("telaLogin"); return; }
+    if (s1.length < 8) { texto("trocarErro", "A senha precisa ter pelo menos 8 caracteres."); return; }
+    if (s1 !== s2) { texto("trocarErro", "As duas senhas não são iguais."); return; }
+    if (/^isr-[a-z0-9]{6}$/i.test(s1)) { texto("trocarErro", "Esta é a senha provisória. Escolha uma sua."); return; }
+    var bt = document.getElementById("btTrocar");
+    bt.disabled = true;
+    var email = trocaPendente.email;
+    fetch("/.netlify/functions/trocar-senha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json",
+        Authorization: "Bearer " + trocaPendente.tokens.access_token },
+      body: JSON.stringify({ senha: s1 })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || !d.ok) throw new Error((d && d.erro) || "troca");
+      });
+    }).then(function () {
+      // entrar de novo, com a senha nova: o token antigo ainda diz
+      // "trocar a senha", e é ele que as outras telas leriam
+      return fetch(API + "/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "grant_type=password&username=" + encodeURIComponent(email) + "&password=" + encodeURIComponent(s1)
+      }).then(function (r) { return r.ok ? r.json() : trocaPendente.tokens; })
+        .catch(function () { return trocaPendente.tokens; });
+    }).then(function (tokens) {
+      trocaPendente = null;
+      guardarSessao(tokens);
+      decidirDestino(email);
+    }).catch(function (e) {
+      bt.disabled = false;
+      var m = String((e && e.message) || "");
+      texto("trocarErro", m && m !== "troca" && m !== "Failed to fetch"
+        ? m : "Não foi possível salvar a senha agora. Tente de novo.");
     });
   }
 
@@ -682,6 +763,7 @@
   document.getElementById("loginSenha").addEventListener("keydown", function (e) { if (e.key === "Enter") fazerLogin(); });
   document.getElementById("linkEmail").addEventListener("keydown", function (e) { if (e.key === "Enter") pedirLink(); });
   document.getElementById("esqueciEmail").addEventListener("keydown", function (e) { if (e.key === "Enter") pedirRedefinicao(); });
+  document.getElementById("trocarSenha2").addEventListener("keydown", function (e) { if (e.key === "Enter") trocarSenhaProvisoria(); });
 
   // ── entrada ──
   mostrar("telaCarregando");

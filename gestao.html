@@ -76,6 +76,16 @@
     <p class="erro" id="conviteErro"></p>
   </div>
 
+  <!-- SENHA PROVISÓRIA (a gestora gerou e mandou pelo WhatsApp) -->
+  <div class="tela" id="telaTrocar">
+    <h1>Escolha a sua senha</h1>
+    <p>Você entrou com a senha provisória. Agora escolha a sua — é com ela que você entra daqui em diante.</p>
+    <input id="trocarSenha1" type="password" placeholder="Nova senha (mínimo 8 caracteres)" autocomplete="new-password" />
+    <input id="trocarSenha2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" />
+    <button id="btTrocar" onclick="trocarSenhaProvisoria()">Salvar e entrar</button>
+    <p class="erro" id="trocarErro"></p>
+  </div>
+
   <!-- NOVA SENHA (veio do link de recuperação) -->
   <div class="tela" id="telaRecovery">
     <h1>Nova senha</h1>
@@ -114,7 +124,7 @@
   function v(id) { return (document.getElementById(id).value || "").trim(); }
   function msg(id, t) { var e = document.getElementById(id); e.textContent = t || ""; e.style.display = t ? "block" : "none"; }
   function verTela(id) {
-    ["telaLogin", "telaSemConta", "telaConvite", "telaRecovery", "telaEsqueci"].forEach(function (t) {
+    ["telaLogin", "telaSemConta", "telaConvite", "telaTrocar", "telaRecovery", "telaEsqueci"].forEach(function (t) {
       document.getElementById(t).classList.toggle("ativa", t === id);
     });
   }
@@ -200,7 +210,13 @@
     }).then(function (res) {
       document.getElementById("btEntrar").disabled = false;
       if (res.ok && res.d.access_token) {
-        abrirSessao(email, res.d, "erro");
+        // a senha provisória se troca antes de abrir a sessão
+        document.getElementById("btEntrar").disabled = true;
+        precisaTrocar(res.d.access_token).then(function (trocar) {
+          document.getElementById("btEntrar").disabled = false;
+          if (trocar) { pedirTroca(email, res.d); return; }
+          abrirSessao(email, res.d, "erro");
+        });
         return;
       }
       // PORTA DE TRANSIÇÃO — sai daqui quando as contas existirem.
@@ -214,6 +230,63 @@
     }).catch(function () {
       document.getElementById("btEntrar").disabled = false;
       msg("erro", "Falha de conexão. Tente novamente.");
+    });
+  }
+
+  // ── A SENHA PROVISÓRIA ─────────────────────────────────────────
+  // A conta que recebeu senha provisória vem marcada
+  // (app_metadata.trocarSenha). Quem entra com ela escolhe a própria
+  // senha antes de a sessão ser guardada. Se a pergunta ao Identity
+  // falhar, entra como sempre: a troca fica para a próxima entrada.
+  var trocaPendente = null;
+  function precisaTrocar(accessToken) {
+    return fetch(API + "/user", { headers: { Authorization: "Bearer " + accessToken } })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (u) { return !!(u && u.app_metadata && u.app_metadata.trocarSenha); })
+      .catch(function () { return false; });
+  }
+  function pedirTroca(email, tokens) {
+    trocaPendente = { email: email, tokens: tokens };
+    msg("trocarErro", "");
+    verTela("telaTrocar");
+  }
+  function trocarSenhaProvisoria() {
+    var s1 = v("trocarSenha1"), s2 = v("trocarSenha2");
+    msg("trocarErro", "");
+    if (!trocaPendente) { verTela("telaLogin"); return; }
+    if (s1.length < 8) { msg("trocarErro", "A senha precisa ter pelo menos 8 caracteres."); return; }
+    if (s1 !== s2) { msg("trocarErro", "As duas senhas não são iguais."); return; }
+    if (/^isr-[a-z0-9]{6}$/i.test(s1)) { msg("trocarErro", "Esta é a senha provisória. Escolha uma sua."); return; }
+    var bt = document.getElementById("btTrocar");
+    bt.disabled = true;
+    var email = trocaPendente.email;
+    fetch("/.netlify/functions/trocar-senha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json",
+        Authorization: "Bearer " + trocaPendente.tokens.access_token },
+      body: JSON.stringify({ senha: s1 })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || !d.ok) throw new Error((d && d.erro) || "troca");
+      });
+    }).then(function () {
+      // entrar de novo com a senha nova: o token antigo ainda diz
+      // "trocar a senha"
+      return fetch(API + "/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "grant_type=password&username=" + encodeURIComponent(email) + "&password=" + encodeURIComponent(s1)
+      }).then(function (r) { return r.ok ? r.json() : trocaPendente.tokens; })
+        .catch(function () { return trocaPendente.tokens; });
+    }).then(function (tokens) {
+      trocaPendente = null;
+      bt.disabled = false;
+      abrirSessao(email, tokens, "trocarErro");
+    }).catch(function (e) {
+      bt.disabled = false;
+      var m = String((e && e.message) || "");
+      msg("trocarErro", m && m !== "troca" && m !== "Failed to fetch"
+        ? m : "Não foi possível salvar a senha agora. Tente de novo.");
     });
   }
 

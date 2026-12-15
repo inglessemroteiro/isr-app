@@ -31,6 +31,14 @@ Se o React ainda não estiver baixado:
 
 ## O que cada suíte guarda
 
+- `senha-provisoria.js` — a senha provisória, para quando o link do
+  e-mail não chega: só gestora, operação e comercial geram (senha de
+  quem é da Equipe, só a gestora), só para e-mail que está numa ficha
+  da escola; cada senha é sorteada e a conta sai marcada para troca;
+  a troca vale só para a própria conta e recusa a provisória; em
+  aluna.html e gestao.html quem entra com ela para na tela de troca
+  antes de a sessão ser guardada; e a ficha mostra a senha com a
+  mensagem pronta para o WhatsApp.
 - `clube-catalogo.js` — o catálogo "Todos os clubes" da aluna pelo
   arquivo `handoff/aluna/04 Clubs.md`: o nível de cada clube, o emoji,
   as três linhas de informação, e a trava que não deixa publicar clube
