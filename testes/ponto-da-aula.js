@@ -114,8 +114,8 @@ const P = require("./preparar.js");
   await p.getByText(/^\d+ turmas? · \d+ alunas?$/).nth(1).click(); // a linha da Carla
   await p.waitForTimeout(800);
   const folha = await p.evaluate(() => document.body.innerText);
-  T("a folha avisa as aulas sem ponto", /sem ponto · cont(ou|aram) automaticamente/.test(folha),
-    (folha.match(/.{0,40}sem ponto.{0,40}/) || [""])[0]);
+  T("a folha avisa as aulas sem registro", /sem registro · cont(ou|aram) automaticamente/.test(folha),
+    (folha.match(/.{0,40}sem registro.{0,40}/) || [""])[0]);
   await ctx.close();
 
   const fonte = require("fs").readFileSync(require("path").join(__dirname, "..", "crm-data.js"), "utf8");
@@ -143,12 +143,13 @@ const P = require("./preparar.js");
   T("e a agenda mostra o selo", /✓ FEITO/.test(await p.evaluate(() => document.body.innerText)), "");
   T("dá para desfazer", await tocar("span", "desfazer"), "");
   await p.waitForTimeout(500);
-  T("e as outras situações aparecem", await tocar("span", "outra situação"), "");
-  await p.waitForTimeout(500);
-  const sits = await p.evaluate(() => [...document.querySelectorAll(".isr-ponto-situacao")].map((x) => x.textContent.trim()));
-  T("FALTA, CANCELADA PELA ESCOLA, CANCELADA, REMARCADA e SUBSTITUIÇÃO",
-    ["FALTA", "CANCELADA PELA ESCOLA", "CANCELADA", "REMARCADA", "SUBSTITUIÇÃO"].every((x) => sits.indexOf(x) >= 0), sits);
-  await tocar(".isr-ponto-situacao", "SUBSTITUIÇÃO");
+  const sits = await p.evaluate(() => [...document.querySelectorAll(".isr-ponto-situacao option")].map((x) => x.textContent.trim()));
+  T("a lista tem só CANCELADA PELA ESCOLA, REMARCADA e SUBSTITUIÇÃO",
+    ["CANCELADA PELA ESCOLA", "REMARCADA", "SUBSTITUIÇÃO"].every((x) => sits.indexOf(x) >= 0)
+      && sits.indexOf("FALTA") < 0 && sits.indexOf("CANCELADA") < 0, sits);
+  T("o registro tem nome", /Registro da aula/.test(await p.evaluate(() => document.body.innerText)), "");
+  T("o herói não tem mais Começar aula", !/Começar aula/.test(await p.evaluate(() => document.body.innerText)), "");
+  await p.selectOption(".isr-ponto-situacao", "substituicao");
   await p.waitForTimeout(500);
   await p.selectOption(".isr-ponto-substituta", "Carla").catch(() => null);
   await p.waitForTimeout(600);

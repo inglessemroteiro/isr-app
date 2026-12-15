@@ -906,15 +906,15 @@
               </sc-if>
               <sc-if value="{{ ag.pontoAberto }}">
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 60px;">
+                  <span style="font-size: 12px; font-weight: 800; color: var(--color-primary-900);">Registro da aula</span>
                   <button class="isr-botao isr-botao--pilula isr-botao--escuro isr-ponto-feito" onclick="{{ ag.onFeito }}" style="font-size: 12px; font-weight: 800; padding: 7px 16px">FEITO</button>
-                  <span onclick="{{ ag.onOutra }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">outra situação</span>
+                  <select class="isr-campo isr-ponto-situacao" aria-label="Outra situação" onchange="{{ ag.onSituacao }}" style="padding: 6px 9px; font-size: 12px; border-radius: 999px">
+                    <sc-for list="{{ ag.situacoes }}" as="si" hint-placeholder-count="4">
+                      <option value="{{ si.id }}" selected="{{ si.sel }}">{{ si.label }}</option>
+                    </sc-for>
+                  </select>
                 </div>
                 <sc-if value="{{ ag.outraAberta }}">
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0 60px;">
-                    <sc-for list="{{ ag.situacoes }}" as="si" hint-placeholder-count="5">
-                      <button class="isr-botao isr-botao--pilula isr-ponto-situacao" onclick="{{ si.onEscolher }}" title="{{ si.title }}" style="font-size: 11px; font-weight: 800; padding: 6px 12px; border: 1px solid var(--color-primary-100); background: {{ si.bg }}; color: {{ si.fg }}">{{ si.label }}</button>
-                    </sc-for>
-                  </div>
                   <sc-if value="{{ ag.pedeData }}">
                     <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0 0 60px;">
                       <span style="font-size: 12px; color: var(--color-primary-800);">Nova data:</span>
@@ -1060,6 +1060,19 @@
           <span class="isr-selo" style="flex: none; padding: 6px 13px; font-size: 12px; font-weight: 800; background: {{ sp.bg }}; color: {{ sp.fg }}">{{ sp.estado }}</span>
         </div>
       </sc-for>
+      <!-- Os pedidos das colegas: quem pode cobrir aceita daqui. -->
+      <sc-if value="{{ temSubColegas }}">
+        <div style="font-size: 14px; font-weight: 800; color: var(--color-primary-900); padding-top: 12px;">{{ subColegasTitulo }}</div>
+        <sc-for list="{{ subColegas }}" as="sc" hint-placeholder-count="1">
+          <div class="isr-sub-colega" style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--color-button-secondary);">
+            <div style="flex: 1; min-width: 180px;">
+              <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ sc.quando }}</div>
+              <div style="font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.5; margin-top: 2px;">{{ sc.quem }}</div>
+            </div>
+            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ sc.onAceitar }}" style="flex: none; font-size: 13px; font-weight: 800; padding: 8px 16px">{{ sc.aceitar }}</button>
+          </div>
+        </sc-for>
+      </sc-if>
     </section>
 
     <!-- AULAS SEM CHAMADA -->
@@ -2011,7 +2024,7 @@ class Component extends DCLogic {
       subAberto: false, subBotao: "", onAbrirSub: () => {}, subSemAulas: true,
       subAulas: [], subMotivos: [], subObs: "", onSubObs: () => {},
       subUrgente: false, subErro: false, subErroTexto: "", onPedirSub: () => {},
-      subNenhum: true, subPedidos: [],
+      subNenhum: true, subPedidos: [], temSubColegas: false, subColegas: [], subColegasTitulo: "",
       heroAcoes: [], entregas: [], entregasTitulo: "",
       temHeroPills: false, heroPills: [], verSemChamada: false, onFecharSemChamada: () => {},
       fila: [], filaVazia: true, filaCount: "0",
@@ -3536,19 +3549,12 @@ class Component extends DCLogic {
             heroQuando: Tr("next class · today · ", "próxima aula · hoje · ")
               + this.aulaComHora(aulaDoDia.label, aulaDoDia.data, aulaDoDia.hora),
             heroTitulo: sessaoDe(aulaDoDia) || aulaDoDia.nivel,
+            // Sem "Começar aula" (dez/2026, pedido da Gabi): o herói
+            // leva ao plano e à chamada, e a aula se registra no FEITO.
             temHeroPrincipal: true,
-            heroPrincipal: "▶ " + Tr("Start class", "Começar aula"),
-            onHeroPrincipal: () => {
-              const dt = aulaDoDia.data || hojeAgora;
-              const v = CRM.aulaViva ? CRM.aulaViva(aulaDoDia.label, dt) : null;
-              if (v && v.estado === "nao_comecou" && CRM.iniciarAula) {
-                CRM.iniciarAula(aulaDoDia.label, dt, (realUser && realUser.nome) || "");
-              }
-              this.setState({ emAula: { label: aulaDoDia.label, data: dt }, vivoAluna: null,
-                vivoFiltro: "todas", vivoTarefa: 0, comentou: "", emAulaTela: "respostas" });
-            },
+            heroPrincipal: Tr("See the plan", "Ver plano"),
+            onHeroPrincipal: irParaOPlano,
             heroAcoes: [
-              { label: Tr("See the plan", "Ver plano"), onClick: irParaOPlano },
               { label: Tr("Take attendance", "Fazer chamada"), onClick: aulaDoDia.onChamada }
             ]
           };
@@ -3760,19 +3766,21 @@ class Component extends DCLogic {
               onDesfazer: () => { CRM.desfazerPonto(a.label, a.data, quem); this.bump(); },
               onOutra: () => this.setState({ pontoAberto: aberto ? null : chave, pontoModo: "", pontoErro: "" }),
               outraAberta: aberto,
-              situacoes: ["falta", "cancelada_escola", "cancelada", "remarcada", "substituicao"].map(id => ({
-                label: (SIT[id] || {}).label || id,
-                title: (SIT[id] || {}).texto || "",
-                bg: modo === id ? "var(--color-primary-900)" : "var(--color-neutral-0)",
-                fg: modo === id ? "var(--color-neutral-0)" : "var(--color-primary-900)",
-                onEscolher: () => {
-                  if (id === "remarcada" || id === "substituicao") {
-                    this.setState({ pontoAberto: chave, pontoModo: id, pontoErro: "" });
-                    return;
-                  }
-                  bater(id);
+              // FALTA e CANCELADA são da aluna (vão na chamada), não da
+              // turma: no registro da turma ficam só as três situações
+              // que valem para a aula inteira.
+              situacoes: [{ id: "", label: Tr("Other situation", "Outra situação"), sel: !modo }].concat(
+                ["cancelada_escola", "remarcada", "substituicao"].map(id => ({
+                  id, label: (SIT[id] || {}).label || id, sel: modo === id }))),
+              onSituacao: (e) => {
+                const id = e && e.target ? e.target.value : "";
+                if (!id) { this.setState({ pontoAberto: null, pontoModo: "", pontoErro: "" }); return; }
+                if (id === "remarcada" || id === "substituicao") {
+                  this.setState({ pontoAberto: chave, pontoModo: id, pontoErro: "" });
+                  return;
                 }
-              })),
+                bater(id);
+              },
               pedeData: modo === "remarcada",
               pedeSubstituta: modo === "substituicao",
               onNovaData: (e) => bater("remarcada", { novaData: e && e.target ? e.target.value : "" }),
@@ -3880,6 +3888,25 @@ class Component extends DCLogic {
             this.setState({ subAberto: false, subObs: "", subErro: "" });
             this.bump();
           },
+          // pedidos abertos das colegas, de hoje em diante
+          ...(() => {
+            const abertos = (CRM.substituicoesAbertas ? CRM.substituicoesAbertas() : [])
+              .filter(sb => sb.pedidoPor !== teacher && sb.data >= hojeAgora);
+            return {
+              temSubColegas: abertos.length > 0,
+              subColegasTitulo: Tr("Colleagues asking for cover", "Pedidos das colegas"),
+              subColegas: abertos.map(sb => ({
+                quando: CRM.ddmm(sb.data) + (sb.hora ? " · " + sb.hora : "") + " · " + sb.turma,
+                quem: [sb.pedidoPor, MOT[sb.motivo] || sb.motivo].filter(Boolean).join(" · "),
+                aceitar: Tr("Accept", "Aceitar"),
+                onAceitar: () => {
+                  const r = CRM.atribuirSubstituta(sb.id, teacher, teacher);
+                  if (!r.ok) { this.setState({ subErro: r.erro, subAberto: true }); return; }
+                  this.bump();
+                }
+              }))
+            };
+          })(),
           subNenhum: minhas.length === 0,
           subPedidos: minhas.map(sb => {
             const e = EST[sb.status] || EST.pedida;
@@ -4559,7 +4586,7 @@ class Component extends DCLogic {
             ? (est === "sem_topico"
               ? Tr("No lesson topic yet — add it when you can. ", "Ainda sem o tópico da lição — escreva quando puder. ")
               : "") + Tr("Payroll counts the class by the check-in (FEITO), not by this attendance.",
-                "A folha conta a aula pelo ponto (FEITO), não por esta chamada.")
+                "A folha conta a aula pelo registro da aula (FEITO), não por esta chamada.")
             : est === "ok"
             ? (ch.salvoEm ? Tr("saved on ", "salva em ") + CRM.ddmm(ch.salvoEm.slice(0, 10))
                + (ch.por ? Tr(" by ", " por ") + ch.por : "") : "")

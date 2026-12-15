@@ -621,23 +621,56 @@
           </sc-if>
         </sc-if>
 
-        <!-- CHAMADAS RECENTES · cada uma abre no Painel para ver ou corrigir -->
+        <!-- CHAMADAS · a grade do ciclo: alunas nas linhas, aulas nas
+             colunas. A data se abre para trocar; a célula é a presença. -->
         <sc-if value="{{ tChamadas }}">
-          <div class="isr-cartao" style="padding: 14px 16px">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px;">
-              <span style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500);">{{ tChamadasRecentes }}</span>
-              <a href="{{ chamadaRetroHref }}" style="text-decoration: none; font-size: 11px; font-weight: 600; color: var(--color-tertiary-500);">{{ tChamadaRetroativa }}</a>
-            </div>
-            <sc-if value="{{ semChamadas }}">
-              <div style="font-size: 12px; color: var(--color-tertiary-300);">{{ tSemChamadas }}</div>
+          <div class="isr-cartao isr-grade-chamada" style="padding: 18px 20px; overflow-x: auto">
+            <sc-if value="{{ semGrade }}">
+              <div style="font-size: 13px; color: var(--color-tertiary-500);">{{ semGradeTexto }}</div>
             </sc-if>
-            <sc-for list="{{ chamadas }}" as="ch" hint-placeholder-count="3">
-              <a href="{{ ch.href }}" title="{{ tAbrirChamadaTit }}" style="display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--color-bg-default); font-size: 12px; text-decoration: none;">
-                <strong style="color: var(--color-primary-900); border-bottom: 1px solid rgba(22,73,81,0.25);">{{ ch.data }}</strong>
-                <span style="color: var(--color-primary-800); flex: 1;">{{ ch.resumo }}</span>
-                <span style="color: var(--color-primary-500); font-weight: 600; font-size: 11px;">{{ tAbrir }}</span>
-              </a>
-            </sc-for>
+            <sc-if value="{{ temGrade }}">
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: max-content">
+                <div style="display: flex; gap: 6px; align-items: flex-end">
+                  <span style="flex: none; width: 170px; font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ gradeAlunaLabel }}</span>
+                  <sc-for list="{{ gradeDatas }}" as="gd" hint-placeholder-count="10">
+                    <div style="flex: none; width: 74px">
+                      <sc-if value="{{ gd.lendo }}">
+                        <button class="isr-botao isr-grade-data" onclick="{{ gd.onEditar }}" title="{{ gd.title }}" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; border-radius: 12px; border: 1px solid var(--color-primary-100); background: {{ gd.bg }};">
+                          <span style="font-size: 13px; font-weight: 800; color: var(--color-primary-900);">{{ gd.ddmm }}</span>
+                          <span style="font-size: 10px; font-weight: 600; color: var(--color-tertiary-500); min-height: 12px;">{{ gd.sub }}</span>
+                        </button>
+                      </sc-if>
+                      <sc-if value="{{ gd.editando }}">
+                        <input class="isr-campo isr-grade-nova-data" type="date" value="{{ gd.valor }}" onchange="{{ gd.onData }}" style="width: 100%; box-sizing: border-box; padding: 6px 2px; font-size: 11px; border-radius: 10px" />
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+                <sc-for list="{{ gradeLinhas }}" as="gl" hint-placeholder-count="4">
+                  <div style="display: flex; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid var(--color-button-secondary);">
+                    <span style="flex: none; width: 170px; font-size: 14px; font-weight: 700; color: var(--color-primary-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ gl.nome }}</span>
+                    <sc-for list="{{ gl.celulas }}" as="ce" hint-placeholder-count="10">
+                      <div style="flex: none; width: 74px; display: flex; justify-content: center">
+                        <sc-if value="{{ ce.ativa }}">
+                          <select class="isr-campo isr-grade-celula" aria-label="{{ ce.label }}" onchange="{{ ce.onMudar }}" style="width: 100%; padding: 6px 4px; font-size: 13px; font-weight: 800; text-align: center; border-radius: 10px; background: {{ ce.bg }}">
+                            <sc-for list="{{ ce.opcoes }}" as="op" hint-placeholder-count="5">
+                              <option value="{{ op.v }}" selected="{{ op.sel }}">{{ op.l }}</option>
+                            </sc-for>
+                          </select>
+                        </sc-if>
+                        <sc-if value="{{ ce.futura }}">
+                          <span style="font-size: 13px; color: var(--color-tertiary-300);">·</span>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px;">
+                <span style="font-size: 12px; color: var(--color-tertiary-500);">{{ gradeLegenda }}</span>
+                <a href="{{ chamadaRetroHref }}" style="text-decoration: none; font-size: 12px; font-weight: 700; color: var(--color-primary-500);">{{ tChamadaRetroativa }}</a>
+              </div>
+            </sc-if>
           </div>
         </sc-if>
 
@@ -1356,7 +1389,7 @@ class Component extends DCLogic {
     // dizer que não achou.
     if (!u && !this.turmaId()) u = ocup[0];
     if (!u) return Object.assign({ ok: false, naoEncontrada: true, materiais: [], alunas: [],
-      chamadas: [], formatoOpts: [], modalidadeOpts: [] }, refs);
+      chamadas: [], formatoOpts: [], modalidadeOpts: [], gradeDatas: [], gradeLinhas: [] }, refs);
     const raw = CRM.turmasLista().filter(t => t.id === u.id)[0] || {};
 
     // quem é só professora não mexe na matrícula: é preciso saber
@@ -1408,6 +1441,89 @@ class Component extends DCLogic {
           + "&data=" + ch.data
       };
     });
+
+    // ── A GRADE DA CHAMADA ──
+    // Uma linha por aluna, uma coluna por aula do ciclo. A professora
+    // marca P, A, F (ou J) direto na grade; a data no topo se abre
+    // para trocar — também para trás, quando ela registra atrasado.
+    const grade = (() => {
+      const hojeG = CRM.iso ? CRM.iso(new Date()) : new Date().toISOString().slice(0, 10);
+      const quemG = ((CRM.gestaoUser && CRM.gestaoUser()) || {}).nome || "";
+      const mapa = (CRM.datasDasSessoes ? CRM.datasDasSessoes(u.id, { encaixarPorOrdem: true }) : {}) || {};
+      const cols = {};
+      Object.keys(mapa).forEach(n => {
+        const d = mapa[n] && mapa[n].data;
+        if (d) cols[d] = { data: d, n: parseInt(n, 10) || 0 };
+      });
+      (CRM.chamadasDaTurma(u.label) || []).forEach(ch => {
+        if (ch.data && !cols[ch.data]) cols[ch.data] = { data: ch.data, n: parseInt(ch.sessao, 10) || 0 };
+      });
+      const datas = Object.keys(cols).sort().map(d => cols[d]);
+      const alunasG = CRM.alunasDaTurma(u.label);
+      const editando = this.state.gradeEditando || "";
+      const LETRA = { presente: "P", atraso: "A", falta: "F", justificada: "J" };
+      const FUNDO = { presente: "var(--color-secondary-100)", atraso: "var(--color-warning-light)",
+        falta: "var(--color-error-light)", justificada: "var(--color-button-secondary)" };
+      const marcar = (c, pid, v) => {
+        const ch = CRM.getChamada(u.label, c.data);
+        const pres = Object.assign({}, (ch && ch.presencas) || {});
+        pres[pid] = v;
+        CRM.salvarChamada(u.label, c.data, pres, quemG, (ch && ch.tarefas) || {},
+          (!ch && c.n) ? { sessao: c.n } : {});
+        this.bump();
+      };
+      const trocarData = (c, ch, nova) => {
+        this.setState({ gradeEditando: "" });
+        if (!nova || nova === c.data) return;
+        // aula que já tem chamada guarda o dia em que foi dada de
+        // verdade; a que ainda não tem muda de dia no plano
+        if (ch) {
+          CRM.salvarChamada(u.label, c.data, ch.presencas || {}, quemG, ch.tarefas || {}, { dataReal: nova });
+        } else if (c.n && CRM.salvarPlano) {
+          CRM.salvarPlano(u.id, c.n, { data: nova });
+        }
+        this.bump();
+      };
+      return {
+        temGrade: datas.length > 0 && alunasG.length > 0,
+        semGrade: !(datas.length > 0 && alunasG.length > 0),
+        semGradeTexto: alunasG.length === 0
+          ? Tr("No students in this class yet.", "Ainda não há alunas nesta turma.")
+          : Tr("No class dates yet.", "Ainda não há datas de aula."),
+        gradeAlunaLabel: Tr("Student", "Aluna"),
+        gradeLegenda: Tr("P present · A late · F absent · J excused", "P presente · A atrasada · F falta · J justificada"),
+        gradeDatas: datas.map(c => {
+          const ch = CRM.getChamada(u.label, c.data);
+          const real = (ch && ch.dataReal) || c.data;
+          return {
+            ddmm: CRM.ddmm(real),
+            sub: c.data > hojeG ? "" : (ch ? "✓" : Tr("no record", "sem registro")),
+            bg: c.data > hojeG || ch ? "var(--color-neutral-0)" : "var(--color-warning-light)",
+            editando: editando === c.data, lendo: editando !== c.data,
+            valor: real,
+            title: Tr("Change the date", "Trocar a data"),
+            onEditar: () => this.setState({ gradeEditando: c.data }),
+            onData: (e) => trocarData(c, ch, e && e.target ? e.target.value : "")
+          };
+        }),
+        gradeLinhas: alunasG.map(p => ({
+          nome: p.nome,
+          celulas: datas.map(c => {
+            const ch = CRM.getChamada(u.label, c.data);
+            const futura = c.data > hojeG;
+            const v = ch ? CRM.estadoPresenca((ch.presencas || {})[p.id]) : "";
+            return {
+              ativa: !futura, futura: futura,
+              label: p.nome + " · " + CRM.ddmm(c.data),
+              bg: v ? FUNDO[v] : "var(--color-neutral-0)",
+              opcoes: [{ v: "", l: "—", sel: !v }].concat(
+                ["presente", "atraso", "falta", "justificada"].map(k => ({ v: k, l: LETRA[k], sel: v === k }))),
+              onMudar: (e) => { const nv = e && e.target ? e.target.value : ""; if (nv) marcar(c, p.id, nv); }
+            };
+          })
+        }))
+      };
+    })();
 
     const MATERIAIS = [
       { key: "guide", label: Tr("Teacher's Guide", "Teacher's Guide"), cor: "#6b5b95" },
@@ -2197,7 +2313,7 @@ class Component extends DCLogic {
       }).call(this),
       semCandidatas: false,
       semCandidatasTexto: "",
-      chamadas, semChamadas: chamadas.length === 0,
+      chamadas, semChamadas: chamadas.length === 0, ...grade,
       materiais,
       temTarefaCasa: !!tc, tarefaCasaTexto: tc ? tc.texto : "", tarefaCasaEm: tc ? CRM.ddmm(tc.em) : "",
       onSalvarTarefaCasa: () => {

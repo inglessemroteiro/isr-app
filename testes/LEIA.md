@@ -38,7 +38,13 @@ Se o React ainda não estiver baixado:
   aula; aula sem ponto conta automaticamente e a folha avisa; meses
   anteriores seguem a régua antiga; o ponto sobe na sincronização e
   entra na cópia; no Painel, a aula de hoje ganha FEITO quando chega a
-  hora, com desfazer e as outras situações.
+  hora, com desfazer e a lista "Outra situação" (só CANCELADA PELA
+  ESCOLA, REMARCADA e SUBSTITUIÇÃO: falta e cancelamento são da aluna,
+  vão na chamada); o herói não tem mais "Começar aula".
+- `grade-e-substituicao.js` — a aba Chamadas da turma é uma grade
+  (alunas × aulas do ciclo) em que P, A, F e J se marcam direto, e a
+  data se troca também para trás; no Painel, os pedidos de
+  substituição das colegas aparecem com "Aceitar".
 - `senha-provisoria.js` — a senha provisória, para quando o link do
   e-mail não chega: só gestora, operação e comercial geram (senha de
   quem é da Equipe, só a gestora), só para e-mail que está numa ficha

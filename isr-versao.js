@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.15-b",
+  numero: "2026.12.15-c",
   data: "15/12/2026",
-  nota: "Ponto da aula: botão FEITO na agenda de hoje e toda aula dada conta na folha"
+  nota: "Painel do professor: Registro da aula com lista de situações, sem Começar aula, grade de chamadas na turma e aceite de substituição"
 };
