@@ -1162,16 +1162,15 @@
   <!-- PRÓXIMAS AULAS -->
   <!-- CHAMADA -->
   <sc-if value="{{ tChamadas }}">
-  <!-- ABRIR A AULA, QUANDO A PROFESSORA QUISER -->
-  <!-- Antes só dava para começar a aula pelo hero de Hoje, e só se a
-       aula fosse hoje. Professora que abre o caderno mais cedo, que
-       remarca, que dá a aula fora do horário fixo — nenhuma dessas
-       conseguia abrir. A barra fica aqui, em cima da turma e do dia
-       que ela acabou de escolher, e vale para qualquer data. -->
-  <sc-if value="{{ podeComecarAula }}">
+  <!-- A AULA ABERTA E OS SLIDES -->
+  <!-- Dez/2026: sem "Iniciar aula e abrir o caderno" (pedido da Gabi).
+       A barra só aparece para voltar a uma aula que já estava aberta
+       (para poder encerrá-la) e para os slides da sessão. -->
+  <sc-if value="{{ temBarraDaAula }}">
     <div style="background: var(--color-primary-900); border-radius: 22px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-      <button onclick="{{ onComecarAula }}" style="flex: none; border: 0; background: var(--color-button-primary); color: var(--color-primary-900); box-shadow: 0 4px 0 var(--color-error); border-radius: 999px; padding: 13px 22px; font-size: 14.5px; font-weight: 800; font-family: inherit; cursor: pointer;">{{ comecarAulaLabel }}</button>
-      <span style="flex: 1; min-width: 200px; font-size: 13.5px; line-height: 1.5; color: var(--color-primary-50);">{{ comecarAulaNota }}</span>
+      <sc-if value="{{ podeComecarAula }}">
+        <button onclick="{{ onComecarAula }}" style="flex: none; border: 0; background: var(--color-button-primary); color: var(--color-primary-900); box-shadow: 0 4px 0 var(--color-error); border-radius: 999px; padding: 13px 22px; font-size: 14.5px; font-weight: 800; font-family: inherit; cursor: pointer;">{{ comecarAulaLabel }}</button>
+      </sc-if>
       <sc-if value="{{ temSlidesDaAula }}">
         <a href="{{ slidesDaAula }}" target="_blank" rel="noopener" style="flex: none; text-decoration: none; background: rgba(255,255,255,0.14); color: var(--color-neutral-0); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 700;">{{ slidesLabel }}</a>
       </sc-if>
@@ -2044,7 +2043,7 @@ class Component extends DCLogic {
       alunaNome: "", alunaEstado: "", alunaPonto: "", alunaTarefas: [],
       onVoltarTodas: () => {}, onComentar: () => {}, comentouAgora: false,
       comentarioTexto: "", onComentarioMuda: () => {}, phComentario: "",
-      podeComecarAula: false, onComecarAula: () => {}, comecarAulaLabel: "",
+      podeComecarAula: false, temBarraDaAula: false, onComecarAula: () => {}, comecarAulaLabel: "",
       comecarAulaNota: "", temSlidesDaAula: false, slidesDaAula: "#", slidesLabel: "",
       temErroChamada: false, erroChamada: "",
       presentesLabel: "", temDiario: false, diarioLabel: "", onDiario: () => {},
@@ -2876,20 +2875,11 @@ class Component extends DCLogic {
         const plano = uCh && nSessao && CRM.planoDaTurma
           ? CRM.planoDaTurma(uCh.id, nSessao) : null;
         return {
-          podeComecarAula: ehTurma,
-          comecarAulaLabel: aberta
-            ? "▶ " + Tr("Back to the open class", "Voltar para a aula aberta")
-            : "▶ " + Tr("Start class and open the notebook", "Iniciar aula e abrir o caderno"),
-          comecarAulaNota: aberta
-            ? (plano && plano.estado === "publicada"
-              ? Tr("The notebook is open for writing. It closes when you end the class.",
-                   "O caderno está aberto para escrita. Ele fecha quando você encerrar a aula.")
-              // começar abre o caderno; publicar é o que põe as
-              // perguntas dentro dele
-              : Tr("The notebook is open, but this session's lesson flow is not published: it opens with no questions.",
-                   "O caderno está aberto, mas o roteiro desta sessão não está publicado: ele abre sem pergunta nenhuma."))
-            : Tr("The students' notebook only opens for writing when you start the class.",
-                 "O caderno das alunas só abre para edição quando você inicia a aula."),
+          // sem "Iniciar aula": só volta para a aula que já está aberta
+          podeComecarAula: ehTurma && aberta,
+          temBarraDaAula: (ehTurma && aberta) || !!(plano && plano.slides),
+          comecarAulaLabel: "▶ " + Tr("Back to the open class", "Voltar para a aula aberta"),
+          comecarAulaNota: "",
           temSlidesDaAula: !!(plano && plano.slides),
           slidesDaAula: (plano && plano.slides) || "#",
           slidesLabel: "▶ " + Tr("Slides", "Slides"),

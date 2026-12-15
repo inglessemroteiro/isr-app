@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.15-c",
+  numero: "2026.12.15-d",
   data: "15/12/2026",
-  nota: "Painel do professor: Registro da aula com lista de situações, sem Começar aula, grade de chamadas na turma e aceite de substituição"
+  nota: "Tela de chamada sem o botão Iniciar aula e abrir o caderno"
 };
