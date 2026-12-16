@@ -76,8 +76,7 @@
       id: "crm", label: "CRM", cor: "#e07856",
       itens: [
         { label: "Leads", desc: "Funil do contato à matrícula · a matrícula começa no cartão da lead", href: "ISR - CRM v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
-        { label: "Metas", desc: "Leads, matrículas e renovações da campanha contra a meta, semana a semana", href: "ISR - Metas v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
-        { label: "Matrículas do ciclo", desc: "Origem, turma e valor de cada matrícula nova", href: "ISR - Matriculas ciclo v3.dc.html", perfis: ["gestora", "comercial"] },
+        { label: "Campanha de matrícula", desc: "Leads, matrículas e renovações contra a meta, semana a semana, e o calendário do ciclo", href: "ISR - Campanha v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
         { label: "Marketing", desc: "Origem dos leads, conversão e metas", href: "ISR - Marketing v3.dc.html", perfis: ["gestora", "comercial"] },
         { label: "Calculadora de preços", desc: "Simulação de parcelas, desconto e sinal", href: "ISR - Calculadora v3.dc.html", perfis: ["gestora", "comercial"] },
         { label: "Importar leads", desc: "Da planilha, do Jotform ou do systeme", href: "ISR - Importar v3.dc.html?aba=leads", perfis: ["gestora", "comercial", "operacao"] }

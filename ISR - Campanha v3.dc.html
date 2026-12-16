@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISR — Metas</title>
+<title>ISR — Campanha de matrícula</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/colors.css">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/typography.css">
@@ -50,7 +50,7 @@ body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvet
 .mt-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .mt-form label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}
 .mt-fundo{position:fixed;inset:0;background:rgb(0 0 0 / .35);z-index:50}
-.mt-gaveta{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--color-button-secondary);z-index:51;overflow-y:auto;padding:0 0 40px}
+.mt-gaveta{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--color-button-secondary);z-index:51;overflow-y:auto;padding:0 0 40px}
 .mt-gaveta-topo{position:sticky;top:0;background:var(--color-button-secondary);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--color-border-light)}
 @media(max-width:900px){.mt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.mt-nav{margin-left:0;width:100%;flex-wrap:wrap}.mt-periodo{flex:1}.mt-select{flex:1 1 100%}}
@@ -66,7 +66,7 @@ body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvet
   <div style="display: flex; flex-direction: column; gap: 16px;">
 
     <header>
-      <div class="mt-rotulo">Comercial · metas de matrícula</div>
+      <div class="mt-rotulo">Comercial · campanha de matrícula</div>
       <h1 style="margin: 2px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;">{{ titulo }}</h1>
       <div style="font-size: 14px; color: var(--color-primary-800); margin-top: 6px;">{{ linha }}</div>
     </header>
@@ -197,6 +197,44 @@ body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvet
         </div>
       </sc-if>
     </section>
+
+    <!-- O CALENDÁRIO DO CICLO · quando as aulas acontecem -->
+    <!-- Veio da tela Matrículas do ciclo, que saiu do sistema. A agenda
+         gera aula pelo dia da semana escrito no nome da turma; é o
+         começo e o fim de cada calendário que dizem até quando. São
+         dois: turmas online e turma presencial começam e terminam em
+         datas diferentes. A aula particular não tem calendário de
+         escola: cada uma é marcada dentro do contrato da aluna. -->
+    <sc-if value="{{ veCiclo }}">
+      <section class="isr-cartao" style="padding: 18px 22px;">
+        <div class="mt-topo"><span class="mt-rotulo">Calendário do ciclo</span><span class="mt-rotulo">Define em que semanas há aula na agenda</span></div>
+        <sc-for list="{{ ciclos }}" as="cc" hint-placeholder-count="2">
+          <div style="border-top: 1px solid var(--color-border-light); padding: 12px 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div style="min-width: 0;">
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ cc.tipoNome }}</div>
+                <div style="font-size: 15px; font-weight: 700; color: {{ cc.cor }}; margin-top: 2px;">{{ cc.titulo }}</div>
+              </div>
+              <button class="isr-botao isr-botao--pilula" onclick="{{ cc.onMudar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; padding: 8px 14px">{{ cc.botao }}</button>
+            </div>
+            <p style="margin: 4px 0 0; font-size: 13px; color: var(--color-primary-800); line-height: 1.55; max-width: 760px;">{{ cc.texto }}</p>
+            <sc-if value="{{ cc.editando }}">
+              <div class="mt-form" style="margin-top: 12px;">
+                <label>Ciclo<input class="isr-campo" value="{{ cfLabel }}" oninput="{{ onCfLabel }}" placeholder="1.2027" style="padding: 9px 12px; font-size: 14px" /></label>
+                <label>Primeira aula<input class="isr-campo" type="date" value="{{ cfInicio }}" oninput="{{ onCfInicio }}" style="padding: 9px 12px; font-size: 14px" /></label>
+                <label>Última aula<input class="isr-campo" type="date" value="{{ cfFim }}" oninput="{{ onCfFim }}" style="padding: 9px 12px; font-size: 14px" /></label>
+              </div>
+              <div style="font-size: 13px; font-weight: 600; color: var(--color-error); margin-top: 8px;">{{ cicloErro }}</div>
+              <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;">
+                <button class="isr-botao isr-botao--pilula" onclick="{{ cc.onMudar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; padding: 9px 16px">Cancelar</button>
+                <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onGravarCiclo }}" style="font-size: 13px; padding: 9px 16px">Salvar</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <div style="font-size: 12px; color: var(--color-tertiary-500); margin-top: 4px;">Aula particular não tem calendário de escola: cada uma é marcada dentro do contrato da aluna, e a chamada dela é sempre cobrada.</div>
+      </section>
+    </sc-if>
   </div>
 </main>
 
@@ -213,7 +251,15 @@ body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvet
         <sc-for list="{{ listaItens }}" as="it" hint-placeholder-count="5">
           <div class="mt-linha" style="border-top-color: var(--color-border-light);">
             <span><a href="{{ it.href }}" style="font-weight: 600; color: var(--color-primary-900); text-decoration: none;">{{ it.nome }}</a>
-              <div style="font-size: 12px; color: var(--color-tertiary-500);">{{ it.sub }}</div></span>
+              <div style="font-size: 12px; color: var(--color-tertiary-500);">{{ it.sub }}</div>
+              <sc-if value="{{ it.temValores }}">
+                <div style="font-size: 13px; color: var(--color-primary-800); margin-top: 4px;">{{ it.valores }}</div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--color-tertiary-500);">
+                  <span>Início das aulas</span>
+                  <input class="isr-campo" type="date" value="{{ it.inicioIso }}" onchange="{{ it.onInicio }}" aria-label="Início das aulas de {{ it.nome }}" style="padding: 5px 8px; font-size: 12px" />
+                  <span style="color: {{ it.inicioCor }};">{{ it.inicioNota }}</span>
+                </div>
+              </sc-if></span>
             <span class="mt-pilula">{{ it.data }}</span>
           </div>
         </sc-for>
@@ -257,7 +303,7 @@ function status(feito, meta, sem, total) {
 
 class Component extends DCLogic {
   state = { tick: 0, met: "matriculas", filtro: "todas", per: "4", win: null, de: "", ate: "",
-    editando: false, form: null, erro: "", lista: null };
+    editando: false, form: null, erro: "", lista: null, cicloForm: null, cicloErro: "" };
   graficoRef = React.createRef();
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
@@ -352,7 +398,9 @@ class Component extends DCLogic {
       naoEditando: true, editando: false, onEditar: () => {}, base: [], baseNota: "", baseLabel: "", fIni: "", fFim: "", fAlvo: "", fBase: "",
       fRen: "", fConv: "", onFIni: () => {}, onFFim: () => {}, onFAlvo: () => {}, onFBase: () => {}, onFRen: () => {}, onFConv: () => {},
       previa: "", erro: "", onCancelar: () => {}, onSalvar: () => {}, listaAberta: false, onFechar: () => {}, listaTitulo: "",
-      listaItens: [], listaVazia: false, listaLink: false, listaHref: "", listaLinkTexto: "" };
+      listaItens: [], listaVazia: false, listaLink: false, listaHref: "", listaLinkTexto: "",
+      veCiclo: false, ciclos: [], cicloErro: "", cfLabel: "", cfInicio: "", cfFim: "",
+      onCfLabel: () => {}, onCfInicio: () => {}, onCfFim: () => {}, onGravarCiclo: () => {} };
     if (!d) return vazio;
 
     const N = d.nSemanas, sem = Math.min(d.semanaAtual, N), falta = Math.max(0, N - sem);
@@ -429,12 +477,76 @@ class Component extends DCLogic {
     // ── a lista ──
     const lista = st.lista, itens = lista ? d.listas[lista] : [];
     const perfil = id => "ISR%20-%20Perfil%20v3.dc.html?id=" + encodeURIComponent(id);
-    const listaItens = itens.map(x => ({ nome: x.nome || "Sem nome", data: fd(x.data), href: perfil(x.id),
+    // a matrícula com valor, mensalidade e início das aulas, que vinham
+    // da tela Matrículas do ciclo
+    const CRM = window.ISRCRM;
+    const detalhe = {};
+    if (lista === "matriculas" && CRM.matriculasDoCiclo) {
+      const ultimo = d.semanas.length ? d.semanas[d.semanas.length - 1].fim : "";
+      (CRM.matriculasDoCiclo({ inicio: d.inicio, fim: d.fim || ultimo }).linhas || []).forEach(l => { detalhe[l.id] = l; });
+    }
+    const hojeIso = isoDe(new Date());
+    const din = (m, v) => v ? CRM.fmtMoney(m, v) : "—";
+    const listaItens = itens.map(x => {
+      const l = detalhe[x.id], ini = l ? (l.inicioAulas || "") : "";
+      return { nome: x.nome || "Sem nome", data: fd(x.data), href: perfil(x.id),
+      temValores: !!l,
+      valores: l ? "Pacote " + din(l.moeda, l.pacote) + " · mensalidade " + din(l.moeda, l.mensalidade) + (l.parcelas ? " · " + l.parcelas + "×" : "") : "",
+      inicioIso: ini,
+      inicioNota: !ini ? "sem data · já na chamada" : ini > hojeIso ? "entra na chamada em " + fd(ini) : "já na chamada",
+      inicioCor: ini && ini > hojeIso ? "var(--color-success-dark)" : "var(--color-tertiary-500)",
+      onInicio: e => { const v = e.target.value; if (v && CRM.setInicioDasAulas) CRM.setInicioDasAulas(x.id, v); this.bump(); },
       sub: lista === "leads" ? [x.canal, x.status === "aluna" || x.status === "mvs" ? "Matriculada" : ""].filter(Boolean).join(" · ")
-        : lista === "matriculas" ? [x.turma, x.canal].filter(Boolean).join(" · ") : x.turma || "" }));
-    const LINK = { leads: ["ISR%20-%20CRM%20v3.dc.html", "Abrir no CRM"], matriculas: ["ISR%20-%20Matriculas%20ciclo%20v3.dc.html", "Ver matrículas do ciclo"] };
+        : lista === "matriculas" ? [x.turma, x.canal].filter(Boolean).join(" · ") : x.turma || "" };
+    });
+    const LINK = { leads: ["ISR%20-%20CRM%20v3.dc.html", "Abrir no CRM"], matriculas: ["ISR%20-%20Alunas%20v3.dc.html", "Abrir Alunas"] };
+
+    // ── o calendário do ciclo ──
+    // Só quem cuida da escola (gestora e operação) mexe nele.
+    const quem = (CRM.gestaoVisao ? CRM.gestaoVisao() : (CRM.gestaoUser ? CRM.gestaoUser() : {})) || {};
+    const veCiclo = (quem.perfil || "gestora") === "gestora" || quem.perfil === "operacao";
+    const cf = st.cicloForm;
+    const dias = n => n + (n === 1 ? " dia" : " dias");
+    const labelOnline = (CRM.cicloJanela ? CRM.cicloJanela("online").label : "") || "";
+    const ciclos = (CRM.TIPOS_CICLO || [{ id: "online", nome: "Turmas online" }]).map(t => {
+      const jan = CRM.cicloJanela ? CRM.cicloJanela(t.id) : { estado: "sem_fim", label: "" };
+      const dFim = jan.diasAteOFim, dIni = jan.diasAteOInicio;
+      const acabando = dFim !== null && dFim >= 0 && dFim <= 21;
+      const porComecar = jan.estado === "por_comecar", semCiclo = jan.estado === "sem_ciclo";
+      const problema = jan.estado === "sem_fim" || jan.estado === "terminado" || acabando;
+      const editando = !!cf && cf.tipo === t.id;
+      const oQue = t.id === "presencial" ? "aulas presenciais" : "aulas das turmas online";
+      const titulo = semCiclo ? "Segue o calendário geral"
+        : jan.estado === "sem_fim" ? "Ciclo " + jan.label + " · sem data de fim"
+        : jan.estado === "terminado" ? "Ciclo " + jan.label + " · encerrado em " + fd(jan.fim)
+        : porComecar ? "Ciclo " + jan.label + " · começa em " + fd(jan.inicio)
+        : "Ciclo " + jan.label + " · " + faixa(jan.inicio, jan.fim);
+      const texto = semCiclo ? "Informe datas só se as " + oQue + " começam e terminam em dias próprios."
+        : jan.estado === "sem_fim" ? "Sem data de fim, a agenda gera aula toda semana e a chamada continua sendo cobrada. Informe o último dia de aula."
+        : jan.estado === "terminado" ? "Sem " + oQue + " na agenda e sem chamada cobrada. Para o próximo ciclo, troque o nome e as datas."
+        : porComecar ? (dIni === 1 ? "Primeira aula amanhã." : "Primeira aula em " + dias(dIni) + ".") + " Até lá, intervalo entre ciclos: agenda vazia e nenhuma chamada cobrada."
+        : acabando ? (dFim === 0 ? "Hoje é o último dia de aula." : "Último dia de aula em " + dias(dFim) + ".") + " Depois, sem " + oQue + " na agenda até o próximo ciclo."
+        : "Estas datas definem quais " + oQue + " entram na agenda e quais chamadas são cobradas.";
+      return { tipoNome: t.nome, titulo, texto, editando,
+        cor: problema ? "var(--color-warning-dark)" : semCiclo ? "var(--color-tertiary-500)" : "var(--color-primary-900)",
+        botao: editando ? "Fechar" : semCiclo ? "Informar datas" : "Alterar datas",
+        onMudar: () => this.setState({ cicloErro: "", cicloForm: editando ? null
+          : { tipo: t.id, label: jan.label || labelOnline || "", inicio: jan.inicio || "", fim: jan.fim || "" } }) };
+    });
+    const campoCiclo = k => e => { const v = e.target.value; this.setState(s => ({ cicloForm: Object.assign({}, s.cicloForm, { [k]: v }) })); };
 
     return Object.assign({}, vazio, {
+      veCiclo, ciclos, cicloErro: st.cicloErro,
+      cfLabel: (cf && cf.label) || "", cfInicio: (cf && cf.inicio) || "", cfFim: (cf && cf.fim) || "",
+      onCfLabel: campoCiclo("label"), onCfInicio: campoCiclo("inicio"), onCfFim: campoCiclo("fim"),
+      onGravarCiclo: () => {
+        const f = this.state.cicloForm || {};
+        if (!CRM.abrirCiclo({ tipo: f.tipo, label: (f.label || "").trim(), inicio: f.inicio, fim: f.fim })) {
+          this.setState({ cicloErro: "Confira o nome e as duas datas: a última aula não pode ser antes da primeira." });
+          return;
+        }
+        this.setState({ cicloErro: "", cicloForm: null }); this.bump();
+      },
       titulo, linha, semDatas: d.semFim || !d.inicio,
       kpis, convBg: SELO[cs[1]][0], convFg: SELO[cs[1]][1], convStatus: cs[0], convValor: conv === null ? "—" : conv + "%",
       convMeta: cm ? cm + "%" : "—", convSub: d.feito.matriculas + " matrículas de " + d.feito.leads + " leads",

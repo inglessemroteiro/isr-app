@@ -354,7 +354,7 @@ dia, as metas do ciclo, os cartões por área e dois links da direção.
 
 | saiu da Central | foi para |
 |---|---|
-| o calendário dos três ciclos | **Matrículas do ciclo**, que é onde o v5 põe começo e fim do ciclo |
+| o calendário dos três ciclos | **Campanha de matrícula**, no bloco Calendário do ciclo |
 | aulas sem chamada e o lote de presença | **Painel do professor**, onde o v5 mostra o diário pendente |
 | a busca de pessoa | já existia em **Alunas** |
 | criar pendência à mão | saiu: o v5 não tem |
@@ -2292,7 +2292,7 @@ precisar da tela antiga a encontra no histórico do git.
 | Alunas | `ISR - Alunas v3.dc.html` | `/alunas.html` |
 | CRM · Funil | `ISR - CRM v3.dc.html` | `/crm.html` |
 | Mensagens | `ISR - Mensagens v3.dc.html` | `/mensagens.html` |
-| Matrículas do ciclo | `ISR - Matriculas ciclo v3.dc.html` | `/ciclo.html` |
+| Campanha de matrícula | `ISR - Campanha v3.dc.html` | `/ciclo.html` |
 | Calculadora de preços | `ISR - Calculadora v3.dc.html` | `/precos.html` |
 | Acompanhamento | `ISR - Acompanhamento v3.dc.html` | `/acompanhamento.html` |
 | Contas a receber | `ISR - Cobrança v3.dc.html` | `/cobranca.html` |

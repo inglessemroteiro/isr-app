@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.16-c",
+  numero: "2026.12.16-d",
   data: "16/12/2026",
-  nota: "Tela de Metas: leads, matrículas e renovações da campanha contra a meta, semana a semana, e a base da meta"
+  nota: "Campanha de matrícula: a tela de metas ganha o calendário do ciclo e a lista de matrículas com valores; Matrículas do ciclo sai do sistema"
 };
