@@ -268,11 +268,11 @@ function montarRede(conta) {
   });
   await p.goto(P.endereco("ISR - Perfil v3.dc.html") + "?id=" + alvo.id);
   await p.waitForTimeout(3000);
-  // o convite e a conta moram na aba "Aulas e presenças", junto do app
+  // o convite e a conta moram na seção Aulas, junto do app
   await p.evaluate(() => {
-    const e = [...document.querySelectorAll("button, span, div")]
-      .filter((x) => x.children.length === 0 && x.textContent.trim() === "Aulas e presenças")[0];
-    if (e) e.click();
+    const e = [...document.querySelectorAll("button.pf-sec-cab")]
+      .filter((x) => /^Aulas/.test(x.textContent.trim()))[0];
+    if (e && e.getAttribute("aria-expanded") !== "true") e.click();
   });
   await p.waitForTimeout(1200);
   const clicou = await p.evaluate(() => {

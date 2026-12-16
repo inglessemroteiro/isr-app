@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.16-d",
+  numero: "2026.12.16-e",
   data: "16/12/2026",
-  nota: "Campanha de matrícula: a tela de metas ganha o calendário do ciclo e a lista de matrículas com valores; Matrículas do ciclo sai do sistema"
+  nota: "Perfil da aluna em uma página: Pendências no topo e as seções Aulas, Financeiro, Atividade e Cadastro, que abrem e fecham com um resumo de uma linha"
 };
