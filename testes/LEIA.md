@@ -86,13 +86,10 @@ Se o React ainda não estiver baixado:
   cai na mesma caixa de texto do formato da casa — para conferir e
   completar antes de gravar. O material do teste é um PDF de duas
   sessões em `testes/materiais/`.
-- `liberar-a-aula.js` — liberar a aula, onde a aula está. Publicar o
-  plano faz a aluna LER; liberar faz o caderno dela abrir para
-  ESCREVER, e o botão que fazia isso existia só no herói do painel,
-  que só o mostra no dia. Agora ele está na aba do plano, junto do
-  Ajustar e do Publicar, e a tela diz a diferença entre as duas
-  palavras. O botão não espera o dia: aula muda de dia, e quem sabe
-  quando ela acontece é a professora.
+- `sem-caderno.js` — a escola não tem caderno (dez/2026): no plano da
+  turma não há Começar nem Encerrar aula, mesmo com registro antigo de
+  aula aberta; o roteiro não pede pergunta para o caderno; no app da
+  aluna, #notebook cai no início.
 - `pilha-de-quem-chegou.js` — a pilha de chamadas de quem acabou de
   chegar na turma. A aula é de quem está na turma hoje, e quem assume
   herdava tudo o que ficou para trás. A data em que a professora
@@ -139,10 +136,6 @@ Se o React ainda não estiver baixado:
   programa na turma e na aluna particular, e a importação por texto —
   inclusive conferindo que `programas/26-2.txt`, com os programas
   reais da escola, é entendido inteiro.
-- `pergunta-caderno.js` — a pergunta que vira tarefa no caderno, na
-  tela da turma: a barra de espaço, a conta de quantas perguntas vão
-  para o caderno, o rótulo em cima de cada campo e a frase chegando
-  inteira ao caderno da aluna.
 - `loja-conta.js` — a Loja de milhas e a Conta pelos arquivos
   `handoff/aluna/07 Shop.md` e `08 Account.md`: a vitrine em grade, os
   três estados do botão de resgate, o resgate em duas etapas, as

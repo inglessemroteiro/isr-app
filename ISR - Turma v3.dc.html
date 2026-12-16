@@ -157,11 +157,6 @@
             </select>
             <input class="isr-campo" ref="{{ edCapRef }}" type="number" placeholder="{{ tCapacidade }}: {{ capacidade }}" style="padding: 9px 11px; font-size: 12px" />
             <input class="isr-campo" ref="{{ edProjetoRef }}" placeholder="{{ tProjetoRot }}: {{ projeto }}" style="padding: 9px 11px; font-size: 12px" />
-            <select class="isr-campo" ref="{{ edFormatoRef }}" style="padding: 9px 11px; font-size: 12px">
-              <sc-for list="{{ formatoOpts }}" as="fo" hint-placeholder-count="2">
-                <option value="{{ fo.id }}" selected="{{ fo.sel }}">{{ fo.label }}</option>
-              </sc-for>
-            </select>
             <!-- ONLINE OU PRESENCIAL -->
             <!-- A modalidade só se editava na lista de turmas, e não
                  aqui, que é a tela em que a escola olha a turma. Sem
@@ -434,12 +429,11 @@
               <div style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap">
                   <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">{{ tRoteiro }}</div>
-                  <span style="font-size: 12.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ planoMinutos }} · {{ planoQuantasPerguntas }}</span>
+                  <span style="font-size: 12.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ planoMinutos }}</span>
                 </div>
                 <!-- Qual etapa vira tarefa no caderno não se via: todas
                      traziam o mesmo campo azul vazio. -->
                 <sc-if value="{{ planoEditando }}">
-                  <div style="font-size: 12px; line-height: 1.55; color: var(--color-primary-800); background: var(--color-primary-50); border-radius: 12px; padding: 9px 12px; margin-top: 8px">{{ tComoPergunta }}</div>
                 </sc-if>
                 <sc-for list="{{ planoEtapas }}" as="pe" hint-placeholder-count="6">
                   <div style="display: flex; gap: 11px; padding: 11px 0; border-top: 1px solid var(--color-button-secondary); opacity: {{ pe.op }}">
@@ -461,20 +455,6 @@
                       </div>
                       <sc-if value="{{ pe.editando }}">
                         <input class="isr-campo" value="{{ pe.titulo }}" onchange="{{ pe.onTitulo }}" onblur="{{ pe.onTituloFim }}" placeholder="{{ phEtapa }}" style="width: 100%; padding: 8px 11px; font-size: 13.5px; margin-top: 6px" />
-                      </sc-if>
-                      <sc-if value="{{ pe.mostraPergunta }}">
-                        <div style="background: var(--color-primary-50); border-radius: 12px; padding: 9px 12px; margin-top: 7px">
-                          <div style="font-size: 11.5px; font-weight: 700; color: var(--color-primary-800);">{{ tRespondemCaderno }}</div>
-                          <div style="font-size: 13.5px; line-height: 1.5; margin-top: 2px;">{{ pe.pergunta }}</div>
-                        </div>
-                      </sc-if>
-                      <sc-if value="{{ pe.editando }}">
-                        <div style="margin-top: 7px">
-                          <sc-if value="{{ pe.perguntaEscrita }}">
-                            <div style="font-size: 10.5px; font-weight: 700; color: var(--color-success-dark)">{{ tViraTarefa }}</div>
-                          </sc-if>
-                          <input class="isr-campo" value="{{ pe.pergunta }}" onchange="{{ pe.onPergunta }}" onblur="{{ pe.onPerguntaFim }}" placeholder="{{ phPerguntaEx }}" style="width: 100%; padding: 8px 11px; font-size: 13px; margin-top: 3px; background: var(--color-primary-50)" />
-                        </div>
                       </sc-if>
                     </div>
                     <sc-if value="{{ pe.editando }}">
@@ -509,7 +489,6 @@
                       <input class="isr-campo" ref="{{ peMinRef }}" value="10" style="width: 54px; text-align: center; padding: 9px 6px; font-size: 13px; background: var(--color-neutral-0)" />
                       <span style="font-size: 12px; color: var(--color-tertiary-500)">min</span>
                     </div>
-                    <input class="isr-campo" ref="{{ pePerguntaRef }}" placeholder="{{ phPergunta }}" style="padding: 9px 11px; font-size: 13px; background: var(--color-neutral-0)" />
                     <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ planoOnAddEtapa }}" style="align-self: flex-start; padding: 9px 15px; font-size: 12.5px">{{ tAcrescentarRoteiro }}</button>
                   </div>
                 </sc-if>
@@ -1068,8 +1047,8 @@ class Component extends DCLogic {
           "One per line."
       ],
       "tStarters": [
-          "começos de frase · a aluna vê no caderno",
-          "sentence starters · the student sees them in her notebook"
+          "começos de frase",
+          "sentence starters"
       ],
       "tSemStarters": [
           "Nenhum começo de frase nesta sessão.",
@@ -1088,8 +1067,8 @@ class Component extends DCLogic {
           "What she will be able to do when she leaves this class."
       ],
       "tObjetivoNota": [
-          "É o que aparece no alto do caderno dela. O syllabus escreve a frase para o guia do professor; aqui você escreve a dela.",
-          "This is what sits at the top of her notebook. The syllabus writes the line for the teacher’s guide; here you write hers."
+          "O syllabus escreve a frase para o guia do professor; aqui você escreve a da aluna.",
+          "The syllabus writes the line for the teacher’s guide; here you write the student’s."
       ],
       "tHomework": [
           "homework · abre quando a aula termina",
@@ -1929,7 +1908,7 @@ class Component extends DCLogic {
       // muda a pergunta debaixo da resposta.
       planoPodeEditar: !!pAtual && !planoJaDada,
       planoJaDada: !!planoJaDada,
-      planoJaDadaTexto: Tr("This session has been taught. Its lesson flow stays as it was — the students answered in their notebooks about it.", "Esta sessão já foi dada. O roteiro dela fica como ficou — as alunas responderam no caderno sobre ele."),
+      planoJaDadaTexto: Tr("This session has been taught. Its lesson flow stays as it was.", "Esta sessão já foi dada. O roteiro dela fica como estava."),
       planoAjustarLabel: pAjuste
         ? Tr("Finish editing", "Concluir ajustes") : Tr("Edit", "Ajustar"),
       planoOnAjustar: () => {
@@ -1966,7 +1945,8 @@ class Component extends DCLogic {
         return {
           // Dez/2026: sem "Começar aula" (pedido da Gabi). O botão só
           // aparece para encerrar uma aula que já estava aberta.
-          planoTemAoVivo: vale && vivo,
+          // Sem caderno (dez/2026): nada para abrir nem encerrar.
+          planoTemAoVivo: false,
           planoAoVivoLabel: vivo
             ? Tr("End class", "Encerrar aula")
             : "\u25b6 " + Tr("Start class", "Começar aula"),
@@ -1985,7 +1965,7 @@ class Component extends DCLogic {
             }
             this.bump();
           },
-          planoAoVivoNota: vale && vivo,
+          planoAoVivoNota: false,
           // ── ABERTA, MAS SEM ROTEIRO PUBLICADO ──
           //
           // Começar abre o caderno para escrita; publicar é o que põe
@@ -2364,9 +2344,7 @@ class Component extends DCLogic {
       ].map(o => Object.assign({ sel: (u.formato || "digital") === o.id }, o)),
       // O rodapé do 07: como esta turma trabalha, e a porta para ver o
       // plano com os olhos da aluna antes de publicar.
-      planoRodape: (u.formato === "papel")
-        ? Tr("No-computer class: the tasks go on paper. To change it, edit the class.", "Turma sem computador: as tarefas vão no papel. Para mudar, edite a turma.")
-        : Tr("Digital-notebook class: the tasks open in the student app when the class starts. To change it, edit the class.", "Turma com caderno digital: as tarefas abrem no app da aluna quando a aula começa. Para mudar, edite a turma."),
+      planoRodape: "",
       planoVerComoAluna: alunas[0]
         ? ("ISR%20-%20Aluna%20v4.dc.html?id=" + encodeURIComponent(alunas[0].id))
         : "",

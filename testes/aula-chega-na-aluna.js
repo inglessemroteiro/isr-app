@@ -162,57 +162,8 @@ const P = require("./preparar.js");
     naTurma.campos);
   await ctx.close();
 
-  console.log("\n— aberta sem roteiro publicado, a tela diz —");
-  // Começar abre o caderno; publicar é o que põe as perguntas dentro
-  // dele. Quem aperta só o primeiro deixava a aluna com um caderno
-  // aberto e vazio, e nenhuma das duas telas dizia nada.
-  const ctx3 = await P.novoContexto(b, {
-    contexto: { viewport: { width: 1280, height: 1200 } },
-    gestao: { nome: "Gabi", perfil: "gestora", papeis: ["gestora"] }
-  });
-  const p3 = await ctx3.newPage();
-  p3.on("pageerror", e => erros.push(String(e).slice(0, 220)));
-  await p3.goto(P.endereco("ISR - Turma v3.dc.html") + "?id=" + cen.turmaId + "&sub=plano");
-  await p3.waitForTimeout(3000);
-  const semPlano = await p3.evaluate(() => {
-    const C = window.ISRCRM;
-    // uma sessão da turma que NÃO está publicada
-    const u = C.turmasLista().filter(x => document.location.search.indexOf(x.id) >= 0)[0];
-    const label = u.nivel + " · " + u.turma;
-    const ss = C.planoSessoes(u.id) || [];
-    const livre = ss.filter(s => {
-      const pl = C.planoDaTurma(u.id, s.n);
-      return pl && pl.estado !== "publicada";
-    })[0];
-    if (!livre) return null;
-    const datas = C.datasDasSessoes(u.id) || {};
-    return { n: livre.n, data: (datas[livre.n] || {}).data || "", label: label, id: u.id };
-  });
-  T("existe sessão sem roteiro publicado para o teste", !!semPlano, semPlano);
-  if (semPlano) {
-    // Dez/2026: o "Começar aula" saiu das telas. A aula aberta por
-    // outro caminho ainda tem de avisar quando o roteiro não está
-    // publicado: abre-se pelo CRM e confere-se a tela do plano.
-    await p3.evaluate((s) => window.ISRCRM.iniciarAula(s.label, s.data, "Gabi", s.n), semPlano);
-    await p3.evaluate((n) => {
-      const chip = [...document.querySelectorAll("main span")]
-        .filter(x => x.children.length === 2 && x.textContent.trim().indexOf("S" + n) === 0)[0];
-      if (chip) chip.click();
-    }, semPlano.n);
-    await p3.waitForTimeout(1600);
-    const aviso = await p3.evaluate(() => (document.querySelector("main") || document.body)
-      .innerText.replace(/\s+/g, " "));
-    T("a aula abre e a tela avisa que o roteiro não está publicado",
-      /roteiro desta sessão não está publicado/.test(aviso)
-        && /abre sem pergunta nenhuma/.test(aviso),
-      (aviso.match(/.{0,20}roteiro desta sessão.{0,110}/) || [""])[0]);
-    T("sem dizer que a aula não abriu",
-      !/não abriu|falhou/i.test(aviso), (aviso.match(/.{0,50}não abriu.{0,40}/) || [""])[0]);
-    T("e a aula está mesmo ao vivo",
-      await p3.evaluate((s) => window.ISRCRM.aulaViva(s.label, s.data).estado,
-        semPlano) === "ao_vivo", semPlano);
-  }
-  await ctx3.close();
+  // (a seção "aberta sem roteiro publicado" saiu em dez/2026: a escola
+  // não tem mais caderno, e nenhuma tela abre a aula para escrita)
 
   console.log("\n— quem puxa dado novo avisa a tela —");
   // Sem o aviso, a página da aluna recebia a aula aberta e continuava

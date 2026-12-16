@@ -54,7 +54,9 @@ const P = require("./preparar.js");
   T("sem aula hoje, a sala não aparece", hojeTemAula || !antes,
     { hojeTemAula, botao: antes, hero: t.slice(0, 220) });
 
-  // a professora abre a aula: aí a sala tem de aparecer, qualquer dia
+  // Dez/2026: sem caderno, "aula aberta" não muda nada para a aluna —
+  // a sala segue o dia da aula, mesmo que algum registro antigo diga
+  // que a aula está aberta.
   await p.evaluate((c) => {
     const C = window.ISRCRM;
     const hoje = C.iso ? C.iso(new Date()) : new Date().toISOString().slice(0, 10);
@@ -62,7 +64,7 @@ const P = require("./preparar.js");
     C.iniciarAula(c.turma, hoje, "Gabi Teste");
   }, cen);
   await p.reload(); await p.waitForTimeout(3000);
-  T("com a aula aberta pela professora, a sala aparece", await temBotao());
+  T("aula aberta não abre a sala fora do dia da aula", hojeTemAula || !(await temBotao()));
 
   console.log("\n— a semana do arquivo 01 —");
   t = await ler();

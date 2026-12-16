@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.15-e",
-  data: "15/12/2026",
-  nota: "Plano das aulas sem o botão Começar aula"
+  numero: "2026.12.16-a",
+  data: "16/12/2026",
+  nota: "Sem caderno: sai a aula ao vivo, a pergunta para o caderno e o caderno digital da turma"
 };
