@@ -183,3 +183,10 @@ Se o React ainda não estiver baixado:
   frequência numa linha com as últimas aulas, sem o quadro de resumo,
   e as respostas do check-in fechadas até pedir, gravadas como a
   avaliação de 1 a 5 com o que falta e o próximo passo.
+- `metas.js` — a tela de Metas: a base da meta faz a conta combinada
+  (renovações = alunas do ciclo anterior × %, matrículas novas = meta
+  de alunas − renovações, leads = matrículas ÷ conversão) e grava as
+  metas para as outras telas; recusa campanha com fim antes do início
+  e conversão zero; as semanas começam no início da campanha e cada
+  lead cai na semana dele; a tabela mostra até 4 semanas, com setas,
+  filtro e período maior; cada número abre a lista de quem está nele.

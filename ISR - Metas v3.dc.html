@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISR — Metas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/colors.css">
+<link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/typography.css">
+<link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/web.css">
+<link rel="stylesheet" href="isr-componentes.css">
+<style>
+body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}
+*{box-sizing:border-box}
+.mt-rotulo{font-size:12px;font-weight:600;color:var(--color-tertiary-500)}
+.mt-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.mt-kpi{text-align:left;width:100%;padding:18px 20px;border:2px solid transparent;font-family:inherit;color:var(--color-primary-900);cursor:pointer}
+.mt-kpi:hover{border-color:var(--color-border-light)}
+.mt-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mt-valor{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.mt-valor small{font-size:15px;color:var(--color-tertiary-500);font-weight:600;letter-spacing:0}
+.mt-sub{font-size:13px;color:var(--color-primary-800);margin-top:2px}
+.mt-trilho{position:relative;height:8px;background:var(--color-button-secondary);border-radius:6px;margin-top:10px}
+.mt-trilho i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--color-secondary-500);max-width:100%}
+.mt-trilho u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--color-primary-900);border-radius:2px}
+.mt-seg{display:flex;background:var(--color-button-secondary);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.mt-seg button{border:0;background:transparent;padding:0 14px;min-height:36px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;color:var(--color-primary-800);cursor:pointer;white-space:nowrap}
+.mt-seg button[aria-pressed="true"]{background:var(--color-primary-900);color:var(--color-neutral-0)}
+.mt-legenda{display:flex;gap:16px;font-size:12px;color:var(--color-tertiary-500);flex-wrap:wrap;margin-top:6px}
+.mt-legenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--color-secondary-500)}
+.mt-legenda span.mt-esp::before{background:var(--color-primary-900);width:3px}
+.mt-grafico svg text{fill:var(--color-tertiary-500);font-size:11px;font-family:inherit}
+.mt-ferramentas{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.mt-nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.mt-periodo{font-size:13px;font-weight:700;min-width:124px;text-align:center;white-space:nowrap}
+.mt-seta{border:1px solid var(--color-border-light);background:var(--color-neutral-0);color:var(--color-primary-900);border-radius:999px;width:36px;height:36px;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;font-family:inherit}
+.mt-seta:disabled{opacity:.35;cursor:default}
+.mt-select{font-family:inherit;font-size:13px;font-weight:600;color:var(--color-primary-900);background:var(--color-button-secondary);border:0;border-radius:999px;min-height:36px;padding:0 12px}
+.mt-tabela{width:100%;border-collapse:collapse;font-size:14px}
+.mt-tabela th{text-align:left;font-size:12px;color:var(--color-tertiary-500);font-weight:600;padding:8px;border-bottom:1px solid var(--color-border-light);white-space:nowrap}
+.mt-tabela td{padding:10px 8px;border-bottom:1px solid var(--color-border-light)}
+.mt-tabela .mt-n{text-align:right}
+.mt-futura td{color:var(--color-tertiary-300)}
+.mt-pilula{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;background:var(--color-button-secondary);color:var(--color-primary-800);font-weight:600;margin-left:6px}
+.mt-calc{font-size:11px;font-weight:600;color:var(--color-tertiary-500);background:var(--color-button-secondary);border-radius:999px;padding:1px 7px;margin-left:6px}
+.mt-linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--color-border-light);font-size:14px}
+.mt-linha b{font-size:16px;white-space:nowrap}
+.mt-linha small{font-size:12px;color:var(--color-tertiary-500);font-weight:600;margin-left:4px}
+.mt-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.mt-form label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.mt-fundo{position:fixed;inset:0;background:rgb(0 0 0 / .35);z-index:50}
+.mt-gaveta{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--color-button-secondary);z-index:51;overflow-y:auto;padding:0 0 40px}
+.mt-gaveta-topo{position:sticky;top:0;background:var(--color-button-secondary);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--color-border-light)}
+@media(max-width:900px){.mt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mt-nav{margin-left:0;width:100%;flex-wrap:wrap}.mt-periodo{flex:1}.mt-select{flex:1 1 100%}}
+</style>
+<script src="./support.js"></script>
+<script src="./isr-versao.js"></script>
+<script src="./isr-shell.js"></script>
+<script src="./crm-data.js"></script>
+</head>
+<body>
+<x-dc>
+<main style="padding: 22px 24px 60px; max-width: 1180px;">
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+
+    <header>
+      <div class="mt-rotulo">Comercial · metas de matrícula</div>
+      <h1 style="margin: 2px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;">{{ titulo }}</h1>
+      <div style="font-size: 14px; color: var(--color-primary-800); margin-top: 6px;">{{ linha }}</div>
+    </header>
+
+    <sc-if value="{{ semDatas }}">
+      <div style="background: var(--color-warning-light); border-radius: 16px; padding: 12px 16px; font-size: 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <span>Defina o início e o fim da campanha para ver o ritmo de cada semana.</span>
+        <button class="isr-botao isr-botao--pilula" onclick="{{ onEditar }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 13px; padding: 8px 14px">Definir datas</button>
+      </div>
+    </sc-if>
+
+    <!-- OS QUATRO NÚMEROS -->
+    <section class="mt-kpis">
+      <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="3">
+        <button class="isr-cartao mt-kpi" onclick="{{ k.onAbrir }}" aria-label="{{ k.aria }}">
+          <div class="mt-topo"><span class="mt-rotulo">{{ k.label }}</span><span class="isr-selo" style="background: {{ k.bg }}; color: {{ k.fg }}; font-size: 12px; padding: 3px 10px; white-space: nowrap">{{ k.status }}</span></div>
+          <div class="mt-valor">{{ k.feito }} <small>/ {{ k.meta }}</small></div>
+          <div class="mt-sub">{{ k.sub }}</div>
+          <div class="mt-trilho"><i style="width: {{ k.barra }};"></i><u style="left: {{ k.marca }};"></u></div>
+        </button>
+      </sc-for>
+      <div class="isr-cartao" style="padding: 18px 20px;">
+        <div class="mt-topo"><span class="mt-rotulo">Conversão</span><span class="isr-selo" style="background: {{ convBg }}; color: {{ convFg }}; font-size: 12px; padding: 3px 10px; white-space: nowrap">{{ convStatus }}</span></div>
+        <div class="mt-valor">{{ convValor }} <small>meta {{ convMeta }}</small></div>
+        <div class="mt-sub">{{ convSub }}</div>
+      </div>
+    </section>
+
+    <!-- O RITMO -->
+    <section class="isr-cartao" style="padding: 18px 22px;">
+      <div class="mt-topo">
+        <span class="mt-rotulo">Ritmo semana a semana · {{ metricaNome }}</span>
+        <div class="mt-seg" role="group" aria-label="Métrica do gráfico">
+          <sc-for list="{{ metricas }}" as="m" hint-placeholder-count="3">
+            <button aria-pressed="{{ m.on }}" onclick="{{ m.onClick }}">{{ m.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="mt-grafico" ref="{{ graficoRef }}" style="min-height: 120px;"></div>
+      <div class="mt-legenda"><span>Realizado acumulado</span><span class="mt-esp">Ritmo esperado</span></div>
+    </section>
+
+    <!-- SEMANA A SEMANA -->
+    <section class="isr-cartao" style="padding: 18px 22px;">
+      <div class="mt-topo" style="margin-bottom: 12px;"><span class="mt-rotulo">Semana a semana</span><span class="mt-rotulo">{{ tabelaNota }}</span></div>
+      <div class="mt-ferramentas">
+        <div class="mt-seg" role="group" aria-label="Filtrar">
+          <sc-for list="{{ filtros }}" as="f" hint-placeholder-count="4">
+            <button aria-pressed="{{ f.on }}" onclick="{{ f.onClick }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+        <div class="mt-nav">
+          <button class="mt-seta" onclick="{{ onVoltar }}" disabled="{{ naoVolta }}" aria-label="Semanas anteriores">‹</button>
+          <span class="mt-periodo" aria-live="polite">{{ periodo }}</span>
+          <button class="mt-seta" onclick="{{ onAvancar }}" disabled="{{ naoAvanca }}" aria-label="Próximas semanas">›</button>
+          <select class="mt-select" onchange="{{ onPeriodo }}" value="{{ perValor }}" aria-label="Período da tabela">
+            <sc-for list="{{ opcoes }}" as="o" hint-placeholder-count="5">
+              <option value="{{ o.v }}">{{ o.l }}</option>
+            </sc-for>
+          </select>
+        </div>
+      </div>
+      <sc-if value="{{ personalizado }}">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+          <label style="font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 4px;">De
+            <input class="isr-campo" type="date" value="{{ deValor }}" onchange="{{ onDe }}" style="padding: 8px 10px; font-size: 14px" /></label>
+          <label style="font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 4px;">Até
+            <input class="isr-campo" type="date" value="{{ ateValor }}" onchange="{{ onAte }}" style="padding: 8px 10px; font-size: 14px" /></label>
+        </div>
+      </sc-if>
+      <sc-if value="{{ temSemanas }}">
+        <div style="overflow-x: auto;">
+          <table class="mt-tabela">
+            <thead><tr><th>Semana</th>
+              <sc-for list="{{ colunas }}" as="c" hint-placeholder-count="3"><th class="mt-n">{{ c }}</th></sc-for>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{ linhas }}" as="l" hint-placeholder-count="4">
+                <tr class="{{ l.cls }}">
+                  <td style="white-space: nowrap;"><b>{{ l.titulo }}</b><sc-if value="{{ l.hoje }}"><span class="mt-pilula">hoje</span></sc-if>
+                    <div style="font-size: 12px; color: var(--color-tertiary-500);">{{ l.datas }}</div></td>
+                  <sc-for list="{{ l.cels }}" as="v" hint-placeholder-count="3">
+                    <td class="mt-n"><sc-if value="{{ v.selo }}"><span class="isr-selo" style="background: {{ v.bg }}; color: {{ v.fg }}; font-size: 12px; padding: 3px 10px; white-space: nowrap">{{ v.v }}</span></sc-if><sc-if value="{{ v.texto }}"><span>{{ v.v }}</span></sc-if></td>
+                  </sc-for>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+      <sc-if value="{{ semSemanas }}">
+        <p style="margin: 0; font-size: 14px; color: var(--color-primary-800);">Escolha um intervalo de datas dentro da campanha.</p>
+      </sc-if>
+    </section>
+
+    <!-- BASE DA META -->
+    <section class="isr-cartao" style="padding: 18px 22px;">
+      <div class="mt-topo"><span class="mt-rotulo">Base da meta</span>
+        <sc-if value="{{ naoEditando }}">
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onEditar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; padding: 8px 14px">Editar</button>
+        </sc-if>
+      </div>
+      <sc-if value="{{ naoEditando }}">
+        <div>
+          <sc-for list="{{ base }}" as="b" hint-placeholder-count="8">
+            <div class="mt-linha"><span>{{ b.lab }}<sc-if value="{{ b.calc }}"><span class="mt-calc">calculado</span></sc-if></span><span><b>{{ b.val }}</b><small>{{ b.sub }}</small></span></div>
+          </sc-for>
+        </div>
+        <div style="font-size: 12px; color: var(--color-tertiary-500); margin-top: 10px;">{{ baseNota }}</div>
+      </sc-if>
+      <sc-if value="{{ editando }}">
+        <div class="mt-form">
+          <label>Início da campanha<input class="isr-campo" type="date" value="{{ fIni }}" oninput="{{ onFIni }}" style="padding: 9px 12px; font-size: 14px" /></label>
+          <label>Fim da campanha<input class="isr-campo" type="date" value="{{ fFim }}" oninput="{{ onFFim }}" style="padding: 9px 12px; font-size: 14px" /></label>
+          <label>Meta · alunas em turma no fim do ciclo<input class="isr-campo" type="number" min="0" value="{{ fAlvo }}" oninput="{{ onFAlvo }}" style="padding: 9px 12px; font-size: 14px" /></label>
+          <label>{{ baseLabel }}<input class="isr-campo" type="number" min="0" value="{{ fBase }}" oninput="{{ onFBase }}" style="padding: 9px 12px; font-size: 14px" /></label>
+          <label>Renovação esperada (%)<input class="isr-campo" type="number" min="0" max="100" value="{{ fRen }}" oninput="{{ onFRen }}" style="padding: 9px 12px; font-size: 14px" /></label>
+          <label>Conversão de contato em matrícula (%)<input class="isr-campo" type="number" min="1" max="100" value="{{ fConv }}" oninput="{{ onFConv }}" style="padding: 9px 12px; font-size: 14px" /></label>
+        </div>
+        <div style="background: var(--color-button-secondary); border-radius: 14px; padding: 12px 14px; margin-top: 12px;">
+          <div class="mt-rotulo">Calculado</div>
+          <div style="font-weight: 700; font-size: 17px;">{{ previa }}</div>
+        </div>
+        <div style="font-size: 13px; font-weight: 600; color: var(--color-error); margin-top: 8px;">{{ erro }}</div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;">
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onCancelar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; padding: 9px 16px">Cancelar</button>
+          <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvar }}" style="font-size: 13px; padding: 9px 16px">Salvar</button>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+</main>
+
+<!-- A LISTA POR TRÁS DE CADA NÚMERO -->
+<sc-if value="{{ listaAberta }}">
+  <div class="mt-fundo" onclick="{{ onFechar }}"></div>
+  <aside class="mt-gaveta" role="dialog" aria-modal="true" aria-label="{{ listaTitulo }}">
+    <div class="mt-gaveta-topo">
+      <h2 style="margin: 0; font-size: 22px; letter-spacing: -0.02em;">{{ listaTitulo }}</h2>
+      <button class="isr-botao" onclick="{{ onFechar }}" aria-label="Fechar" style="font-family: inherit; font-weight: 600; border: 0; cursor: pointer; background: transparent; font-size: 26px; width: 44px; height: 44px; color: var(--color-primary-900)">×</button>
+    </div>
+    <div style="padding: 14px 20px;">
+      <div class="isr-cartao" style="padding: 6px 18px;">
+        <sc-for list="{{ listaItens }}" as="it" hint-placeholder-count="5">
+          <div class="mt-linha" style="border-top-color: var(--color-border-light);">
+            <span><a href="{{ it.href }}" style="font-weight: 600; color: var(--color-primary-900); text-decoration: none;">{{ it.nome }}</a>
+              <div style="font-size: 12px; color: var(--color-tertiary-500);">{{ it.sub }}</div></span>
+            <span class="mt-pilula">{{ it.data }}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{ listaVazia }}"><p style="margin: 12px 0; font-size: 14px; color: var(--color-primary-800);">Nada nesta campanha ainda.</p></sc-if>
+      </div>
+      <sc-if value="{{ listaLink }}">
+        <a class="isr-botao isr-botao--pilula isr-botao--escuro" href="{{ listaHref }}" style="display: inline-block; margin-top: 14px; font-size: 13px; padding: 10px 16px; text-decoration: none">{{ listaLinkTexto }}</a>
+      </sc-if>
+    </div>
+  </aside>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: &quot;1180px&quot;, &quot;height&quot;: &quot;100vh&quot;}}">
+// A tela de metas: quanto falta, se o ritmo de cada semana chega lá, e
+// de onde a meta sai. Os números vêm de ISRCRM.metaDaCampanha(); a
+// conta da meta (a base) é gravada com ISRCRM.salvarBaseDaMeta().
+const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MESL = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const deIso = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+const isoDe = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const fd = s => { const d = deIso(s); return d ? d.getDate() + " " + MES[d.getMonth()] : "—"; };
+const faixa = (a, b) => { const x = deIso(a), y = deIso(b); if (!x || !y) return "—";
+  if (a === b) return fd(a);
+  return x.getMonth() === y.getMonth() ? x.getDate() + " – " + fd(b) : fd(a) + " – " + fd(b); };
+const pct = (a, b) => b ? Math.max(0, Math.min(100, a / b * 100)) : 0;
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NOME = { matriculas: "Matrículas novas", leads: "Leads", renovacoes: "Renovações" };
+const CURTO = { matriculas: "Matrículas", leads: "Leads", renovacoes: "Renovações" };
+const SELO = { ok: ["var(--color-success-light)", "var(--color-success-dark)"], atencao: ["var(--color-warning-light)", "var(--color-warning-dark)"],
+  ruim: ["var(--color-error-light)", "var(--color-error-dark)"], neutro: ["var(--color-button-secondary)", "var(--color-primary-800)"] };
+
+function status(feito, meta, sem, total) {
+  if (!meta) return ["Sem meta", "neutro"];
+  if (!sem) return ["Não começou", "neutro"];
+  const esp = meta * sem / total;
+  if (feito >= meta) return ["Meta batida", "ok"];
+  if (feito >= esp * 1.15 && feito > 0) return ["À frente", "ok"];
+  if (feito >= esp * 0.85) return ["No ritmo", "ok"];
+  return ["Atrás · faltam " + Math.max(1, Math.round(esp - feito)), feito < esp * 0.6 ? "ruim" : "atencao"];
+}
+
+class Component extends DCLogic {
+  state = { tick: 0, met: "matriculas", filtro: "todas", per: "4", win: null, de: "", ate: "",
+    editando: false, form: null, erro: "", lista: null };
+  graficoRef = React.createRef();
+
+  bump() { this.setState(s => ({ tick: s.tick + 1 })); }
+  componentDidMount() {
+    this.onDados = () => this.bump();
+    window.addEventListener("isr-dados", this.onDados);
+    this.onTam = () => { clearTimeout(this.tTam); this.tTam = setTimeout(() => this.desenhar(), 150); };
+    window.addEventListener("resize", this.onTam);
+    this.onTecla = e => { if (e.key === "Escape" && this.state.lista) this.setState({ lista: null }); };
+    document.addEventListener("keydown", this.onTecla);
+    this.desenhar();
+  }
+  componentDidUpdate() { this.desenhar(); }
+  componentWillUnmount() {
+    window.removeEventListener("isr-dados", this.onDados);
+    window.removeEventListener("resize", this.onTam);
+    document.removeEventListener("keydown", this.onTecla);
+  }
+
+  dados() { return window.ISRCRM && window.ISRCRM.metaDaCampanha ? window.ISRCRM.metaDaCampanha() : null; }
+
+  // o gráfico é desenhado à mão: a linha do realizado contra a reta do esperado
+  desenhar() {
+    const el = this.graficoRef.current, d = this.dados();
+    if (!el || !d) return;
+    const met = this.state.met, meta = d.meta[met], N = d.nSemanas;
+    const feitas = Math.min(d.semanaAtual, N);
+    if (!meta) { el.innerHTML = '<p style="margin:8px 0;font-size:14px;color:var(--color-primary-800)">Sem meta de ' + esc(NOME[met].toLowerCase()) + '. Preencha a base da meta abaixo.</p>'; return; }
+    if (!feitas) { el.innerHTML = '<p style="margin:8px 0;font-size:14px;color:var(--color-primary-800)">A campanha começa em ' + esc(fd(d.inicio)) + '. O gráfico aparece na primeira semana.</p>'; return; }
+    let soma = 0; const serie = d.semanas.slice(0, feitas).map(s => (soma += s[met]));
+    const W = Math.max(280, Math.min(1100, el.clientWidth || 800)), H = 240, pl = 34, pb = 26, pt = 26, pr = 14;
+    const topo = Math.max(meta, soma, 1);
+    const x = w => pl + (W - pl - pr) * w / N, y = v => pt + (H - pt - pb) * (1 - v / topo);
+    const marcas = [...new Set((W < 520 ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.max(1, Math.round(N * f))))];
+    const ticks = [...new Set([0, Math.round(topo / 2), topo])];
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="max-width:100%;height:auto;display:block" role="img" aria-label="' + esc(NOME[met]) + ': realizado e esperado por semana">'
+      + ticks.map(t => '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="currentColor" opacity=".12"/><text x="' + (pl - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + t + '</text>').join("")
+      + marcas.map(w => '<text x="' + x(w) + '" y="' + (H - 6) + '" text-anchor="' + (w === N ? "end" : "middle") + '">' + esc(fd(d.semanas[w - 1].fim)) + '</text>').join("")
+      + '<line x1="' + x(0) + '" y1="' + y(0) + '" x2="' + x(N) + '" y2="' + y(meta) + '" stroke="var(--color-primary-900)" stroke-width="2" stroke-dasharray="6 5"/>'
+      + '<text x="' + (x(N) - 4) + '" y="' + (y(meta) - 8) + '" text-anchor="end" style="font-weight:700">meta ' + meta + '</text>'
+      + '<polyline points="' + x(0) + ',' + y(0) + ' ' + serie.map((v, i) => x(i + 1) + ',' + y(v)).join(" ") + '" fill="none" stroke="var(--color-secondary-500)" stroke-width="4" stroke-linejoin="round"/>'
+      + serie.map((v, i) => '<circle cx="' + x(i + 1) + '" cy="' + y(v) + '" r="4.5" fill="var(--color-secondary-500)"/>').join("")
+      + '</svg>';
+  }
+
+  // as semanas que a tabela mostra: até 4, ou o período escolhido
+  janela(d) {
+    const L = d.semanas, st = this.state;
+    const hoje = L.findIndex(s => s.hoje);
+    const padrao = Math.max(0, Math.min(L.length - 4, (hoje < 0 ? (d.semanaAtual >= L.length ? L.length : 0) : hoje) - 3));
+    const win = st.win === null ? padrao : Math.max(0, Math.min(Math.max(0, L.length - 4), st.win));
+    const meses = [...new Set(L.map(s => s.inicio.slice(0, 7)))];
+    let V;
+    if (st.per === "4") V = L.slice(win, win + 4);
+    else if (st.per === "tudo") V = L;
+    else if (st.per === "custom") V = st.de && st.ate && st.de <= st.ate ? L.filter(s => s.fim >= st.de && s.inicio <= st.ate) : [];
+    else V = L.filter(s => s.inicio.slice(0, 7) === st.per);
+    return { L, V, win, meses };
+  }
+  navegar(dir) {
+    const d = this.dados(); if (!d) return;
+    const st = this.state, { L, win, meses } = this.janela(d);
+    if (st.per === "4") this.setState({ win: Math.max(0, Math.min(L.length - 4, win + dir)) });
+    else if (st.per === "custom") {
+      const a = deIso(st.de), b = deIso(st.ate); if (!a || !b) return;
+      a.setDate(a.getDate() + 7 * dir); b.setDate(b.getDate() + 7 * dir);
+      this.setState({ de: isoDe(a), ate: isoDe(b) });
+    } else if (st.per !== "tudo") { const i = meses.indexOf(st.per) + dir; if (meses[i]) this.setState({ per: meses[i] }); }
+  }
+
+  abrirForm(d) {
+    const b = d.base;
+    this.setState({ editando: true, erro: "", form: {
+      ini: d.inicio || "", fim: d.fim || "", alvo: b.alunasFim ? String(b.alunasFim) : "",
+      base: String(b.alunasBase), ren: b.renovacaoPct ? String(b.renovacaoPct) : "", conv: b.conversao ? String(b.conversao) : "" } });
+  }
+  campo(k) { return e => { const v = e.target.value; this.setState(s => ({ form: Object.assign({}, s.form, { [k]: v }), erro: "" })); }; }
+  salvar() {
+    const f = this.state.form || {};
+    const r = window.ISRCRM.salvarBaseDaMeta({ inicio: f.ini, fim: f.fim, alunasFim: f.alvo,
+      alunasBase: f.base, renovacaoPct: f.ren, conversao: f.conv });
+    if (!r.ok) { this.setState({ erro: r.erro }); return; }
+    this.setState({ editando: false, form: null, erro: "", win: null, per: this.state.per === "custom" ? "4" : this.state.per });
+  }
+
+  renderVals() {
+    const d = this.dados(), st = this.state;
+    const vazio = { titulo: "Metas", linha: "", semDatas: false, kpis: [], convBg: "", convFg: "", convStatus: "", convValor: "—", convMeta: "", convSub: "",
+      metricaNome: "", metricas: [], graficoRef: this.graficoRef, tabelaNota: "", filtros: [], onVoltar: () => {}, onAvancar: () => {},
+      naoVolta: true, naoAvanca: true, periodo: "", onPeriodo: () => {}, perValor: "4", opcoes: [], personalizado: false,
+      deValor: "", ateValor: "", onDe: () => {}, onAte: () => {}, temSemanas: false, semSemanas: false, colunas: [], linhas: [],
+      naoEditando: true, editando: false, onEditar: () => {}, base: [], baseNota: "", baseLabel: "", fIni: "", fFim: "", fAlvo: "", fBase: "",
+      fRen: "", fConv: "", onFIni: () => {}, onFFim: () => {}, onFAlvo: () => {}, onFBase: () => {}, onFRen: () => {}, onFConv: () => {},
+      previa: "", erro: "", onCancelar: () => {}, onSalvar: () => {}, listaAberta: false, onFechar: () => {}, listaTitulo: "",
+      listaItens: [], listaVazia: false, listaLink: false, listaHref: "", listaLinkTexto: "" };
+    if (!d) return vazio;
+
+    const N = d.nSemanas, sem = Math.min(d.semanaAtual, N), falta = Math.max(0, N - sem);
+    const titulo = d.ciclo ? "Ciclo " + d.ciclo : "Campanha de matrícula";
+    const campanha = "Campanha de " + fd(d.inicio) + (d.fim ? " a " + fd(d.fim) : ", sem data de fim");
+    const linha = d.semFim ? campanha
+      : sem === 0 ? campanha + " · começa em " + fd(d.inicio)
+      : sem >= N ? campanha + " · encerrada"
+      : campanha + " · semana " + sem + " de " + N + " · faltam " + falta + (falta === 1 ? " semana" : " semanas");
+    const espDe = v => sem ? v * sem / N : 0;
+
+    const kpi = (k, sub, aria) => {
+      const f = d.feito[k], m = d.meta[k], [t, tom] = status(f, m, sem, N);
+      return { label: NOME[k], status: t, bg: SELO[tom][0], fg: SELO[tom][1], feito: String(f), meta: m ? String(m) : "—",
+        sub, aria, barra: pct(f, m) + "%", marca: pct(espDe(m), m) + "%", onAbrir: () => this.setState({ lista: k }) };
+    };
+    const kpis = [
+      kpi("matriculas", d.meta.matriculas ? "Faltam " + Math.max(0, d.meta.matriculas - d.feito.matriculas) + (falta ? " em " + falta + (falta === 1 ? " semana" : " semanas") : "") : "Sem meta definida", "Ver matrículas novas"),
+      kpi("leads", d.meta.leads ? "Faltam " + Math.max(0, d.meta.leads - d.feito.leads) + " leads" : "Sem meta definida", "Ver leads"),
+      kpi("renovacoes", (d.base.renovacaoPct ? d.base.renovacaoPct + "% de " + d.base.alunasBase + " alunas" : "Sem percentual definido") + " · com Érika", "Ver renovações")
+    ];
+    const conv = d.feito.leads ? Math.round(d.feito.matriculas / d.feito.leads * 100) : null, cm = d.base.conversao;
+    const cs = conv === null ? ["Sem dados", "neutro"] : !cm ? ["Sem meta", "neutro"] : conv >= cm ? ["Na meta", "ok"] : conv >= cm * .8 ? ["Um pouco abaixo", "atencao"] : ["Abaixo", "ruim"];
+
+    // ── tabela ──
+    const { L, V, win, meses } = this.janela(d);
+    const acum = {}, ordem = {};
+    ["leads", "matriculas", "renovacoes"].forEach(k => { let s = 0; acum[k] = L.map(w => (s += w[k])); });
+    L.forEach((w, i) => { ordem[w.n] = i; });
+    const cel = (v, tom) => tom ? { v, selo: true, texto: false, bg: SELO[tom][0], fg: SELO[tom][1] }
+      : { v: String(v), selo: false, texto: true, bg: "", fg: "" };
+    const linhas = V.map(w => {
+      const i = ordem[w.n], fut = w.futura;
+      let cels;
+      if (st.filtro === "todas") cels = ["leads", "matriculas", "renovacoes"].map(k => cel(fut ? "" : w[k]));
+      else {
+        const k = st.filtro, a = acum[k][i], e = Math.round(d.meta[k] * w.n / N);
+        cels = [cel(fut ? "" : w[k]), cel(fut ? "" : a), cel(d.meta[k] ? e : "—"),
+          fut || !d.meta[k] ? cel("") : a >= e * .85 ? cel("No ritmo", "ok") : cel("Atrás", "atencao")];
+      }
+      return { titulo: "Semana " + w.n, datas: faixa(w.inicio, w.fim), hoje: !!w.hoje, cls: fut ? "mt-futura" : "", cels };
+    });
+    const colunas = st.filtro === "todas" ? ["Leads", "Matrículas", "Renovações"] : ["Na semana", "Acumulado", "Esperado", ""];
+    let naoVolta = true, naoAvanca = true;
+    if (st.per === "4") { naoVolta = win <= 0; naoAvanca = win + 4 >= L.length; }
+    else if (st.per === "custom") { naoVolta = naoAvanca = !V.length; }
+    else if (st.per !== "tudo") { const i = meses.indexOf(st.per); naoVolta = i <= 0; naoAvanca = i < 0 || i >= meses.length - 1; }
+    const opcoes = [{ v: "4", l: "4 semanas" }].concat(meses.map(m => ({ v: m, l: MESL[+m.slice(5, 7) - 1] })),
+      [{ v: "tudo", l: "Campanha inteira" }, { v: "custom", l: "Personalizado" }]);
+
+    // ── base ──
+    const b = d.base, m = d.meta;
+    const baseLabel = d.cicloAnterior ? "Alunas matriculadas em " + d.cicloAnterior : "Alunas matriculadas no ciclo anterior";
+    const base = [
+      { lab: "Campanha", val: d.fim ? faixa(d.inicio, d.fim) : "Sem data de fim", sub: d.fim ? "· " + N + (N === 1 ? " semana" : " semanas") : "", calc: false },
+      { lab: "Meta · alunas em turma no fim do ciclo", val: b.alunasFim ? String(b.alunasFim) : "—", sub: "", calc: false },
+      { lab: baseLabel, val: String(b.alunasBase), sub: b.baseGravada ? "" : "· contagem de hoje", calc: false },
+      { lab: "Renovação esperada", val: b.renovacaoPct ? b.renovacaoPct + "%" : "—", sub: b.renovacaoPct ? "· " + b.renovacoesEsperadas + " alunas" : "", calc: false },
+      { lab: "Renovação efetuada", val: String(d.feito.renovacoes), sub: m.renovacoes ? "de " + m.renovacoes : "", calc: false },
+      { lab: "Conversão de contato em matrícula", val: b.conversao ? b.conversao + "%" : "—", sub: "", calc: false },
+      { lab: "Leads esperados para a campanha", val: m.leads ? String(m.leads) : "—", sub: "", calc: b.temBase },
+      { lab: "Matrículas novas", val: m.matriculas ? String(m.matriculas) : "—", sub: "", calc: b.temBase }
+    ];
+    const f = st.form || {};
+    let previa = "Preencha meta e conversão";
+    { const alvo = parseInt(f.alvo, 10), bs = parseInt(f.base, 10), rp = parseFloat(f.ren) || 0, cv = parseFloat(f.conv);
+      if (alvo > 0 && cv > 0 && bs >= 0) {
+        const mat = Math.max(0, alvo - Math.round(bs * rp / 100));
+        const a = deIso(f.ini), z = deIso(f.fim);
+        const ns = a && z && z > a ? Math.ceil((Math.round((z - a) / 864e5) + 1) / 7) : null;
+        previa = mat + " matrículas novas · " + Math.ceil(mat / (cv / 100)) + " leads" + (ns ? " · " + ns + " semanas" : "");
+      } }
+
+    // ── a lista ──
+    const lista = st.lista, itens = lista ? d.listas[lista] : [];
+    const perfil = id => "ISR%20-%20Perfil%20v3.dc.html?id=" + encodeURIComponent(id);
+    const listaItens = itens.map(x => ({ nome: x.nome || "Sem nome", data: fd(x.data), href: perfil(x.id),
+      sub: lista === "leads" ? [x.canal, x.status === "aluna" || x.status === "mvs" ? "Matriculada" : ""].filter(Boolean).join(" · ")
+        : lista === "matriculas" ? [x.turma, x.canal].filter(Boolean).join(" · ") : x.turma || "" }));
+    const LINK = { leads: ["ISR%20-%20CRM%20v3.dc.html", "Abrir no CRM"], matriculas: ["ISR%20-%20Matriculas%20ciclo%20v3.dc.html", "Ver matrículas do ciclo"] };
+
+    return Object.assign({}, vazio, {
+      titulo, linha, semDatas: d.semFim || !d.inicio,
+      kpis, convBg: SELO[cs[1]][0], convFg: SELO[cs[1]][1], convStatus: cs[0], convValor: conv === null ? "—" : conv + "%",
+      convMeta: cm ? cm + "%" : "—", convSub: d.feito.matriculas + " matrículas de " + d.feito.leads + " leads",
+      metricaNome: NOME[st.met].toLowerCase(),
+      metricas: ["matriculas", "leads", "renovacoes"].map(k => ({ label: CURTO[k], on: st.met === k ? "true" : "false", onClick: () => this.setState({ met: k }) })),
+      tabelaNota: st.filtro === "todas" ? "Números de cada semana" : NOME[st.filtro] + ": na semana, acumulado e esperado",
+      filtros: [["todas", "Todas"], ["matriculas", "Matrículas"], ["leads", "Leads"], ["renovacoes", "Renovações"]].map(([k, l]) =>
+        ({ label: l, on: st.filtro === k ? "true" : "false", onClick: () => this.setState({ filtro: k }) })),
+      onVoltar: () => this.navegar(-1), onAvancar: () => this.navegar(1), naoVolta, naoAvanca,
+      periodo: V.length ? fd(V[0].inicio) + " – " + fd(V[V.length - 1].fim) : "Sem semanas",
+      perValor: st.per, opcoes,
+      onPeriodo: e => {
+        const v = e.target.value;
+        if (v === "custom" && !st.de) { const W = L.slice(win, win + 4); this.setState({ per: v, de: W[0].inicio, ate: W[W.length - 1].fim }); }
+        else this.setState({ per: v });
+      },
+      personalizado: st.per === "custom", deValor: st.de, ateValor: st.ate,
+      onDe: e => this.setState({ de: e.target.value }), onAte: e => this.setState({ ate: e.target.value }),
+      temSemanas: V.length > 0, semSemanas: V.length === 0, colunas, linhas,
+      naoEditando: !st.editando, editando: st.editando, onEditar: () => this.abrirForm(d), base,
+      baseNota: b.temBase ? "Matrículas novas = meta − renovações esperadas. Leads = matrículas novas ÷ conversão."
+        : "Preencha a meta e a conversão para a meta ser calculada. Até lá valem as metas gravadas antes.",
+      baseLabel, fIni: f.ini || "", fFim: f.fim || "", fAlvo: f.alvo || "", fBase: f.base || "", fRen: f.ren || "", fConv: f.conv || "",
+      onFIni: this.campo("ini"), onFFim: this.campo("fim"), onFAlvo: this.campo("alvo"), onFBase: this.campo("base"),
+      onFRen: this.campo("ren"), onFConv: this.campo("conv"),
+      previa, erro: st.erro, onCancelar: () => this.setState({ editando: false, form: null, erro: "" }), onSalvar: () => this.salvar(),
+      listaAberta: !!lista, onFechar: () => this.setState({ lista: null }),
+      listaTitulo: lista ? (lista === "renovacoes" ? "Renovações · com Érika" : NOME[lista]) : "",
+      listaItens, listaVazia: !!lista && !itens.length,
+      listaLink: !!(lista && LINK[lista]), listaHref: lista && LINK[lista] ? LINK[lista][0] : "", listaLinkTexto: lista && LINK[lista] ? LINK[lista][1] : ""
+    });
+  }
+}
+</script>
+</body>
+</html>
