@@ -756,9 +756,14 @@ class Component extends DCLogic {
     }
 
     // ── metas do ciclo ────────────────────────────────────────
-    // As matrículas contam pelo fechamento do contrato, como em
-    // Matrículas do ciclo — não pela data em que as aulas começam.
-    const mc = CRM.matriculasDoCiclo ? CRM.matriculasDoCiclo() : { feitas: 0, meta: 0 };
+    // As matrículas contam pelo fechamento do contrato, dentro da janela
+    // da campanha — o mesmo número da tela Campanha de matrícula.
+    const mc = (() => {
+      const d = CRM.metaDaCampanha ? CRM.metaDaCampanha() : null;
+      if (!d) return CRM.matriculasDoCiclo ? CRM.matriculasDoCiclo() : { feitas: 0, meta: 0 };
+      return { ciclo: d.ciclo, feitas: d.feito.matriculas, meta: d.meta.matriculas,
+        faltam: Math.max(0, d.meta.matriculas - d.feito.matriculas) };
+    })();
     const pm = CRM.progressoMetas();
     // a renovação contada sobre o que vence de verdade, e os leads da
     // campanha. Vêm do progressoMetas para as duas telas contarem o
@@ -802,11 +807,11 @@ class Component extends DCLogic {
     const AREAS = [
       { titulo: "Comercial", faixa: "var(--color-button-primary)", perfis: ["gestora", "comercial"],
         linhas: [
-          { k: "matrículas no ciclo", v: mc.feitas + " / " + mc.meta, cor: "var(--color-primary-900)" },
+          { k: "matrículas novas", v: mc.feitas + " / " + mc.meta, cor: "var(--color-primary-900)" },
           { k: "leads no funil", v: String(leads.filter(l => l.estagio !== "matriculado" && l.estagio !== "perdido").length), cor: "var(--color-primary-900)" }
         ],
         links: [{ label: "CRM", href: "ISR%20-%20CRM%20v3.dc.html" },
-                { label: "Matrículas do ciclo", href: "ISR%20-%20Matriculas%20ciclo%20v3.dc.html" }] },
+                { label: "Campanha de matrícula", href: "ISR%20-%20Campanha%20v3.dc.html" }] },
       { titulo: "Gestão", faixa: "var(--color-primary-300)", perfis: ["gestora", "operacao", "comercial"],
         linhas: [
           { k: "parcelas atrasadas", v: String(cob.atrasadas || 0), cor: cob.atrasadas ? "var(--color-error)" : "var(--color-success-dark)" },
@@ -859,13 +864,13 @@ class Component extends DCLogic {
 
       // matrícula e renovação são do comercial; a professora não vê
       veMetas: temPapel("gestora", "operacao", "comercial"),
-      onMetas: () => { try { window.location.href = "ISR%20-%20Marketing%20v3.dc.html"; } catch (e) {} },
+      onMetas: () => { try { window.location.href = "ISR%20-%20Campanha%20v3.dc.html"; } catch (e) {} },
       // a ata é da reunião de alinhamento, de quem está nela; a
       // planilha financeira é só da direção
       veAtas: temPapel("gestora", "operacao", "comercial"),
       veLinksDaDirecao: vePelaEscola,
       metas: [
-        { label: "Matrículas do ciclo " + (mc.ciclo || ""), valor: mc.feitas + " / " + mc.meta,
+        { label: "Matrículas novas " + (mc.ciclo || ""), valor: mc.feitas + " / " + mc.meta,
           pct: pct(mc.feitas, mc.meta), cor: "var(--color-button-primary)",
           sub: mc.faltam ? "faltam " + mc.faltam : "meta alcançada" },
         // ── RENOVAÇÕES ──────────────────────────────────────────

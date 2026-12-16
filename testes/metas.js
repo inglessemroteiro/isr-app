@@ -1,4 +1,4 @@
-// A tela de Metas: o número, o ritmo de cada semana e de onde a meta sai.
+// A tela Campanha de matrícula: o número, o ritmo de cada semana e de onde a meta sai.
 //
 // A página antiga tinha três números soltos ("27 de 8 · 338%") e nenhum
 // ritmo, e a equipe não sabia dizer se a campanha estava atrás ou à
@@ -28,7 +28,7 @@ const P = require("./preparar.js");
   });
   const p = await ctx.newPage();
   const erros = []; p.on("pageerror", (e) => erros.push(String(e).slice(0, 220)));
-  await p.goto(P.endereco("ISR - Metas v3.dc.html"));
+  await p.goto(P.endereco("ISR - Campanha v3.dc.html"));
   await p.waitForTimeout(2500);
 
   console.log("— a conta da base —");
@@ -92,9 +92,38 @@ const P = require("./preparar.js");
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   T("Esc fecha a lista", !(await p.$(".mt-gaveta")));
 
+  console.log("\n— o que veio da tela Matrículas do ciclo —");
+  // as matrículas do exemplo são de julho em diante
+  await p.evaluate(() => window.ISRCRM.salvarBaseDaMeta({ inicio: "2026-07-01", fim: "2027-01-31",
+    alunasFim: 31, alunasBase: 31, renovacaoPct: 80, conversao: 29 }));
+  await p.reload(); await p.waitForTimeout(2000);
+  const mats =await p.evaluate(() => window.ISRCRM.metaDaCampanha().feito.matriculas);
+  if (mats) {
+    await p.click(".mt-kpi >> nth=0"); await p.waitForTimeout(200);
+    const det = await p.evaluate(() => ({ t: (document.querySelector(".mt-gaveta") || {}).innerText || "",
+      datas: document.querySelectorAll(".mt-gaveta input[type=date]").length }));
+    T("a lista de matrículas mostra pacote e mensalidade", /Pacote .*mensalidade/.test(det.t), det.t.slice(0, 300));
+    T("e o início das aulas, que se pode mudar ali", det.datas === mats, det);
+    await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  } else T("há matrícula na campanha de exemplo para conferir a lista", false);
+  const cal = await p.evaluate(() => (document.querySelector("main").innerText || "").replace(/\s+/g, " "));
+  T("o calendário do ciclo está na tela", /Calendário do ciclo/.test(cal) && /Turmas online/.test(cal) && /Turma presencial/.test(cal), cal.slice(-600));
+  await p.click("button:has-text('Alterar datas'), button:has-text('Informar datas') >> nth=0");
+  const gravou = await p.evaluate(() => {
+    const ls = [...document.querySelectorAll("main label")].filter(l => /Primeira aula|Última aula/.test(l.textContent));
+    return ls.length;
+  });
+  T("o calendário abre o formulário com primeira e última aula", gravou === 2, gravou);
+  await p.locator("main label:has-text('Última aula') input").fill("2027-03-31");
+  await p.locator("main label:has-text('Primeira aula') input").fill("2027-01-05");
+  await p.locator("main label:has-text('Ciclo') input").first().fill("1.2027");
+  await p.click("main button:has-text('Salvar') >> nth=-1"); await p.waitForTimeout(300);
+  const jan = await p.evaluate(() => window.ISRCRM.cicloJanela("online"));
+  T("salvar grava o ciclo que a agenda usa", jan.label === "1.2027" && jan.inicio === "2027-01-05" && jan.fim === "2027-03-31", jan);
+
   await p.click("text=Editar");
   await p.locator(".mt-form input[type=number]").nth(0).fill("34");
-  T("a prévia refaz a conta enquanto digita", /9 matrículas novas · 32 leads · 13 semanas/.test(await p.textContent(".mt-form + div")));
+  T("a prévia refaz a conta enquanto digita", /9 matrículas novas · 32 leads · \d+ semanas/.test(await p.textContent(".mt-form + div")));
   await p.click("text=Cancelar");
 
   await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(400);

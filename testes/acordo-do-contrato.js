@@ -159,11 +159,11 @@ const P = require("./preparar.js");
   console.log("\n— e tudo isso pela tela —");
   await p.goto(P.endereco("ISR - Perfil v3.dc.html") + "?id=" + cen.id);
   await p.waitForTimeout(3000);
-  // O contrato vive na aba Financeiro da ficha.
+  // O contrato vive na seção Financeiro da ficha, que abre e fecha.
   const naAba = await p.evaluate(() => {
-    const bt = [...document.querySelectorAll("button")]
-      .filter((x) => /^Financeiro$/.test((x.textContent || "").trim()))[0];
-    if (bt) bt.click();
+    const bt = [...document.querySelectorAll("button.pf-sec-cab")]
+      .filter((x) => /^Financeiro/.test((x.textContent || "").trim()))[0];
+    if (bt && bt.getAttribute("aria-expanded") !== "true") bt.click();
     return !!bt;
   });
   await p.waitForTimeout(1200);

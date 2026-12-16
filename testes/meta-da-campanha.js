@@ -150,34 +150,25 @@ const P = require("./preparar.js");
 
   T("nenhum erro de JavaScript na Central", erros.length === 0, erros.slice(0, 2));
 
-  console.log("\n— os campos existem na tela de Matrículas do ciclo —");
+  console.log("\n— os campos existem na tela Campanha de matrícula —");
   const p2 = await ctx.newPage();
   const erros2 = []; p2.on("pageerror", (e) => erros2.push(String(e).slice(0, 220)));
-  await p2.goto(P.endereco("ISR - Matriculas ciclo v3.dc.html"));
+  await p2.goto(P.endereco("ISR - Campanha v3.dc.html"));
   await p2.waitForTimeout(3000);
   const abriu = await p2.evaluate(() => {
     const bt = [...document.querySelectorAll("button")]
-      .filter((x) => /meta|ajustar|editar/i.test((x.textContent || "").trim()))[0];
+      .filter((x) => /^(editar|definir datas)$/i.test((x.textContent || "").trim()))[0];
     if (bt) bt.click();
     return !!bt;
   });
-  await p2.waitForTimeout(1200);
-  const campos = await p2.evaluate(() => {
-    const t = (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ");
-    return { texto: t, inputs: document.querySelectorAll("input").length };
-  });
-  T("o bloco de meta abre", abriu, { abriu });
+  await p2.waitForTimeout(800);
+  const campos = await p2.evaluate(() => (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " "));
+  T("a base da meta abre", abriu, { abriu });
   T("há onde pôr a janela da campanha",
-    /Campanha começa/i.test(campos.texto) && /Campanha termina/i.test(campos.texto),
-    campos.texto.slice(0, 700));
-  T("há onde pôr a meta de leads",
-    /Leads novos na campanha/i.test(campos.texto), campos.texto.slice(0, 900));
-  T("e há onde pôr o percentual de renovação",
-    /Renovação · % mínimo/i.test(campos.texto), campos.texto.slice(0, 900));
-  T("a tela explica o que a campanha faz com esses números",
-    /contratos que vencem|sem campanha configurada/i.test(campos.texto),
-    campos.texto.slice(0, 1200));
-  T("nenhum erro de JavaScript em Matrículas do ciclo",
+    /Início da campanha/i.test(campos) && /Fim da campanha/i.test(campos), campos.slice(0, 700));
+  T("e há onde pôr o percentual de renovação e a conversão",
+    /Renovação esperada \(%\)/i.test(campos) && /Conversão de contato em matrícula \(%\)/i.test(campos), campos.slice(0, 900));
+  T("nenhum erro de JavaScript na Campanha de matrícula",
     erros2.length === 0, erros2.slice(0, 2));
 
   // A porta para ver o app como a aluna vê saiu do cartão da Equipe:

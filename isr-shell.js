@@ -131,8 +131,7 @@
     { id: "matricula", sec: "alunas e vendas", icone: "+", label: "Matrícula", href: "ISR - Matrícula v3.dc.html", perfis: ["gestora", "comercial"] },
     // A meta da campanha: leads, matrículas e renovações contra o ritmo
     // esperado de cada semana. A renovação é da Érika (operação).
-    { id: "metas", sec: "alunas e vendas", icone: "◑", label: "Metas", href: "ISR - Metas v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
-    { id: "mciclo", sec: "alunas e vendas", icone: "▤", label: "Matrículas do ciclo", href: "ISR - Matriculas ciclo v3.dc.html", perfis: ["gestora", "comercial"] },
+    { id: "campanha", sec: "alunas e vendas", icone: "◑", label: "Campanha de matrícula", href: "ISR - Campanha v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
     { id: "calc", sec: "alunas e vendas", icone: "±", label: "Calculadora de preços", href: "ISR - Calculadora v3.dc.html", perfis: ["gestora", "comercial"] },
 
     { id: "cobranca", sec: "financeiro", icone: "€", label: "Contas a receber", href: "ISR - Cobrança v3.dc.html", perfis: ["gestora", "operacao", "comercial"] },

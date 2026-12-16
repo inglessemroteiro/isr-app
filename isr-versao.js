@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.16-c",
+  numero: "2026.12.16-e",
   data: "16/12/2026",
-  nota: "Tela de Metas: leads, matrículas e renovações da campanha contra a meta, semana a semana, e a base da meta"
+  nota: "Perfil da aluna em uma página: Pendências no topo e as seções Aulas, Financeiro, Atividade e Cadastro, que abrem e fecham com um resumo de uma linha"
 };

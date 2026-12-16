@@ -4664,6 +4664,8 @@
     var mat = Math.max(0, alvo - ren);
     setMetas({ alunasFim: alvo, alunasBase: base, renovacoesPct: pct, conversao: conv,
       campanhaInicio: b.inicio, campanhaFim: b.fim,
+      // a renovação se conta na mesma janela, como a Central já lê
+      renovacaoInicio: b.inicio, renovacaoFim: b.fim,
       // as metas de sempre, agora calculadas, para as outras telas
       matriculas: mat, leads: Math.ceil(mat / (conv / 100)) });
     return { ok: true, meta: metaDaCampanha() };

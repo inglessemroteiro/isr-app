@@ -29,19 +29,36 @@
 
     <sc-if value="{{ ok }}">
       <!-- CABEÇALHO DA PESSOA -->
-      <header style="background: var(--color-neutral-0);  border-left: 5px solid {{ statusColor }}; border-radius: 18px; padding: 20px; margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px;">
-          <h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;">{{ nome }}</h1>
-          <span class="isr-selo" style="background: {{ statusBg }}; color: {{ statusColor }}; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 11px">{{ statusLabel }}</span>
-          <sc-if value="{{ estagioBadge }}">
-            <span class="isr-selo" style="background: {{ estagioBg }}; color: {{ estagioFg }}; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 11px">{{ estagioBadge }}</span>
-          </sc-if>
-          <span class="isr-selo" style="background: var(--color-button-secondary); color: var(--color-primary-800); font-size: 10px; padding: 4px 11px">{{ moeda }}</span>
-        </div>
-        <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;">
-          <p style="margin: 0; flex: 1; min-width: 200px; font-size: 13px; color: var(--color-primary-800);">{{ contexto }}</p>
-          <a href="{{ waDireto }}" target="_blank" rel="noopener" style="flex: none; text-decoration: none; background: var(--color-primary-900); color: var(--color-neutral-0); font-size: 11px; font-weight: 600; padding: 7px 15px; border-radius: 999px; box-shadow: 0 3px 0 var(--color-primary-950);">WhatsApp</a>
-          <button class="isr-botao isr-botao--pilula" onclick="{{ onEditarCadastro }}" style="flex: none; background: {{ edCadBg }}; color: {{ edCadFg }}; font-size: 11px; padding: 6px 14px">{{ edCadLabel }}</button>
+      <!-- Nome, situação e as ações do dia a dia à vista; o que é raro
+           (encerrar, apagar, renovar) fica no menu ⋯ -->
+      <header style="background: var(--color-neutral-0); border-radius: 22px; padding: 20px 22px;">
+        <div class="pf-cab-top">
+          <div style="flex: 1; min-width: 220px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;">{{ nome }}</h1>
+              <span class="isr-selo" style="background: {{ statusBg }}; color: {{ statusColor }}; font-size: 12px; font-weight: 700; padding: 4px 11px">{{ statusLabel }}</span>
+              <sc-if value="{{ estagioBadge }}">
+                <span class="isr-selo" style="background: {{ estagioBg }}; color: {{ estagioFg }}; font-size: 12px; font-weight: 700; padding: 4px 11px">{{ estagioBadge }}</span>
+              </sc-if>
+              <span class="isr-selo" style="background: var(--color-button-secondary); color: var(--color-primary-800); font-size: 12px; padding: 4px 11px">{{ moeda }}</span>
+            </div>
+            <p style="margin: 6px 0 0; font-size: 14px; color: var(--color-primary-800); line-height: 1.5;">{{ contexto }}</p>
+          </div>
+          <div class="pf-acoes">
+            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onAbrirContato }}" style="font-size: 13px; padding: 10px 16px">Registrar contato</button>
+            <a href="{{ waDireto }}" target="_blank" rel="noopener" style="text-decoration: none; background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; font-weight: 600; padding: 10px 16px; border-radius: 999px;">WhatsApp</a>
+            <button class="isr-botao isr-botao--pilula" onclick="{{ onEditarCadastro }}" style="background: {{ edCadBg }}; color: {{ edCadFg }}; font-size: 13px; padding: 10px 16px">{{ edCadLabel }}</button>
+            <sc-if value="{{ temMenu }}">
+              <button class="isr-botao isr-botao--pilula" onclick="{{ onMenu }}" aria-label="Mais ações" aria-expanded="{{ menuAbertoTxt }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 15px; padding: 8px 14px">⋯</button>
+            </sc-if>
+            <sc-if value="{{ menuAberto }}">
+              <div class="pf-menu" role="menu">
+                <sc-for list="{{ menuItens }}" as="mi" hint-placeholder-count="3">
+                  <button class="isr-botao isr-botao--texto" role="menuitem" onclick="{{ mi.onClick }}" style="color: {{ mi.cor }}">{{ mi.label }}</button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px;">
           <sc-for list="{{ tags }}" as="tg" hint-placeholder-count="3">
@@ -52,15 +69,15 @@
             <sc-for list="{{ tagsSugeridas }}" as="ts" hint-placeholder-count="8"><option value="{{ ts.v }}"></option></sc-for>
           </datalist>
         </div>
-        <!-- RESUMO: os fatos-chave da aluna, sempre à vista -->
+        <!-- RESUMO: os números que dizem como ela está, sem abrir nada -->
         <sc-if value="{{ temResumoFicha }}">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin-top: 14px; border-top: 1px solid var(--color-button-secondary); padding-top: 12px;">
-            <sc-for list="{{ resumoFicha }}" as="rf" hint-placeholder-count="4">
+          <div class="pf-resumo">
+            <sc-for list="{{ resumoFicha }}" as="rf" hint-placeholder-count="5">
               <div>
-                <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-300); font-weight: 500; margin-bottom: 2px;">{{ rf.label }}</div>
-                <div style="font-size: 13px; font-weight: 600; color: {{ rf.cor }}; line-height: 1.35;">{{ rf.valor }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 2px;">{{ rf.label }}</div>
+                <div style="font-size: 16px; font-weight: 700; color: {{ rf.cor }}; line-height: 1.3;">{{ rf.valor }}</div>
                 <sc-if value="{{ rf.sub }}">
-                  <div style="font-size: 10.5px; color: var(--color-tertiary-500);">{{ rf.sub }}</div>
+                  <div style="font-size: 12px; color: var(--color-tertiary-500); margin-top: 1px;">{{ rf.sub }}</div>
                 </sc-if>
               </div>
             </sc-for>
@@ -88,63 +105,57 @@
           </div>
           <p style="margin: 10px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.6;">Dados sensíveis. Usados na emissão do contrato e incluídos na exportação em Escola · Dados.</p>
         </sc-if>
-        <sc-if value="{{ faltaCadastro }}">
+        <sc-if value="{{ faltaCadastroAviso }}">
           <div style="margin-top: 10px; background: rgba(212,165,116,0.14); border-radius: 12px; padding: 9px 12px; font-size: 11.5px; color: var(--color-tertiary-500); line-height: 1.5;">{{ faltaCadastroTexto }}</div>
         </sc-if>
       </header>
 
       <style>
-        /* Em tela larga, a pilha de cartões da direita abre em duas
-           colunas: a página fica com metade da rolagem. A leitura é a de
-           uma pilha de fichas — primeiro a coluna da esquerda, depois a
-           da direita. Em tela estreita nada muda. */
-        @media (min-width: 1332px) {
-          .pf-pagina { max-width: 100% !important; }
-          .pf-grid { grid-template-columns: 0.85fr 2fr !important; }
-          .pf-dir {
-            display: block !important;
-            column-count: 2;
-            column-gap: 14px;
-          }
-          .pf-dir > * {
-            break-inside: avoid;
-            -webkit-column-break-inside: avoid;
-            margin-bottom: 12px;
-          }
+        .pf-cab-top { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+        .pf-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; position: relative; }
+        .pf-menu { position: absolute; right: 0; top: 46px; z-index: 30; background: var(--color-neutral-0); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); padding: 6px; min-width: 220px; display: flex; flex-direction: column; }
+        .pf-menu button { text-align: left; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+        .pf-menu button:hover { background: var(--color-button-secondary); }
+        .pf-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 16px; margin-top: 16px; border-top: 1px solid var(--color-button-secondary); padding-top: 14px; }
+        .pf-sec { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
+        .pf-sec-cab { display: flex; width: 100%; align-items: center; gap: 14px; background: var(--color-neutral-0); color: var(--color-primary-900); border-radius: 20px; padding: 16px 22px; text-align: left; }
+        .pf-sec-titulo { font-size: 17px; font-weight: 800; min-width: 110px; }
+        .pf-sec-resumo { flex: 1; font-size: 13.5px; font-weight: 400; color: var(--color-primary-800); }
+        .pf-sec-icone { font-size: 22px; color: var(--color-tertiary-300); width: 24px; text-align: center; }
+        .pf-sec-corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+        .pf-pend { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--color-button-secondary); }
+        .pf-pend:first-of-type { border-top: 0; }
+        @media (max-width: 600px) {
+          .pf-sec-cab { flex-wrap: wrap; padding: 14px 18px; }
+          .pf-sec-resumo { flex-basis: 100%; order: 3; }
+          .pf-sec-icone { margin-left: auto; }
+          .pf-sec-corpo { grid-template-columns: minmax(0, 1fr); }
+          .pf-pend { flex-wrap: wrap; }
         }
       </style>
 
-      <!-- ABAS DA FICHA: os cartões agrupados por assunto -->
-      <sc-if value="{{ temAbas }}">
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;">
-          <sc-for list="{{ abasFicha }}" as="ab" hint-placeholder-count="4">
-            <button class="isr-botao isr-botao--pilula" onclick="{{ ab.onClick }}" style="border: 1px solid {{ ab.borda }}; background: {{ ab.bg }}; color: {{ ab.fg }}; font-size: 12px; padding: 9px 18px">{{ ab.label }}</button>
+      <!-- PENDÊNCIAS · o que falta fazer com ela, tirado dos mesmos sinais
+           da Central; cada item some sozinho quando é resolvido -->
+      <sc-if value="{{ temPendencias }}">
+        <section class="isr-cartao" style="padding: 18px 22px">
+          <div style="font-size: 13px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 6px;">Pendências · {{ pendenciasN }}</div>
+          <sc-if value="{{ semPendencias }}">
+            <p style="margin: 4px 0 0; font-size: 14px; color: var(--color-success);">{{ semPendenciasTexto }}</p>
+          </sc-if>
+          <sc-for list="{{ pendencias }}" as="pe" hint-placeholder-count="3">
+            <div class="pf-pend">
+              <span style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: {{ pe.cor }};"></span>
+              <div style="flex: 1; min-width: 180px;">
+                <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ pe.titulo }}</div>
+                <div style="font-size: 12.5px; color: var(--color-tertiary-500); margin-top: 1px;">{{ pe.detalhe }}</div>
+              </div>
+              <button class="isr-botao isr-botao--pilula" onclick="{{ pe.onClick }}" style="flex: none; background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; padding: 9px 15px">{{ pe.botao }}</button>
+            </div>
           </sc-for>
-        </div>
+        </section>
       </sc-if>
 
-      <!-- 2 COLUNAS -->
-      <div class="pf-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start;">
-
-        <!-- ═══ COLUNA ESQUERDA · A RELAÇÃO ═══ -->
-        <div>
-          <div class="isr-cartao" style="padding: 16px">
-            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 12px;">Linha do tempo</div>
-            <sc-for list="{{ timeline }}" as="h" hint-placeholder-count="6">
-              <div style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px;">
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ h.dot }}; margin-top: 4px; flex: none;"></span>
-                <div style="font-size: 12px; color: var(--color-primary-800); line-height: 1.5;"><strong style="color: var(--color-primary-900);">{{ h.data }}</strong> · {{ h.texto }}</div>
-              </div>
-            </sc-for>
-            <div style="display: flex; gap: 6px; margin-top: 14px; border-top: 1px solid var(--color-button-secondary); padding-top: 14px;">
-              <input class="isr-campo" ref="{{ noteRef }}" placeholder="Adicionar nota... (Enter salva)" onkeydown="{{ onNoteKey }}" style="flex: 1; font-size: 12px; padding: 9px 11px" />
-              <button class="isr-botao isr-botao--escuro" onclick="{{ onNoteSave }}" style="font-size: 12px; padding: 9px 14px; border-radius: 12px">Salvar</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ═══ COLUNA DIREITA · NÚMEROS E DOCUMENTOS ═══ -->
-        <div class="pf-dir" style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; flex-direction: column; gap: 14px;">
 
           <!-- LEAD: PAINEL DO FUNIL -->
           <sc-if value="{{ ehLead }}">
@@ -217,59 +228,262 @@
             </div>
           </sc-if>
 
-          <sc-if value="{{ abaAcompanhamento }}">
-          <!-- REGISTRAR CONTATO · mensagem já mandada (Whats, e-mail,
-               conversa) entra aqui, inclusive com data passada — é o que
-               zera o "sem contato há N dias" e o aviso de ausências -->
-          <div class="isr-cartao" style="padding: 16px">
-            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Registrar contato</div>
-            <div style="font-size: 11px; color: var(--color-tertiary-500); margin-bottom: 10px;">{{ ultimoContatoFrase }}</div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <select class="isr-campo" ref="{{ rcTipoRef }}" style="flex: 1; min-width: 130px; padding: 8px 10px; font-size: 11.5px">
-                <sc-for list="{{ rcTipos }}" as="rt" hint-placeholder-count="5"><option value="{{ rt.id }}">{{ rt.label }}</option></sc-for>
-              </select>
-              <input class="isr-campo" ref="{{ rcDataRef }}" type="date" title="Quando foi — em branco vale hoje" style="padding: 7px 9px; font-size: 11.5px" />
-              <input class="isr-campo" ref="{{ rcNotaRef }}" placeholder="Nota (ex. respondi por e-mail)" style="flex-basis: 100%; padding: 8px 10px; font-size: 11.5px" />
-              <button class="isr-botao" onclick="{{ onRegistrarContatoManual }}" style="background: var(--color-text-light); color: var(--color-neutral-0); font-size: 11.5px; padding: 9px 16px; border-radius: 12px">Registrar</button>
-              <sc-if value="{{ rcFeito }}">
-                <span style="font-size: 11.5px; font-weight: 600; color: var(--color-success); align-self: center;">Contato registrado.</span>
-              </sc-if>
-            </div>
-            <p style="margin: 8px 0 0; font-size: 10px; color: var(--color-tertiary-300); line-height: 1.5;">Aceita data retroativa. O registro entra na frequência de contato e remove a aluna da lista "sem contato" da Central.</p>
-          </div>
-
-          <!-- AÇÕES RÁPIDAS -->
-          <div class="isr-cartao" style="padding: 16px">
-            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 10px;">Ações rápidas · WhatsApp</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px;">
-              <sc-for list="{{ acoes }}" as="a" hint-placeholder-count="4">
-                <a href="{{ a.href }}" style="text-decoration: none; text-align: center; background: {{ a.bg }}; color: var(--color-neutral-0); font-size: 11px; font-weight: 600; padding: 10px 8px; border-radius: 12px;">{{ a.label }}</a>
-              </sc-for>
-            </div>
-            <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">Cada envio registra um contato na linha do tempo.</p>
-          </div>
-
-          <!-- ALUNA: ACOMPANHAMENTO · CHECK-IN -->
-          <sc-if value="{{ ehAluna }}">
-            <div class="isr-cartao" style="padding: 16px">
-              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 10px;">Acompanhamento · check-in</div>
-              <div style="font-size: 12px; color: var(--color-primary-800); margin-bottom: 10px;">Próximo check-in: <strong style="color: var(--color-primary-900);">{{ checkinAtual }}</strong></div>
-              <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 4px;">
-                <button class="isr-botao" onclick="{{ onCheckin7 }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11px; padding: 7px 11px; border-radius: 12px">Em 1 semana</button>
-                <button class="isr-botao" onclick="{{ onCheckin30 }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11px; padding: 7px 11px; border-radius: 12px">Em 1 mês</button>
-                <input class="isr-campo" ref="{{ checkinDateRef }}" type="date" style="font-size: 11px; padding: 6px 8px" />
-                <button class="isr-botao isr-botao--escuro" onclick="{{ onCheckinData }}" style="font-size: 11px; padding: 7px 12px; border-radius: 12px">Agendar</button>
-              </div>
-              <sc-if value="{{ temCheckin }}">
-                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; border-top: 1px solid var(--color-bg-default); padding-top: 10px;">
-                  <a href="{{ checkinGcal }}" target="_blank" rel="noopener" style="text-decoration: none; border: 0; background: var(--color-primary-50); color: var(--color-primary-500); font-size: 11px; font-weight: 600; padding: 7px 12px; border-radius: 12px;">+ Google Agenda</a>
-                  <button class="isr-botao isr-botao--escuro" onclick="{{ onCheckinFeito }}" style="font-size: 11px; padding: 7px 12px; border-radius: 12px">Check-in feito</button>
-                </div>
-              </sc-if>
-              <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">O check-in agendado aparece na Central e na Agenda da escola.</p>
+          <sc-if value="{{ temSecoes }}">
+            <div style="display: flex; justify-content: flex-end; margin-bottom: -4px;">
+              <button class="isr-botao isr-botao--texto" onclick="{{ onTodas }}" style="color: var(--color-primary-500); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 2px 0">{{ todasLabel }}</button>
             </div>
           </sc-if>
 
+          <!-- AULAS -->
+          <section class="pf-sec" id="pf-sec-aulas">
+            <sc-if value="{{ temSecoes }}">
+              <button class="isr-botao pf-sec-cab" onclick="{{ onSecAulas }}" aria-expanded="{{ secAulasTxt }}">
+                <span class="pf-sec-titulo">Aulas</span>
+                <span class="pf-sec-resumo"><sc-if value="{{ secAulasTom }}"><span class="isr-selo" style="color: {{ secAulasCor }}; background: {{ secAulasFundo }}; font-size: 13px; font-weight: 700; padding: 3px 10px">{{ secAulasResumo }}</span></sc-if><sc-if value="{{ secAulasSemTom }}">{{ secAulasResumo }}</sc-if></span>
+                <span class="pf-sec-icone" aria-hidden="true">{{ secAulasIcone }}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{ secAulas }}">
+              <div class="pf-sec-corpo">
+
+          <!-- PEDAGÓGICO · fora do bloco de contrato: toda aluna, antiga ou nova, edita turma e professora -->
+          <div class="isr-cartao" style="padding: 16px">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+              <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Pedagógico</span>
+              <button class="isr-botao isr-botao--pilula" onclick="{{ onEditarTurma }}" style="background: {{ edTurBg }}; color: {{ edTurFg }}; font-size: 10px; padding: 5px 12px">{{ edTurLabel }}</button>
+            </div>
+            <sc-if value="{{ editandoTurma }}">
+              <div style="background: var(--color-bg-default); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+                <div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Turma</div>
+                <select class="isr-campo" ref="{{ turSelRef }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12.5px; margin-bottom: 8px">
+                  <sc-for list="{{ turmaOpts }}" as="to" hint-placeholder-count="8"><option value="{{ to.id }}" selected="{{ to.sel }}">{{ to.label }}</option></sc-for>
+                </select>
+                <div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Professora</div>
+                <select class="isr-campo" ref="{{ turProfRef }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12.5px; margin-bottom: 8px">
+                  <sc-for list="{{ profOpts }}" as="po" hint-placeholder-count="4"><option value="{{ po.id }}" selected="{{ po.sel }}">{{ po.label }}</option></sc-for>
+                </select>
+                <div style="display: flex; gap: 8px; align-items: flex-end;">
+                  <div style="flex: 1;"><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Nível</div>
+                    <input class="isr-campo" ref="{{ turNivelRef }}" placeholder="{{ nivel }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12.5px" /></div>
+                  <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvarTurma }}" style="flex: none; font-size: 12px; padding: 10px 20px">Salvar</button>
+                </div>
+                <p style="margin: 8px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">Em "Automática", a professora vem da turma escolhida. Para aula particular (ou exceção), escolha a professora na lista.</p>
+              </div>
+            </sc-if>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: var(--color-primary-900);">
+              <div><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Nível</div>{{ nivel }}</div>
+              <div><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Professora</div>{{ professora }}</div>
+              <div><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Faltas no ciclo</div>{{ faltasCiclo }}</div>
+              <div style="grid-column: 1 / -1;"><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Turma</div>{{ turma }}</div>
+              <div style="grid-column: 1 / -1;"><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Projeto do ciclo</div>{{ projetoCiclo }}</div>
+              <div style="grid-column: 1 / -1; border-top: 1px solid var(--color-bg-default); padding-top: 10px; margin-top: 2px;">
+                <div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 4px;">Início das aulas</div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <input class="isr-campo" type="date" value="{{ inicioAulasIso }}" onchange="{{ onInicioAulas }}" style="padding: 8px 10px; font-size: 12.5px" />
+                  <span style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-800);">{{ inicioAulasNota }}</span>
+                </div>
+                <p style="margin: 6px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">A aluna aparece na chamada da turma a partir deste dia. A data é gravada na hora e não altera as parcelas do contrato.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- PRESENÇAS · chamada a chamada, para o acompanhamento fazer
+               contato ("a Franciny faltou 2 aulas seguidas") -->
+          <div class="isr-cartao" style="padding: 16px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px;">
+              <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Presenças</span>
+              <span style="font-size: 10.5px; font-weight: 600; color: {{ presencasCor }};">{{ presencasResumo }}</span>
+            </div>
+            <sc-if value="{{ semPresencas }}">
+              <div style="font-size: 11px; color: var(--color-tertiary-200);">Nenhuma chamada registrada.</div>
+            </sc-if>
+            <sc-for list="{{ presencasView }}" as="pz" hint-placeholder-count="6">
+              <div style="display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--color-bg-default); font-size: 11.5px;">
+                <span style="flex: none; font-weight: 600; color: var(--color-primary-900);">{{ pz.data }}</span>
+                <span style="flex: 1; min-width: 0; color: var(--color-tertiary-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ pz.turma }}</span>
+                <span style="flex: none; font-weight: 600; color: {{ pz.cor }};">{{ pz.estado }}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <!-- AULAS PARTICULARES · PACOTE -->
+          <sc-if value="{{ ehParticular }}">
+            <div class="isr-cartao" style="padding: 16px">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Aulas particulares · pacote</span>
+                <span style="font-size: 11px; font-weight: 600; color: {{ pacoteCor }};">{{ pacoteResumo }}</span>
+              </div>
+              <!-- o combinado das aulas: estava tudo no dado e em lugar
+                   nenhum na tela, então ninguém sabia dizer de cabeça
+                   quantas aulas eram, em que dia e de quanto em quanto -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                <sc-for list="{{ pacoteFatos }}" as="pf" hint-placeholder-count="5">
+                  <div>
+                    <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-200); margin-bottom: 2px;">{{ pf.label }}</div>
+                    <div style="font-size: 12.5px; font-weight: 600; color: {{ pf.cor }};">{{ pf.valor }}</div>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Dia da aula</div>
+                  <input class="isr-campo" ref="{{ aulaDataRef }}" type="date" title="O dia em que a aula aconteceu. Em branco, hoje." style="font-size: 11px; padding: 7px 10px" /></div>
+                <button class="isr-botao isr-botao--escuro" onclick="{{ onAulaDada }}" style="align-self: flex-end; font-size: 11px; padding: 8px 14px; border-radius: 12px">+ Registrar aula realizada</button>
+                <input class="isr-campo" ref="{{ pacAulasRef }}" type="number" placeholder="Total: {{ pacoteTotal }}" style="width: 90px; font-size: 11px; padding: 8px 10px" />
+                <button class="isr-botao" onclick="{{ onPacoteTotal }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11px; padding: 8px 12px; border-radius: 12px">Ajustar total</button>
+              </div>
+              <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">A data é a do dia da aula — é o mês dela que entra na folha de quem deu. Em branco, hoje. Feriados não são contabilizados.</p>
+            </div>
+
+            <!-- AULAS PARTICULARES · AGENDA DA SÉRIE -->
+            <div class="isr-cartao" style="padding: 16px">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Aulas agendadas</span>
+                <button class="isr-botao isr-botao--pilula" onclick="{{ onToggleSerie }}" style="background: {{ serieBg }}; color: {{ serieFg }}; font-size: 10px; padding: 5px 12px">{{ serieLabel }}</button>
+              </div>
+
+              <sc-if value="{{ temProximaAula }}">
+                <div style="background: rgba(107,91,149,0.08); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
+                  <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-500); font-weight: 500;">Próxima aula</div>
+                  <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ proximaAulaLabel }}</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ marcandoSerie }}">
+                <div style="background: var(--color-bg-default); border-radius: 12px; padding: 12px; margin-bottom: 10px;">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px;">
+                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Primeira aula</div>
+                      <input class="isr-campo" ref="{{ serDataRef }}" type="date" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px" /></div>
+                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Horário</div>
+                      <input class="isr-campo" ref="{{ serHoraRef }}" placeholder="ex. 10h" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px" /></div>
+                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Frequência</div>
+                      <select class="isr-campo" ref="{{ serCadRef }}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px">
+                        <sc-for list="{{ cadenciasOpts }}" as="cd" hint-placeholder-count="3"><option value="{{ cd.id }}" selected="{{ cd.sel }}">{{ cd.label }}</option></sc-for>
+                      </select></div>
+                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Quantidade</div>
+                      <input class="isr-campo" ref="{{ serQtdRef }}" type="number" placeholder="{{ serQtdSugerida }}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px" /></div>
+                    <div style="display: flex; align-items: flex-end;">
+                      <button class="isr-botao isr-botao--escuro" onclick="{{ onMarcarSerie }}" style="width: 100%; font-size: 11.5px; padding: 9px 12px; border-radius: 12px">Agendar</button>
+                    </div>
+                  </div>
+                  <sc-if value="{{ serErro }}">
+                    <p style="margin: 8px 0 0; font-size: 11px; color: var(--color-error); font-weight: 600;">{{ serErro }}</p>
+                  </sc-if>
+                  <p style="margin: 8px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">As aulas são publicadas na Agenda da escola e no painel da professora, com chamada própria. Datas em feriado avançam para a próxima data da série.</p>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ semSerie }}">
+                <div style="font-size: 11.5px; color: var(--color-tertiary-200);">Nenhuma aula agendada.</div>
+              </sc-if>
+
+              <sc-for list="{{ serieView }}" as="sa" hint-placeholder-count="5">
+                <div style="border-top: 1px solid var(--color-bg-default); padding: 8px 0;">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{ sa.cor }};"></span>
+                    <span style="flex: none; font-size: 12.5px; font-weight: 600; color: var(--color-primary-900);">{{ sa.quando }}</span>
+                    <span style="flex: 1; min-width: 60px; font-size: 11px; color: {{ sa.estadoCor }};">{{ sa.estado }}</span>
+                    <sc-if value="{{ sa.editavel }}">
+                      <button class="isr-botao isr-botao--pilula" onclick="{{ sa.onRemarcar }}" style="flex: none; background: {{ sa.remarcarBg }}; color: var(--color-primary-800); font-size: 10.5px; padding: 5px 11px">{{ sa.remarcarLabel }}</button>
+                      <button onclick="{{ sa.onCancelar }}" title="Cancelar esta aula" style="font-family: inherit; flex: none; border: none; background: transparent; color: var(--color-tertiary-200); font-size: 13px; cursor: pointer; padding: 2px 4px;">×</button>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ sa.temHistorico }}">
+                    <div style="font-size: 10.5px; color: var(--color-tertiary-500); margin-top: 3px;">{{ sa.historico }}</div>
+                  </sc-if>
+                  <sc-if value="{{ sa.remarcando }}">
+                    <div style="background: var(--color-bg-default); border-radius: 12px; padding: 10px; margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                      <input class="isr-campo" ref="{{ reDataRef }}" type="date" style="padding: 8px 10px; font-size: 11.5px" />
+                      <input class="isr-campo" ref="{{ reHoraRef }}" placeholder="{{ sa.horaAtual }}" style="width: 80px; padding: 8px 10px; font-size: 11.5px" />
+                      <input class="isr-campo" ref="{{ reMotivoRef }}" placeholder="Motivo (opcional)" style="flex: 1; min-width: 120px; padding: 8px 10px; font-size: 11.5px" />
+                      <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ sa.onConfirmarRemarcacao }}" style="font-size: 11.5px; padding: 9px 16px">Remarcar</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+
+              <div style="border-top: 1px solid var(--color-bg-default); margin-top: 10px; padding-top: 9px; font-size: 11px; color: {{ remarcacoesCor }}; line-height: 1.5;">{{ remarcacoesFrase }}</div>
+            </div>
+          </sc-if>
+
+          <!-- ONBOARDING · PRIMEIROS 30 DIAS -->
+          <sc-if value="{{ temOnboarding }}">
+            <div class="isr-cartao" style="padding: 16px">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Onboarding · primeiros 30 dias</span>
+                <span style="font-size: 10px; font-weight: 600; color: {{ obResumoCor }};">{{ obResumo }}</span>
+              </div>
+              <sc-for list="{{ obView }}" as="ob" hint-placeholder-count="4">
+                <button onclick="{{ ob.onToggle }}" title="Clique para marcar feito/pendente" style="display: flex; width: 100%; box-sizing: border-box; text-align: left; align-items: center; gap: 9px; border: none; background: transparent; cursor: pointer; padding: 7px 0; border-bottom: 1px solid var(--color-bg-default); font-family: inherit;">
+                  <span style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid {{ ob.cor }}; background: {{ ob.bg }}; color: var(--color-neutral-0); font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex: none;">{{ ob.check }}</span>
+                  <span style="flex: 1; font-size: 12px; color: {{ ob.fg }};">{{ ob.label }}</span>
+                  <span style="font-size: 10px; color: var(--color-tertiary-200);">{{ ob.quando }}</span>
+                </button>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 0 0 8px 26px;">
+                  <span style="font-size: 10px; color: var(--color-tertiary-200);">Previsto para</span>
+                  <input class="isr-campo" type="date" value="{{ ob.data }}" onchange="{{ ob.onData }}" style="padding: 5px 8px; font-size: 11px; color: var(--color-primary-800); border-radius: 7px" />
+                </div>
+              </sc-for>
+              <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">Cada etapa concluída entra na linha do tempo. Etapas pendentes aparecem na fila do perfil Operação.</p>
+            </div>
+          </sc-if>
+
+          <!-- CERTIFICADO E APP -->
+          <sc-if value="{{ ehAluna }}">
+            <div class="isr-cartao" id="pf-app" style="padding: 16px">
+              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Certificado</div>
+              <p style="margin: 0 0 10px; font-size: 11.5px; color: var(--color-tertiary-500); line-height: 1.55;">{{ certResumo }}</p>
+              <div style="display: flex; gap: 7px; flex-wrap: wrap;">
+                <a href="{{ certificadoHref }}" target="_blank" rel="noopener" style="text-decoration: none; border: 1px solid var(--color-primary-100); color: var(--color-primary-500); font-size: 11.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px;">Abrir certificado</a>
+                <a href="{{ appHref }}" target="_blank" rel="noopener" style="text-decoration: none; border: 0; color: var(--color-tertiary-500); font-size: 11.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px;">Abrir o app da aluna</a>
+              </div>
+              <p style="margin: 9px 0 0; font-size: 10.5px; color: {{ acessoCor }};">{{ acessoTexto }}</p>
+
+              <!-- CONVITE PARA O APP -->
+              <!-- O convite vai para o e-mail da matrícula, e não há
+                   campo para digitar outro: o acesso ao app é o acesso
+                   aos dados dela. -->
+              <div style="border-top: 1px solid var(--color-button-secondary); margin-top: 11px; padding-top: 11px">
+                <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Convite para o app</div>
+                <p style="margin: 0 0 9px; font-size: 11.5px; color: var(--color-tertiary-500); line-height: 1.55;">{{ conviteTexto }}</p>
+                <sc-if value="{{ convitePode }}">
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+                    <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onConvidar }}" style="font-size: 11.5px; padding: 8px 14px">{{ conviteBotao }}</button>
+                    <!-- A ficha sabia só o que a escola registrou. Quando
+                         uma aluna não entra e as outras entram, a
+                         diferença está na conta, do outro lado. -->
+                    <span onclick="{{ onConferirConta }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ contaBotao }}</span>
+                    <!-- Quando o link do e-mail não chega: uma senha só
+                         dela, mandada pelo WhatsApp, trocada no primeiro
+                         acesso. -->
+                    <span onclick="{{ onSenhaProvisoria }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ senhaBotao }}</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ temSenha }}">
+                  <div style="margin-top: 8px; background: var(--color-success-light, #e8f5ef); border-radius: 12px; padding: 9px 11px;">
+                    <p style="margin: 0 0 4px; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">Senha provisória de {{ senhaPara }}:</p>
+                    <p style="margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--color-primary-900); font-family: monospace;">{{ senhaValor }}</p>
+                    <p style="margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: var(--color-tertiary-500);">Ela entra com esta senha e, em seguida, escolhe a dela. A senha não fica guardada aqui: mande agora.</p>
+                    <a href="{{ senhaWhats }}" target="_blank" rel="noopener" class="isr-botao isr-botao--pilula isr-botao--escuro" style="font-size: 11.5px; padding: 8px 14px; text-decoration: none; display: inline-block">Mandar pelo WhatsApp</a>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ temSenhaErro }}">
+                  <p style="margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--color-error-dark);">{{ senhaErro }}</p>
+                </sc-if>
+                <sc-if value="{{ temConta }}">
+                  <p style="margin: 8px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">{{ contaResumo }}</p>
+                </sc-if>
+                <sc-if value="{{ contaPresa }}">
+                  <div style="margin-top: 8px; background: var(--color-warning-light); border-radius: 12px; padding: 9px 11px;">
+                    <p style="margin: 0 0 8px; font-size: 11.5px; line-height: 1.55; color: var(--color-warning-dark);">Refazer apaga esta conta, que nunca foi usada, e manda um convite novo.</p>
+                    <button class="isr-botao isr-botao--pilula" onclick="{{ onRecomecar }}" style="background: var(--color-neutral-0); color: var(--color-warning-dark); font-size: 11.5px; padding: 8px 14px">Refazer a conta</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ conviteAviso }}">
+                  <p style="margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: {{ conviteAvisoCor }};">{{ conviteAvisoTexto }}</p>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
           <!-- MOEDAS DA ALUNA -->
           <sc-if value="{{ ehAluna }}">
             <div class="isr-cartao" style="padding: 16px">
@@ -327,9 +541,23 @@
               </sc-if>
             </div>
           </sc-if>
-          </sc-if>
 
-          <sc-if value="{{ abaFinanceiro }}">
+              </div>
+            </sc-if>
+          </section>
+
+          <!-- FINANCEIRO -->
+          <section class="pf-sec" id="pf-sec-fin">
+            <sc-if value="{{ temSecoes }}">
+              <button class="isr-botao pf-sec-cab" onclick="{{ onSecFin }}" aria-expanded="{{ secFinTxt }}">
+                <span class="pf-sec-titulo">Financeiro</span>
+                <span class="pf-sec-resumo"><sc-if value="{{ secFinTom }}"><span class="isr-selo" style="color: {{ secFinCor }}; background: {{ secFinFundo }}; font-size: 13px; font-weight: 700; padding: 3px 10px">{{ secFinResumo }}</span></sc-if><sc-if value="{{ secFinSemTom }}">{{ secFinResumo }}</sc-if></span>
+                <span class="pf-sec-icone" aria-hidden="true">{{ secFinIcone }}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{ secFin }}">
+              <div class="pf-sec-corpo">
+
           <!-- ALUNA: CONTRATO VIGENTE -->
           <sc-if value="{{ temContrato }}">
             <div class="isr-cartao" style="padding: 16px">
@@ -546,7 +774,7 @@
 
           <!-- O QUE ELA CONTRATOU -->
           <sc-if value="{{ ehCliente }}">
-            <div class="isr-cartao" style="padding: 16px 18px; margin-bottom: 14px">
+            <div class="isr-cartao" style="padding: 16px 18px">
               <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 8px;">Produtos</div>
 
               <sc-for list="{{ produtos }}" as="pd" hint-placeholder-count="3">
@@ -656,250 +884,105 @@
           </div>
 
 
-          </sc-if>
 
-          <sc-if value="{{ abaAulas }}">
-          <!-- PEDAGÓGICO · fora do bloco de contrato: toda aluna, antiga ou nova, edita turma e professora -->
-          <div class="isr-cartao" style="padding: 16px">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
-              <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Pedagógico</span>
-              <button class="isr-botao isr-botao--pilula" onclick="{{ onEditarTurma }}" style="background: {{ edTurBg }}; color: {{ edTurFg }}; font-size: 10px; padding: 5px 12px">{{ edTurLabel }}</button>
-            </div>
-            <sc-if value="{{ editandoTurma }}">
-              <div style="background: var(--color-bg-default); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
-                <div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Turma</div>
-                <select class="isr-campo" ref="{{ turSelRef }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12.5px; margin-bottom: 8px">
-                  <sc-for list="{{ turmaOpts }}" as="to" hint-placeholder-count="8"><option value="{{ to.id }}" selected="{{ to.sel }}">{{ to.label }}</option></sc-for>
-                </select>
-                <div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Professora</div>
-                <select class="isr-campo" ref="{{ turProfRef }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12.5px; margin-bottom: 8px">
-                  <sc-for list="{{ profOpts }}" as="po" hint-placeholder-count="4"><option value="{{ po.id }}" selected="{{ po.sel }}">{{ po.label }}</option></sc-for>
-                </select>
-                <div style="display: flex; gap: 8px; align-items: flex-end;">
-                  <div style="flex: 1;"><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Nível</div>
-                    <input class="isr-campo" ref="{{ turNivelRef }}" placeholder="{{ nivel }}" style="width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 12.5px" /></div>
-                  <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvarTurma }}" style="flex: none; font-size: 12px; padding: 10px 20px">Salvar</button>
-                </div>
-                <p style="margin: 8px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">Em "Automática", a professora vem da turma escolhida. Para aula particular (ou exceção), escolha a professora na lista.</p>
               </div>
             </sc-if>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: var(--color-primary-900);">
-              <div><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Nível</div>{{ nivel }}</div>
-              <div><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Professora</div>{{ professora }}</div>
-              <div><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Faltas no ciclo</div>{{ faltasCiclo }}</div>
-              <div style="grid-column: 1 / -1;"><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Turma</div>{{ turma }}</div>
-              <div style="grid-column: 1 / -1;"><div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 2px;">Projeto do ciclo</div>{{ projetoCiclo }}</div>
-              <div style="grid-column: 1 / -1; border-top: 1px solid var(--color-bg-default); padding-top: 10px; margin-top: 2px;">
-                <div style="font-size: 8px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 4px;">Início das aulas</div>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  <input class="isr-campo" type="date" value="{{ inicioAulasIso }}" onchange="{{ onInicioAulas }}" style="padding: 8px 10px; font-size: 12.5px" />
-                  <span style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-800);">{{ inicioAulasNota }}</span>
-                </div>
-                <p style="margin: 6px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">A aluna aparece na chamada da turma a partir deste dia. A data é gravada na hora e não altera as parcelas do contrato.</p>
-              </div>
+          </section>
+
+          <!-- ATIVIDADE -->
+          <section class="pf-sec" id="pf-sec-ativ">
+            <sc-if value="{{ temSecoes }}">
+              <button class="isr-botao pf-sec-cab" onclick="{{ onSecAtiv }}" aria-expanded="{{ secAtivTxt }}">
+                <span class="pf-sec-titulo">Atividade</span>
+                <span class="pf-sec-resumo"><sc-if value="{{ secAtivTom }}"><span class="isr-selo" style="color: {{ secAtivCor }}; background: {{ secAtivFundo }}; font-size: 13px; font-weight: 700; padding: 3px 10px">{{ secAtivResumo }}</span></sc-if><sc-if value="{{ secAtivSemTom }}">{{ secAtivResumo }}</sc-if></span>
+                <span class="pf-sec-icone" aria-hidden="true">{{ secAtivIcone }}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{ secAtiv }}">
+              <div class="pf-sec-corpo">
+
+          <!-- REGISTRAR CONTATO · mensagem já mandada (Whats, e-mail,
+               conversa) entra aqui, inclusive com data passada — é o que
+               zera o "sem contato há N dias" e o aviso de ausências -->
+          <div class="isr-cartao" id="pf-contato" style="padding: 16px">
+            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Registrar contato</div>
+            <div style="font-size: 11px; color: var(--color-tertiary-500); margin-bottom: 10px;">{{ ultimoContatoFrase }}</div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <select class="isr-campo" ref="{{ rcTipoRef }}" style="flex: 1; min-width: 130px; padding: 8px 10px; font-size: 11.5px">
+                <sc-for list="{{ rcTipos }}" as="rt" hint-placeholder-count="5"><option value="{{ rt.id }}">{{ rt.label }}</option></sc-for>
+              </select>
+              <input class="isr-campo" ref="{{ rcDataRef }}" type="date" title="Quando foi — em branco vale hoje" style="padding: 7px 9px; font-size: 11.5px" />
+              <input class="isr-campo" ref="{{ rcNotaRef }}" placeholder="Nota (ex. respondi por e-mail)" style="flex-basis: 100%; padding: 8px 10px; font-size: 11.5px" />
+              <button class="isr-botao" onclick="{{ onRegistrarContatoManual }}" style="background: var(--color-text-light); color: var(--color-neutral-0); font-size: 11.5px; padding: 9px 16px; border-radius: 12px">Registrar</button>
+              <sc-if value="{{ rcFeito }}">
+                <span style="font-size: 11.5px; font-weight: 600; color: var(--color-success); align-self: center;">Contato registrado.</span>
+              </sc-if>
             </div>
+            <p style="margin: 8px 0 0; font-size: 10px; color: var(--color-tertiary-300); line-height: 1.5;">Aceita data retroativa. O registro entra na frequência de contato e remove a aluna da lista "sem contato" da Central.</p>
           </div>
 
-          <!-- PRESENÇAS · chamada a chamada, para o acompanhamento fazer
-               contato ("a Franciny faltou 2 aulas seguidas") -->
+          <!-- AÇÕES RÁPIDAS -->
           <div class="isr-cartao" style="padding: 16px">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px;">
-              <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Presenças</span>
-              <span style="font-size: 10.5px; font-weight: 600; color: {{ presencasCor }};">{{ presencasResumo }}</span>
+            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 10px;">Ações rápidas · WhatsApp</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px;">
+              <sc-for list="{{ acoes }}" as="a" hint-placeholder-count="4">
+                <a href="{{ a.href }}" style="text-decoration: none; text-align: center; background: {{ a.bg }}; color: var(--color-neutral-0); font-size: 11px; font-weight: 600; padding: 10px 8px; border-radius: 12px;">{{ a.label }}</a>
+              </sc-for>
             </div>
-            <sc-if value="{{ semPresencas }}">
-              <div style="font-size: 11px; color: var(--color-tertiary-200);">Nenhuma chamada registrada.</div>
-            </sc-if>
-            <sc-for list="{{ presencasView }}" as="pz" hint-placeholder-count="6">
-              <div style="display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--color-bg-default); font-size: 11.5px;">
-                <span style="flex: none; font-weight: 600; color: var(--color-primary-900);">{{ pz.data }}</span>
-                <span style="flex: 1; min-width: 0; color: var(--color-tertiary-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ pz.turma }}</span>
-                <span style="flex: none; font-weight: 600; color: {{ pz.cor }};">{{ pz.estado }}</span>
+            <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">Cada envio registra um contato na linha do tempo.</p>
+          </div>
+
+          <!-- ALUNA: ACOMPANHAMENTO · CHECK-IN -->
+          <sc-if value="{{ ehAluna }}">
+            <div class="isr-cartao" id="pf-checkin" style="padding: 16px">
+              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 10px;">Acompanhamento · check-in</div>
+              <div style="font-size: 12px; color: var(--color-primary-800); margin-bottom: 10px;">Próximo check-in: <strong style="color: var(--color-primary-900);">{{ checkinAtual }}</strong></div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 4px;">
+                <button class="isr-botao" onclick="{{ onCheckin7 }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11px; padding: 7px 11px; border-radius: 12px">Em 1 semana</button>
+                <button class="isr-botao" onclick="{{ onCheckin30 }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11px; padding: 7px 11px; border-radius: 12px">Em 1 mês</button>
+                <input class="isr-campo" ref="{{ checkinDateRef }}" type="date" style="font-size: 11px; padding: 6px 8px" />
+                <button class="isr-botao isr-botao--escuro" onclick="{{ onCheckinData }}" style="font-size: 11px; padding: 7px 12px; border-radius: 12px">Agendar</button>
+              </div>
+              <sc-if value="{{ temCheckin }}">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; border-top: 1px solid var(--color-bg-default); padding-top: 10px;">
+                  <a href="{{ checkinGcal }}" target="_blank" rel="noopener" style="text-decoration: none; border: 0; background: var(--color-primary-50); color: var(--color-primary-500); font-size: 11px; font-weight: 600; padding: 7px 12px; border-radius: 12px;">+ Google Agenda</a>
+                  <button class="isr-botao isr-botao--escuro" onclick="{{ onCheckinFeito }}" style="font-size: 11px; padding: 7px 12px; border-radius: 12px">Check-in feito</button>
+                </div>
+              </sc-if>
+              <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">O check-in agendado aparece na Central e na Agenda da escola.</p>
+            </div>
+          </sc-if>
+
+          <div class="isr-cartao" style="padding: 16px">
+            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 12px;">Linha do tempo</div>
+            <sc-for list="{{ timeline }}" as="h" hint-placeholder-count="6">
+              <div style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px;">
+                <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ h.dot }}; margin-top: 4px; flex: none;"></span>
+                <div style="font-size: 12px; color: var(--color-primary-800); line-height: 1.5;"><strong style="color: var(--color-primary-900);">{{ h.data }}</strong> · {{ h.texto }}</div>
               </div>
             </sc-for>
+            <div style="display: flex; gap: 6px; margin-top: 14px; border-top: 1px solid var(--color-button-secondary); padding-top: 14px;">
+              <input class="isr-campo" ref="{{ noteRef }}" placeholder="Adicionar nota... (Enter salva)" onkeydown="{{ onNoteKey }}" style="flex: 1; font-size: 12px; padding: 9px 11px" />
+              <button class="isr-botao isr-botao--escuro" onclick="{{ onNoteSave }}" style="font-size: 12px; padding: 9px 14px; border-radius: 12px">Salvar</button>
+            </div>
           </div>
 
-          <!-- AULAS PARTICULARES · PACOTE -->
-          <sc-if value="{{ ehParticular }}">
-            <div class="isr-cartao" style="padding: 16px">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Aulas particulares · pacote</span>
-                <span style="font-size: 11px; font-weight: 600; color: {{ pacoteCor }};">{{ pacoteResumo }}</span>
               </div>
-              <!-- o combinado das aulas: estava tudo no dado e em lugar
-                   nenhum na tela, então ninguém sabia dizer de cabeça
-                   quantas aulas eram, em que dia e de quanto em quanto -->
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-bottom: 12px;">
-                <sc-for list="{{ pacoteFatos }}" as="pf" hint-placeholder-count="5">
-                  <div>
-                    <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-200); margin-bottom: 2px;">{{ pf.label }}</div>
-                    <div style="font-size: 12.5px; font-weight: 600; color: {{ pf.cor }};">{{ pf.valor }}</div>
-                  </div>
-                </sc-for>
-              </div>
-              <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Dia da aula</div>
-                  <input class="isr-campo" ref="{{ aulaDataRef }}" type="date" title="O dia em que a aula aconteceu. Em branco, hoje." style="font-size: 11px; padding: 7px 10px" /></div>
-                <button class="isr-botao isr-botao--escuro" onclick="{{ onAulaDada }}" style="align-self: flex-end; font-size: 11px; padding: 8px 14px; border-radius: 12px">+ Registrar aula realizada</button>
-                <input class="isr-campo" ref="{{ pacAulasRef }}" type="number" placeholder="Total: {{ pacoteTotal }}" style="width: 90px; font-size: 11px; padding: 8px 10px" />
-                <button class="isr-botao" onclick="{{ onPacoteTotal }}" style="background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 11px; padding: 8px 12px; border-radius: 12px">Ajustar total</button>
-              </div>
-              <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">A data é a do dia da aula — é o mês dela que entra na folha de quem deu. Em branco, hoje. Feriados não são contabilizados.</p>
-            </div>
+            </sc-if>
+          </section>
 
-            <!-- AULAS PARTICULARES · AGENDA DA SÉRIE -->
-            <div class="isr-cartao" style="padding: 16px">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
-                <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Aulas agendadas</span>
-                <button class="isr-botao isr-botao--pilula" onclick="{{ onToggleSerie }}" style="background: {{ serieBg }}; color: {{ serieFg }}; font-size: 10px; padding: 5px 12px">{{ serieLabel }}</button>
-              </div>
+          <!-- CADASTRO -->
+          <section class="pf-sec" id="pf-sec-cad">
+            <sc-if value="{{ temSecoes }}">
+              <button class="isr-botao pf-sec-cab" onclick="{{ onSecCad }}" aria-expanded="{{ secCadTxt }}">
+                <span class="pf-sec-titulo">Cadastro</span>
+                <span class="pf-sec-resumo"><sc-if value="{{ secCadTom }}"><span class="isr-selo" style="color: {{ secCadCor }}; background: {{ secCadFundo }}; font-size: 13px; font-weight: 700; padding: 3px 10px">{{ secCadResumo }}</span></sc-if><sc-if value="{{ secCadSemTom }}">{{ secCadResumo }}</sc-if></span>
+                <span class="pf-sec-icone" aria-hidden="true">{{ secCadIcone }}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{ secCad }}">
+              <div class="pf-sec-corpo">
 
-              <sc-if value="{{ temProximaAula }}">
-                <div style="background: rgba(107,91,149,0.08); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
-                  <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-500); font-weight: 500;">Próxima aula</div>
-                  <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ proximaAulaLabel }}</div>
-                </div>
-              </sc-if>
-
-              <sc-if value="{{ marcandoSerie }}">
-                <div style="background: var(--color-bg-default); border-radius: 12px; padding: 12px; margin-bottom: 10px;">
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px;">
-                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Primeira aula</div>
-                      <input class="isr-campo" ref="{{ serDataRef }}" type="date" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px" /></div>
-                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Horário</div>
-                      <input class="isr-campo" ref="{{ serHoraRef }}" placeholder="ex. 10h" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px" /></div>
-                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Frequência</div>
-                      <select class="isr-campo" ref="{{ serCadRef }}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px">
-                        <sc-for list="{{ cadenciasOpts }}" as="cd" hint-placeholder-count="3"><option value="{{ cd.id }}" selected="{{ cd.sel }}">{{ cd.label }}</option></sc-for>
-                      </select></div>
-                    <div><div style="font-size: 9px; text-transform: uppercase; color: var(--color-tertiary-200); margin-bottom: 3px;">Quantidade</div>
-                      <input class="isr-campo" ref="{{ serQtdRef }}" type="number" placeholder="{{ serQtdSugerida }}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 12px" /></div>
-                    <div style="display: flex; align-items: flex-end;">
-                      <button class="isr-botao isr-botao--escuro" onclick="{{ onMarcarSerie }}" style="width: 100%; font-size: 11.5px; padding: 9px 12px; border-radius: 12px">Agendar</button>
-                    </div>
-                  </div>
-                  <sc-if value="{{ serErro }}">
-                    <p style="margin: 8px 0 0; font-size: 11px; color: var(--color-error); font-weight: 600;">{{ serErro }}</p>
-                  </sc-if>
-                  <p style="margin: 8px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">As aulas são publicadas na Agenda da escola e no painel da professora, com chamada própria. Datas em feriado avançam para a próxima data da série.</p>
-                </div>
-              </sc-if>
-
-              <sc-if value="{{ semSerie }}">
-                <div style="font-size: 11.5px; color: var(--color-tertiary-200);">Nenhuma aula agendada.</div>
-              </sc-if>
-
-              <sc-for list="{{ serieView }}" as="sa" hint-placeholder-count="5">
-                <div style="border-top: 1px solid var(--color-bg-default); padding: 8px 0;">
-                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{ sa.cor }};"></span>
-                    <span style="flex: none; font-size: 12.5px; font-weight: 600; color: var(--color-primary-900);">{{ sa.quando }}</span>
-                    <span style="flex: 1; min-width: 60px; font-size: 11px; color: {{ sa.estadoCor }};">{{ sa.estado }}</span>
-                    <sc-if value="{{ sa.editavel }}">
-                      <button class="isr-botao isr-botao--pilula" onclick="{{ sa.onRemarcar }}" style="flex: none; background: {{ sa.remarcarBg }}; color: var(--color-primary-800); font-size: 10.5px; padding: 5px 11px">{{ sa.remarcarLabel }}</button>
-                      <button onclick="{{ sa.onCancelar }}" title="Cancelar esta aula" style="font-family: inherit; flex: none; border: none; background: transparent; color: var(--color-tertiary-200); font-size: 13px; cursor: pointer; padding: 2px 4px;">×</button>
-                    </sc-if>
-                  </div>
-                  <sc-if value="{{ sa.temHistorico }}">
-                    <div style="font-size: 10.5px; color: var(--color-tertiary-500); margin-top: 3px;">{{ sa.historico }}</div>
-                  </sc-if>
-                  <sc-if value="{{ sa.remarcando }}">
-                    <div style="background: var(--color-bg-default); border-radius: 12px; padding: 10px; margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                      <input class="isr-campo" ref="{{ reDataRef }}" type="date" style="padding: 8px 10px; font-size: 11.5px" />
-                      <input class="isr-campo" ref="{{ reHoraRef }}" placeholder="{{ sa.horaAtual }}" style="width: 80px; padding: 8px 10px; font-size: 11.5px" />
-                      <input class="isr-campo" ref="{{ reMotivoRef }}" placeholder="Motivo (opcional)" style="flex: 1; min-width: 120px; padding: 8px 10px; font-size: 11.5px" />
-                      <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ sa.onConfirmarRemarcacao }}" style="font-size: 11.5px; padding: 9px 16px">Remarcar</button>
-                    </div>
-                  </sc-if>
-                </div>
-              </sc-for>
-
-              <div style="border-top: 1px solid var(--color-bg-default); margin-top: 10px; padding-top: 9px; font-size: 11px; color: {{ remarcacoesCor }}; line-height: 1.5;">{{ remarcacoesFrase }}</div>
-            </div>
-          </sc-if>
-
-          <!-- ONBOARDING · PRIMEIROS 30 DIAS -->
-          <sc-if value="{{ temOnboarding }}">
-            <div class="isr-cartao" style="padding: 16px">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500;">Onboarding · primeiros 30 dias</span>
-                <span style="font-size: 10px; font-weight: 600; color: {{ obResumoCor }};">{{ obResumo }}</span>
-              </div>
-              <sc-for list="{{ obView }}" as="ob" hint-placeholder-count="4">
-                <button onclick="{{ ob.onToggle }}" title="Clique para marcar feito/pendente" style="display: flex; width: 100%; box-sizing: border-box; text-align: left; align-items: center; gap: 9px; border: none; background: transparent; cursor: pointer; padding: 7px 0; border-bottom: 1px solid var(--color-bg-default); font-family: inherit;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid {{ ob.cor }}; background: {{ ob.bg }}; color: var(--color-neutral-0); font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex: none;">{{ ob.check }}</span>
-                  <span style="flex: 1; font-size: 12px; color: {{ ob.fg }};">{{ ob.label }}</span>
-                  <span style="font-size: 10px; color: var(--color-tertiary-200);">{{ ob.quando }}</span>
-                </button>
-                <div style="display: flex; align-items: center; gap: 8px; padding: 0 0 8px 26px;">
-                  <span style="font-size: 10px; color: var(--color-tertiary-200);">Previsto para</span>
-                  <input class="isr-campo" type="date" value="{{ ob.data }}" onchange="{{ ob.onData }}" style="padding: 5px 8px; font-size: 11px; color: var(--color-primary-800); border-radius: 7px" />
-                </div>
-              </sc-for>
-              <p style="margin: 9px 0 0; font-size: 10px; color: var(--color-tertiary-200);">Cada etapa concluída entra na linha do tempo. Etapas pendentes aparecem na fila do perfil Operação.</p>
-            </div>
-          </sc-if>
-
-          <!-- CERTIFICADO E APP -->
-          <sc-if value="{{ ehAluna }}">
-            <div class="isr-cartao" style="padding: 16px; margin-bottom: 12px">
-              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Certificado</div>
-              <p style="margin: 0 0 10px; font-size: 11.5px; color: var(--color-tertiary-500); line-height: 1.55;">{{ certResumo }}</p>
-              <div style="display: flex; gap: 7px; flex-wrap: wrap;">
-                <a href="{{ certificadoHref }}" target="_blank" rel="noopener" style="text-decoration: none; border: 1px solid var(--color-primary-100); color: var(--color-primary-500); font-size: 11.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px;">Abrir certificado</a>
-                <a href="{{ appHref }}" target="_blank" rel="noopener" style="text-decoration: none; border: 0; color: var(--color-tertiary-500); font-size: 11.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px;">Abrir o app da aluna</a>
-              </div>
-              <p style="margin: 9px 0 0; font-size: 10.5px; color: {{ acessoCor }};">{{ acessoTexto }}</p>
-
-              <!-- CONVITE PARA O APP -->
-              <!-- O convite vai para o e-mail da matrícula, e não há
-                   campo para digitar outro: o acesso ao app é o acesso
-                   aos dados dela. -->
-              <div style="border-top: 1px solid var(--color-button-secondary); margin-top: 11px; padding-top: 11px">
-                <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--color-tertiary-500); font-weight: 500; margin-bottom: 4px;">Convite para o app</div>
-                <p style="margin: 0 0 9px; font-size: 11.5px; color: var(--color-tertiary-500); line-height: 1.55;">{{ conviteTexto }}</p>
-                <sc-if value="{{ convitePode }}">
-                  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
-                    <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onConvidar }}" style="font-size: 11.5px; padding: 8px 14px">{{ conviteBotao }}</button>
-                    <!-- A ficha sabia só o que a escola registrou. Quando
-                         uma aluna não entra e as outras entram, a
-                         diferença está na conta, do outro lado. -->
-                    <span onclick="{{ onConferirConta }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ contaBotao }}</span>
-                    <!-- Quando o link do e-mail não chega: uma senha só
-                         dela, mandada pelo WhatsApp, trocada no primeiro
-                         acesso. -->
-                    <span onclick="{{ onSenhaProvisoria }}" style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ senhaBotao }}</span>
-                  </div>
-                </sc-if>
-                <sc-if value="{{ temSenha }}">
-                  <div style="margin-top: 8px; background: var(--color-success-light, #e8f5ef); border-radius: 12px; padding: 9px 11px;">
-                    <p style="margin: 0 0 4px; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">Senha provisória de {{ senhaPara }}:</p>
-                    <p style="margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--color-primary-900); font-family: monospace;">{{ senhaValor }}</p>
-                    <p style="margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: var(--color-tertiary-500);">Ela entra com esta senha e, em seguida, escolhe a dela. A senha não fica guardada aqui: mande agora.</p>
-                    <a href="{{ senhaWhats }}" target="_blank" rel="noopener" class="isr-botao isr-botao--pilula isr-botao--escuro" style="font-size: 11.5px; padding: 8px 14px; text-decoration: none; display: inline-block">Mandar pelo WhatsApp</a>
-                  </div>
-                </sc-if>
-                <sc-if value="{{ temSenhaErro }}">
-                  <p style="margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--color-error-dark);">{{ senhaErro }}</p>
-                </sc-if>
-                <sc-if value="{{ temConta }}">
-                  <p style="margin: 8px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--color-primary-800);">{{ contaResumo }}</p>
-                </sc-if>
-                <sc-if value="{{ contaPresa }}">
-                  <div style="margin-top: 8px; background: var(--color-warning-light); border-radius: 12px; padding: 9px 11px;">
-                    <p style="margin: 0 0 8px; font-size: 11.5px; line-height: 1.55; color: var(--color-warning-dark);">Refazer apaga esta conta, que nunca foi usada, e manda um convite novo.</p>
-                    <button class="isr-botao isr-botao--pilula" onclick="{{ onRecomecar }}" style="background: var(--color-neutral-0); color: var(--color-warning-dark); font-size: 11.5px; padding: 8px 14px">Refazer a conta</button>
-                  </div>
-                </sc-if>
-                <sc-if value="{{ conviteAviso }}">
-                  <p style="margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: {{ conviteAvisoCor }};">{{ conviteAvisoTexto }}</p>
-                </sc-if>
-              </div>
-            </div>
-          </sc-if>
-          </sc-if>
-
-          <sc-if value="{{ abaCadastro }}">
           <!-- FICHA DA INSCRIÇÃO — o que a pessoa respondeu no formulário -->
           <sc-if value="{{ temInscricao }}">
             <div class="isr-cartao" style="padding: 16px">
@@ -939,9 +1022,11 @@
             </div>
             <p style="margin: 8px 0 0; font-size: 10.5px; color: var(--color-tertiary-300); line-height: 1.5;">{{ apagarPesAviso }}</p>
           </div>
-          </sc-if>
 
-        </div>
+              </div>
+            </sc-if>
+          </section>
+
       </div>
     </sc-if>
 
@@ -968,7 +1053,27 @@ class Component extends DCLogic {
             // obrigava a redigitar o endereço inteiro. Agora o campo
             // traz o valor, e o que a pessoa digita mora aqui até o
             // Salvar: gravar a cada tecla cortaria o espaço no fim.
-            cadRascunho: {} };
+            cadRascunho: {},
+            // ── AS SEÇÕES DA FICHA ──
+            // Aulas, Financeiro, Atividade e Cadastro abrem e fecham; a
+            // escolha fica guardada neste aparelho, então quem vive no
+            // Financeiro abre a ficha já com ele aberto.
+            secoes: (() => {
+              try { const v = JSON.parse(localStorage.getItem("isr_perfil_secoes_v1")); if (v && typeof v === "object") return v; } catch (e) {}
+              return { aulas: true };
+            })(),
+            menuAberto: false };
+  // abre uma seção e leva a tela até ela (ou até um cartão dentro dela)
+  abrirSecao(k, alvo, extra) {
+    const secoes = Object.assign({}, this.state.secoes, { [k]: true });
+    try { localStorage.setItem("isr_perfil_secoes_v1", JSON.stringify(secoes)); } catch (e) {}
+    this.setState(Object.assign({ secoes, menuAberto: false }, extra || {}));
+    setTimeout(() => {
+      const el = document.getElementById(alvo || ("pf-sec-" + k));
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (alvo === "pf-contato" && this.rcNotaRef.current) this.rcNotaRef.current.focus({ preventScroll: true });
+    }, 60);
+  }
   docRefs = { cpf: React.createRef(), rg: React.createRef(), nascimento: React.createRef(),
               cep: React.createRef(), logradouro: React.createRef(), numero: React.createRef(),
               complemento: React.createRef(), bairro: React.createRef(), cidade: React.createRef(),
@@ -1195,7 +1300,7 @@ class Component extends DCLogic {
       },
       editandoCadastro: this.state.editandoCadastro,
       edCadLabel: this.state.editandoCadastro ? "Fechar" : "Editar dados",
-      edCadBg: this.state.editandoCadastro ? "var(--color-bg-default)" : "var(--color-neutral-0)",
+      edCadBg: this.state.editandoCadastro ? "var(--color-bg-default)" : "var(--color-button-secondary)",
       edCadFg: this.state.editandoCadastro ? "var(--color-tertiary-500)" : "var(--color-primary-900)",
       onEditarCadastro: () => this.setState(s => ({
         editandoCadastro: !s.editandoCadastro, cadRascunho: {} })),
@@ -1630,51 +1735,64 @@ class Component extends DCLogic {
     // ativada daqui mesmo — ativar promove a pessoa a aluna
     out.ehCliente = ["aluna", "mvs", "pausada", "programa", "lead"].indexOf(p.status) >= 0;
 
-    // ── abas da ficha: os cartões agrupados por assunto ──
-    // Lead não tem abas: a ficha dele é curta e mostra tudo de uma vez.
+    // ── seções da ficha (B2): os cartões agrupados por assunto ──
+    // Lead não tem seções: a ficha dele é curta e mostra tudo de uma vez.
     const ehLeadFicha = p.status === "lead";
-    const abaAtual = this.state.abaFicha || "acompanhamento";
-    out.temAbas = !ehLeadFicha;
-    out.abasFicha = [
-      { id: "acompanhamento", label: "Acompanhamento" },
-      { id: "financeiro", label: "Financeiro" },
-      { id: "aulas", label: "Aulas e presenças" },
-      { id: "cadastro", label: "Cadastro" }
-    ].map(a => ({
-      label: a.label,
-      bg: abaAtual === a.id ? "var(--color-primary-900)" : "var(--color-neutral-0)",
-      fg: abaAtual === a.id ? "var(--color-neutral-0)" : "var(--color-primary-900)",
-      borda: abaAtual === a.id ? "var(--color-primary-900)" : "transparent",
-      onClick: () => this.setState({ abaFicha: a.id })
-    }));
-    out.abaAcompanhamento = ehLeadFicha || abaAtual === "acompanhamento";
-    out.abaFinanceiro = ehLeadFicha || abaAtual === "financeiro";
-    out.abaAulas = !ehLeadFicha && abaAtual === "aulas";
-    out.abaCadastro = ehLeadFicha || abaAtual === "cadastro";
+    const secoes = this.state.secoes || {};
+    out.temSecoes = !ehLeadFicha;
+    const ligaSec = (k, K) => {
+      const aberta = ehLeadFicha ? k !== "aulas" : !!secoes[k];
+      out["sec" + K] = aberta;
+      out["sec" + K + "Txt"] = aberta ? "true" : "false";
+      out["sec" + K + "Icone"] = aberta ? "−" : "+";
+      out["onSec" + K] = () => {
+        const nv = Object.assign({}, this.state.secoes, { [k]: !aberta });
+        try { localStorage.setItem("isr_perfil_secoes_v1", JSON.stringify(nv)); } catch (e) {}
+        this.setState({ secoes: nv });
+      };
+    };
+    ligaSec("aulas", "Aulas"); ligaSec("fin", "Fin"); ligaSec("ativ", "Ativ"); ligaSec("cad", "Cad");
+    const todasAbertas = ["aulas", "fin", "ativ", "cad"].every(k => secoes[k]);
+    out.todasLabel = todasAbertas ? "Fechar todas" : "Abrir todas";
+    out.onTodas = () => {
+      const nv = { aulas: !todasAbertas, fin: !todasAbertas, ativ: !todasAbertas, cad: !todasAbertas };
+      try { localStorage.setItem("isr_perfil_secoes_v1", JSON.stringify(nv)); } catch (e) {}
+      this.setState({ secoes: nv });
+    };
 
-    // ── resumo do cabeçalho: os fatos-chave sem procurar em cartão ──
+    // ── resumo do cabeçalho: os números que dizem como ela está ──
     out.temResumoFicha = !ehLeadFicha;
+    const presR = CRM.presencasDe ? CRM.presencasDe(p.id) : [];
+    const faltasR = presR.filter(x => x.estado === "falta").length;
+    const veioR = presR.filter(x => x.estado === "presente" || x.estado === "atraso").length;
+    const freqR = presR.length ? Math.round(veioR / presR.length * 100) : null;
+    const sitR = CRM.situacaoDe ? CRM.situacaoDe(p) : { atrasadasN: 0, diasPraRenovar: null, pulso: null };
+    const dstR = CRM.diasSemToque(p.id);
+    const nAulasTxt = n => n + (n === 1 ? " aula" : " aulas");
+    const nFaltasTxt = n => n + (n === 1 ? " falta" : " faltas");
+    out.freqTexto = freqR === null ? "" : freqR + "% de frequência · " + nFaltasTxt(faltasR) + " em " + nAulasTxt(presR.length);
     if (out.temResumoFicha) {
       const cvR = CRM.contratoVigente(p);
-      const mesKeyR = new Date().toISOString().slice(0, 7);
-      const mAtualR = cvR ? ((cvR.meses || []).filter(m => m.key === mesKeyR)[0] || null) : null;
-      const presR = CRM.presencasDe ? CRM.presencasDe(p.id) : [];
-      const faltasR = presR.filter(x => x.estado === "falta").length;
-      const dstR = CRM.diasSemToque(p.id);
+      const mAtualR = cvR ? ((cvR.meses || []).filter(m => m.key === CRM.mesAtualKey())[0] || null) : null;
+      const pulsoR = sitR.pulso;
+      // quem saiu não renova: a ficha dela não acende "vencida"
+      const dr = ["aluna", "mvs", "pausada"].indexOf(p.status) >= 0 ? sitR.diasPraRenovar : null;
       out.resumoFicha = [
-        { label: "Turma", valor: p.turma || "—",
-          sub: p.professora ? "Prof. " + p.professora : "", cor: "var(--color-primary-900)" },
-        { label: "Parcela do mês", valor: cvR ? (cvR.parcelaValor || "—") : "sem contrato",
-          sub: mAtualR ? (mAtualR.pago ? "paga" : (mAtualR.cancelada ? "cancelada" : "em aberto")) : "",
-          cor: mAtualR && !mAtualR.pago && !mAtualR.cancelada ? "var(--color-error)" : "var(--color-primary-900)" },
-        { label: "Presenças", cor: faltasR >= 2 ? "var(--color-error)" : "var(--color-primary-900)", sub: "",
-          valor: presR.length
-            ? presR.length + (presR.length === 1 ? " aula" : " aulas") + " · "
-              + faltasR + (faltasR === 1 ? " falta" : " faltas")
-            : "—" },
+        { label: "Frequência", valor: freqR === null ? "—" : freqR + "%",
+          sub: presR.length ? nFaltasTxt(faltasR) + " em " + nAulasTxt(presR.length) : "nenhuma chamada",
+          cor: faltasR >= 2 ? "var(--color-error)" : "var(--color-primary-900)" },
+        { label: "Avaliação", valor: pulsoR ? pulsoR.nota + "/5" : "—",
+          sub: pulsoR ? (CRM.pulsoMeta ? CRM.pulsoMeta(pulsoR.nota).label + " · " : "") + CRM.ddmm(pulsoR.data) : "sem avaliação",
+          cor: pulsoR && pulsoR.nota <= 2 ? "var(--color-error)" : "var(--color-primary-900)" },
+        { label: "Parcelas", valor: !cvR ? "sem contrato" : (sitR.atrasadasN ? sitR.atrasadasN + (sitR.atrasadasN === 1 ? " atrasada" : " atrasadas") : "Em dia"),
+          sub: mAtualR ? "mês: " + (mAtualR.valor || cvR.parcelaValor || "") + " · " + (mAtualR.pago ? "paga" : (mAtualR.cancelada ? "cancelada" : "em aberto")) : "",
+          cor: !cvR ? "var(--color-tertiary-500)" : (sitR.atrasadasN ? "var(--color-error)" : "var(--color-success)") },
+        { label: "Renovação", valor: dr === null ? "—" : (dr < 0 ? "Vencida" : "Em " + dr + (dr === 1 ? " dia" : " dias")),
+          sub: dr === null && p.status === "ex-aluna" ? "matrícula encerrada" : cvR && cvR.fim ? "contrato até " + CRM.ddmm(cvR.fim) + "/" + cvR.fim.slice(0, 4) : "",
+          cor: dr !== null && dr < 0 ? "var(--color-error)" : (dr !== null && dr <= 45 ? "var(--color-warning-dark)" : "var(--color-primary-900)") },
         { label: "Último contato", sub: "",
           valor: dstR === null ? "sem registro"
-            : (dstR === 0 ? "hoje" : "há " + dstR + (dstR === 1 ? " dia" : " dias")),
+            : (dstR === 0 ? "Hoje" : "Há " + dstR + (dstR === 1 ? " dia" : " dias")),
           cor: dstR !== null && dstR > 21 ? "var(--color-error)" : "var(--color-primary-900)" }
       ];
     }
@@ -2225,6 +2343,82 @@ class Component extends DCLogic {
       mk("Renovação", "#6b5b95", "renov_abrir", "conversa de renovação"),
       mk("Check-in", "var(--color-error)", "checkin_mensal", "check-in")
     ];
+
+    // ── cabeçalho: registrar contato e o menu ⋯ ──
+    out.onAbrirContato = () => this.abrirSecao("ativ", "pf-contato");
+    const itens = [];
+    if (out.temContrato) itens.push({ label: "Renovar ciclo", cor: "var(--color-primary-900)",
+      onClick: () => this.abrirSecao("fin", "pf-sec-fin", { renovando: true }) });
+    if (out.podeEncerrar) itens.push({ label: "Encerrar matrícula", cor: "var(--color-primary-900)",
+      onClick: () => this.abrirSecao("fin", "pf-sec-fin", { encerrando: true }) });
+    itens.push({ label: "Apagar do sistema", cor: "var(--color-error)",
+      onClick: () => this.abrirSecao("cad", "pf-sec-cad") });
+    out.menuItens = itens;
+    out.temMenu = !ehLeadFicha;
+    out.menuAberto = !ehLeadFicha && !!this.state.menuAberto;
+    out.menuAbertoTxt = out.menuAberto ? "true" : "false";
+    out.onMenu = () => this.setState(st2 => ({ menuAberto: !st2.menuAberto }));
+    out.faltaCadastroAviso = ehLeadFicha && out.faltaCadastro;
+
+    // ── pendências: os sinais acesos dela, mais o que só a ficha vê ──
+    const ativa = ["aluna", "mvs", "pausada"].indexOf(p.status) >= 0;
+    const pend = [];
+    if (ativa && CRM.sinaisDe) {
+      CRM.sinaisDe(p, sitR).filter(x => x.tipo !== "elogio").forEach(x => {
+        const noPerfil = x.acao === "Registrar contato" || x.acao === "Fazer check-in";
+        pend.push({ titulo: x.label, detalhe: x.detalhe, cor: x.cor, botao: x.acao,
+          onClick: noPerfil
+            ? () => this.abrirSecao("ativ", x.acao === "Fazer check-in" ? "pf-checkin" : "pf-contato")
+            : () => { window.location.href = "ISR%20-%20Mensagens%20v3.dc.html?para=" + p.id + "&tpl=" + x.tpl; } });
+      });
+    }
+    if (ativa && !p.proximoCheckin && !pend.some(x => x.botao === "Fazer check-in"))
+      pend.push({ titulo: "Check-in não agendado", cor: "var(--color-warning)", botao: "Agendar",
+        detalhe: dstR === null ? "nenhum contato registrado" : "último contato há " + dstR + (dstR === 1 ? " dia" : " dias"),
+        onClick: () => this.abrirSecao("ativ", "pf-checkin") });
+    const acP = CRM.acessoDaAluna ? CRM.acessoDaAluna(p.id) : null;
+    if (ativa && (!acP || acP.nunca))
+      pend.push({ titulo: "Nunca abriu o app", cor: "var(--color-error)", botao: "Ver convite",
+        detalhe: out.conviteTexto || "", onClick: () => this.abrirSecao("aulas", "pf-app") });
+    if (ativa && out.faltaCadastro)
+      pend.push({ titulo: "Cadastro incompleto", cor: "var(--color-warning)", botao: "Completar",
+        detalhe: out.faltaCadastroTexto,
+        onClick: () => { this.setState({ editandoCadastro: true, cadRascunho: {}, menuAberto: false }); window.scrollTo({ top: 0, behavior: "smooth" }); } });
+    out.temPendencias = ativa;
+    out.pendencias = pend;
+    out.pendenciasN = String(pend.length);
+    out.semPendencias = pend.length === 0;
+    out.semPendenciasTexto = "Nada pendente com " + (p.nome || "").split(" ")[0] + ".";
+
+    // ── a linha de resumo de cada seção fechada ──
+    const linha = (K, txt, tom) => {
+      const T = { ok: ["var(--color-success)", "rgba(90,158,75,0.13)"], alerta: ["var(--color-warning-dark)", "rgba(212,165,116,0.22)"],
+        erro: ["var(--color-error)", "rgba(207,107,92,0.13)"] }[tom];
+      out["sec" + K + "Resumo"] = txt;
+      out["sec" + K + "Cor"] = T ? T[0] : "var(--color-primary-800)";
+      out["sec" + K + "Fundo"] = T ? T[1] : "transparent";
+      out["sec" + K + "Tom"] = !!T;
+      out["sec" + K + "SemTom"] = !T;
+    };
+    const appTxt = !acP || acP.nunca ? "app nunca aberto"
+      : (acP.diasSemAbrir === 0 ? "abriu o app hoje" : "app há " + acP.diasSemAbrir + (acP.diasSemAbrir === 1 ? " dia" : " dias"));
+    linha("Aulas", out.ehParticular && out.pacoteResumo
+        ? out.pacoteResumo + " · " + appTxt
+        : (out.freqTexto ? out.freqTexto + " · " + appTxt : "Nenhuma chamada registrada · " + appTxt),
+      faltasR >= 2 ? "erro" : "");
+    const cF = CRM.contratoVigente(p);
+    linha("Fin", out.estaEncerrada ? "Matrícula encerrada"
+        : (!cF ? "Sem contrato registrado"
+          : (sitR.atrasadasN ? sitR.atrasadasN + (sitR.atrasadasN === 1 ? " parcela atrasada" : " parcelas atrasadas") : "Em dia")
+            + " · contrato até " + (out.contratoFim || "—")),
+      out.estaEncerrada || !cF ? "" : (sitR.atrasadasN ? "erro" : "ok"));
+    const nHist = (p.historico || []).length;
+    linha("Ativ", nHist + (nHist === 1 ? " registro" : " registros") + " · "
+        + (dstR === null ? "nenhum contato" : (dstR === 0 ? "contato hoje" : "último contato há " + dstR + (dstR === 1 ? " dia" : " dias")))
+        + (out.ehAluna ? " · próximo check-in: " + out.checkinAtual : ""), dstR !== null && dstR > 21 ? "alerta" : "");
+    const nDocs = (p.documentos || []).length;
+    linha("Cad", out.faltaCadastro ? "Falta " + (CRM.cadastroIncompleto ? CRM.cadastroIncompleto(p).join(" e ") : "")
+        : "Completo · " + nDocs + (nDocs === 1 ? " documento" : " documentos"), out.faltaCadastro ? "alerta" : "");
 
     return out;
   }
