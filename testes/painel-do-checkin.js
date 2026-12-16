@@ -4,7 +4,7 @@
 // outra escola tinha de melhor. Quatro coisas:
 //   — etiquetas ao lado do nome: turma e há quanto tempo é aluna (sem
 //     o óbvio "aluna" e sem repetir o check-in, que está embaixo do nome);
-//   — "vale saber antes de escrever": no máximo três frases simples,
+//   — "Alertas": no máximo três, em formato de status (texto de produto),
 //     sem repetir o motivo da fila nem a frequência;
 //   — a frequência numa linha, com as últimas aulas;
 //   — as respostas do check-in, fechadas até pedir: a avaliação de 1
@@ -69,15 +69,16 @@ const P = require("./preparar.js");
 
   console.log("— etiquetas —");
   T("a turma aparece ao lado do nome", pn.etiquetas.indexOf(prep.turma) >= 0, pn.etiquetas);
-  T("há quanto tempo é aluna", pn.etiquetas.some(e => /^aluna há \d+ (dias?|meses|anos?)/.test(e)), pn.etiquetas);
-  T("sem o óbvio e sem repetir o check-in", pn.etiquetas.indexOf("aluna") < 0 && !pn.etiquetas.some(e => /check-in/.test(e)), pn.etiquetas);
+  T("desde quando é aluna", pn.etiquetas.some(e => /^Aluna desde (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\/\d{4}$/.test(e)), pn.etiquetas);
+  T("sem o óbvio e sem repetir o check-in", pn.etiquetas.indexOf("aluna") < 0 && pn.etiquetas.indexOf("Aluna") < 0 && !pn.etiquetas.some(e => /check-in/.test(e)), pn.etiquetas);
   T("o quadro de resumo saiu", !/último contato/.test(pn.todo) && !/responsável/.test(pn.todo));
 
-  console.log("\n— vale saber antes de escrever —");
-  T("o título é simples", /^vale saber antes de escrever/.test(pn.motivos), pn.motivos);
+  console.log("\n— alertas —");
+  T("o título é Alertas", /^Alertas/.test(pn.motivos), pn.motivos);
   T("não repete o motivo da fila", !/Check-in agendado/.test(pn.motivos), pn.motivos);
   T("no máximo três frases", pn.nMotivos <= 3, pn.nMotivos);
-  T("sem os rótulos técnicos", !/Sem avaliação registrada|Sem contato recente|Renovação próxima|cadência/.test(pn.motivos), pn.motivos);
+  T("alertas curtos, sem frase explicativa", !/cadência|aproveite|Ninguém|é hora/.test(pn.motivos)
+    && pn.motivos.split("\n").slice(1).every(l => l.length <= 40), pn.motivos);
 
   console.log("\n— frequência —");
   const esperado = await p.evaluate((id) => {
@@ -85,20 +86,20 @@ const P = require("./preparar.js");
     const pr = l.filter(x => x.estado !== "falta").length;
     return { pct: Math.round(pr / l.length * 100) + "%", faltas: l.length - pr, de: pr + " de " + l.length + " aulas" };
   }, prep.id);
-  T("a frequência numa linha, batendo com as chamadas", pn.freq.indexOf(esperado.pct + " de presença") >= 0
+  T("a frequência numa linha, batendo com as chamadas", pn.freq.indexOf(esperado.pct + " de presença") >= 0 && /Última aula: /.test(pn.freq)
     && pn.freq.indexOf(esperado.faltas + (esperado.faltas === 1 ? " falta" : " faltas")) >= 0, { esperado, freq: pn.freq });
   T("a falta da semana passada aparece nas últimas aulas", /\bF\b/.test(pn.freq), pn.freq);
   const titulos = await p.evaluate(() => [...document.querySelectorAll(".isr-painel-frequencia [title]")].map(e => e.getAttribute("title")));
   T("cada aula diz a data e o que foi", titulos.some(t => /^\d\d\/\d\d · falta/.test(t)), titulos);
 
   console.log("\n— respostas do check-in —");
-  T("começam fechadas", !/Salvar respostas/.test(pn.resp), pn.resp);
-  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /Anotar o que/.test(b.textContent))[0].click());
+  T("começam fechadas", !/Salvar resposta/.test(pn.resp), pn.resp);
+  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /Registrar resposta/.test(b.textContent))[0].click());
   await p.waitForTimeout(200);
-  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /^Salvar respostas$/.test(b.textContent.trim()))[0].click());
+  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /^Salvar resposta$/.test(b.textContent.trim()))[0].click());
   await p.waitForTimeout(300);
   pn = await ler();
-  T("salvar sem nada pede uma resposta", /Escolha a nota/.test(pn.aviso), pn.aviso);
+  T("salvar sem nada pede uma resposta", /Preencha ao menos um campo/.test(pn.aviso), pn.aviso);
   const opcoes = await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas [role=radio]")].map(b => b.textContent.trim()));
   T("a nota é a escala de 1 a 5 do perfil", opcoes.length === 5 && /^4 · Progresso consistente$/.test(opcoes[3]), opcoes);
   await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas [role=radio]")][3].click());
@@ -106,7 +107,7 @@ const P = require("./preparar.js");
   await p.fill(".isr-painel-respostas label:nth-of-type(2) input", "entrar no clube");
   const marcado = await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas [role=radio]")][3].getAttribute("aria-checked"));
   T("a nota escolhida fica marcada", marcado === "true", marcado);
-  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /^Salvar respostas$/.test(b.textContent.trim()))[0].click());
+  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /^Salvar resposta$/.test(b.textContent.trim()))[0].click());
   await p.waitForTimeout(400);
   const salvo = await p.evaluate((id) => {
     const C = window.ISRCRM, u = C.ultimoPulso(id) || {};
@@ -115,14 +116,14 @@ const P = require("./preparar.js");
   T("vira a avaliação dela, com o que falta e o próximo passo", salvo.nota === 4
     && salvo.com === "falta: mais conversação · próximo passo: entrar no clube", salvo);
   pn = await ler();
-  T("o painel mostra a última avaliação", /Última avaliação: 4\/5 · Progresso consistente/.test(pn.resp), pn.resp);
+  T("o painel mostra a última avaliação", /Última autoavaliação: 4\/5 · Progresso consistente/.test(pn.resp), pn.resp);
   T("os campos voltam vazios", await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas input")].every(i => i.value === "")));
-  T("um aviso confirma", /Respostas de .* salvas/.test(pn.aviso), pn.aviso);
+  T("um aviso confirma", /Resposta registrada/.test(pn.aviso), pn.aviso);
   const sem = await p.evaluate(() => {
     const d = document.querySelector("aside[role=dialog]");
     return d.innerText.indexOf("Avaliação de progresso: 4/5") >= 0;
   });
-  T("e aparece nos últimos registros", sem);
+  T("e aparece na atividade recente", sem);
 
   T("nenhum erro de página", erros.length === 0, erros);
   await b.close();

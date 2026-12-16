@@ -14,7 +14,7 @@
 //     tela (não navega para Mensagens);
 //   — a mensagem vem do modelo da regra, com o nome da pessoa, e o
 //     link do WhatsApp leva o texto que está na caixa;
-//   — "Enviar no WhatsApp" só abre o WhatsApp, e só o "Enviado"
+//   — "Abrir WhatsApp" só abre o WhatsApp, e só o "Enviado"
 //     registra: o toque, o check-in feito e o próximo check-in na
 //     data escolhida;
 //   — feito e adiado saem da fila e o painel passa para a próxima;
@@ -54,14 +54,14 @@ const P = require("./preparar.js");
     const d = document.querySelector("aside[role=dialog]");
     if (!d) return null;
     const ta = d.querySelector("textarea");
-    const wa = [...d.querySelectorAll("a")].filter(a => /Enviar no WhatsApp/.test(a.textContent))[0];
+    const wa = [...d.querySelectorAll("a")].filter(a => /Abrir WhatsApp/.test(a.textContent))[0];
     return { nome: (d.querySelector("h2") || {}).textContent || "", texto: d.innerText,
       msg: ta ? ta.value : "", wa: wa ? wa.getAttribute("href") : "" };
   });
   const clicarNoPainel = (rotulo) => p.evaluate((r) => {
     const d = document.querySelector("aside[role=dialog]");
     const todos = [...d.querySelectorAll("button, a")];
-    // o rótulo exato primeiro: "Salvar" não pode cair em "Salvar respostas"
+    // o rótulo exato primeiro: "Salvar" não pode cair em "Salvar resposta"
     const alvo = todos.filter(x => x.textContent.trim() === r)[0]
       || todos.filter(x => x.textContent.trim().indexOf(r) === 0)[0];
     if (!alvo) return false;
@@ -100,7 +100,7 @@ const P = require("./preparar.js");
   pn = await painel();
   T("o texto troca para o modelo escolhido", /acompanhamento/.test(pn.msg), pn.msg.slice(0, 80));
   // além dos de check-in, qualquer modelo do repositório, inclusive os
-  // criados pela equipe, está na lista "Outros modelos"
+  // criados pela equipe, está na lista "Mais modelos"
   const opcoes = await p.evaluate(() => [...document.querySelectorAll("aside[role=dialog] select option")].map(o => o.textContent.trim()));
   T("a lista de outros modelos traz o repositório todo",
     opcoes.some(o => /Clubes · Convite/.test(o)) && opcoes.some(o => /Pagamento ·/.test(o)) && opcoes.some(o => /Modelo da suíte \(meu\)/.test(o)), opcoes.length);
@@ -124,7 +124,7 @@ const P = require("./preparar.js");
     const x = window.ISRCRM.getPessoas().filter(y => y.nome === n)[0];
     return window.ISRCRM.toquesDe(x.id).length;
   }, primeira);
-  await clicarNoPainel("Enviar no WhatsApp");
+  await clicarNoPainel("Abrir WhatsApp");
   await p.waitForTimeout(200);
   const semRegistro = await p.evaluate((n) => {
     const x = window.ISRCRM.getPessoas().filter(y => y.nome === n)[0];
@@ -145,12 +145,12 @@ const P = require("./preparar.js");
     return { toques: C.toquesDe(x.id).length, ultimo: (C.toquesDe(x.id)[0] || {}).nota || "",
       prox: x.proximoCheckin, alvo,
       naFila: C.filaParaHoje("gestora", "Gabi").some(i => i.nome === n && i.sinal === "checkin_agendado"),
-      aviso: [...document.querySelectorAll("[role=status]")].map(e => e.textContent).filter(t => /Próximo em/.test(t))[0] || "" };
+      aviso: [...document.querySelectorAll("[role=status]")].map(e => e.textContent).filter(t => /próximo em/.test(t))[0] || "" };
   }, primeira);
   T("o Enviado registra o contato", depois.toques === toquesAntes + 1 && /Agendar conversa/.test(depois.ultimo), depois);
   T("o próximo check-in fica na data escolhida", depois.prox === depois.alvo, depois);
   T("a pessoa sai da fila", depois.naFila === false, depois);
-  T("um aviso confirma o que foi feito", /feito/.test(depois.aviso) && /Próximo em/.test(depois.aviso), depois.aviso);
+  T("um aviso confirma o que foi feito", /^Check-in registrado · próximo em \d\d\/\d\d$/.test(depois.aviso), depois.aviso);
   pn = await painel();
   T("o painel já está na próxima pessoa", !!pn && pn.nome !== primeira, pn && pn.nome);
 
@@ -160,7 +160,7 @@ const P = require("./preparar.js");
   await clicarNoPainel("Salvar");
   await p.waitForTimeout(400);
   pn = await painel();
-  T("a nota aparece nos últimos registros", /Respondeu que está gostando/.test(pn.texto), pn.texto.slice(-300));
+  T("a nota aparece na atividade recente", /Respondeu que está gostando/.test(pn.texto), pn.texto.slice(-300));
   const temNav = await clicarNoPainel("Próxima");
   if (temNav) {
     await p.waitForTimeout(200);
@@ -173,7 +173,7 @@ const P = require("./preparar.js");
   }
 
   console.log("\n— adiar sai da fila de hoje e segue —");
-  await clicarNoPainel("Adiar para amanhã");
+  await clicarNoPainel("Adiar 1 dia");
   await p.waitForTimeout(400);
   const adiada = await p.evaluate((n) => window.ISRCRM.filaParaHoje("gestora", "Gabi")
     .some(i => i.nome === n && i.sinal === "checkin_agendado"), segunda);
