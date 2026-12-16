@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.16-b",
+  numero: "2026.12.16-c",
   data: "16/12/2026",
-  nota: "Painel do check-in: etiquetas, por que ela está na fila, frequência e respostas do check-in"
+  nota: "Tela de Metas: leads, matrículas e renovações da campanha contra a meta, semana a semana, e a base da meta"
 };

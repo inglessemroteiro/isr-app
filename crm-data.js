@@ -456,7 +456,11 @@
     renovacoesPct: 0, renovacaoInicio: "", renovacaoFim: "",
     // A campanha de matrícula tem janela própria: o contrato fecha
     // semanas antes da primeira aula, então ela não é a do ciclo.
-    leads: 0, campanhaInicio: "", campanhaFim: "" };
+    leads: 0, campanhaInicio: "", campanhaFim: "",
+    // a base da meta (tela Metas): alunas em turma no fim do ciclo e
+    // conversão de contato em matrícula. alunasBase, quando não
+    // gravada, é a contagem de alunas matriculadas de hoje.
+    alunasFim: 0, conversao: 0 };
   var METAS_KEY = "isr_metas_v1";
   function metasAtuais() {
     try { var m = JSON.parse(localStorage.getItem(METAS_KEY)); if (m) return Object.assign({}, METAS_PADRAO, m); } catch (e) {}
@@ -4540,6 +4544,129 @@
       matricularam: novos.filter(function (p) {
         return p.status === "aluna" || p.status === "mvs";
       }).length };
+  }
+
+  // ── A META DA CAMPANHA, SEMANA A SEMANA ───────────────────────
+  //
+  // A tela de metas tinha três números soltos e nenhum ritmo: a equipe
+  // não sabia se a campanha estava atrás ou à frente. A meta agora sai
+  // de uma conta que a escola escreve uma vez (a base da meta):
+  //
+  //   renovações esperadas = alunas matriculadas no ciclo anterior × % de renovação
+  //   matrículas novas     = alunas no fim do ciclo − renovações esperadas
+  //   leads                = matrículas novas ÷ conversão de contato em matrícula
+  //
+  // e o realizado é contado por semana dentro da janela da campanha.
+  // As semanas começam no dia do início da campanha, não na segunda.
+  //
+  // Sem a base preenchida, valem as metas escritas à mão de antes
+  // (matrículas, leads, renovações), para nada mudar em quem já usava.
+  function metaDaCampanha() {
+    var M = metasAtuais();
+    var pessoas = loadPessoas();
+    var hoje = iso(today());
+    var ini = M.campanhaInicio || M.cicloInicio || hoje;
+    var fim = M.campanhaFim || "";
+    var semFim = !fim;
+    var dIni = parseISO(ini);
+    // sem fim gravado, a tabela vai até a semana de hoje
+    var dFim = fim ? parseISO(fim) : (today() > dIni ? today() : dIni);
+    var nSem = Math.max(1, Math.ceil((daysBetween(dIni, dFim) + 1) / 7));
+    var fimIso = iso(dFim);
+    var dentro = function (d) { return !!d && d >= ini && d <= fimIso; };
+    var semanaDe = function (d) { return Math.floor(daysBetween(dIni, parseISO(d)) / 7); };
+
+    // ── a base ──
+    var matriculadas = pessoas.filter(function (p) {
+      return p.status === "aluna" || p.status === "mvs";
+    }).length;
+    var alvo = parseInt(M.alunasFim, 10) || 0;
+    var baseGravada = parseInt(M.alunasBase, 10);
+    var base = isNaN(baseGravada) ? matriculadas : baseGravada;
+    var pct = parseFloat(M.renovacoesPct) || 0;
+    var conv = parseFloat(M.conversao) || 0;
+    var renEsperadas = Math.round(base * pct / 100);
+    var temBase = alvo > 0 && conv > 0;
+    var metaMat = temBase ? Math.max(0, alvo - renEsperadas) : (parseInt(M.matriculas, 10) || 0);
+    var metaLeads = temBase ? Math.ceil(metaMat / (conv / 100)) : (parseInt(M.leads, 10) || 0);
+    var metaRen = pct > 0 ? renEsperadas : (parseInt(M.renovacoes, 10) || 0);
+    var anteriores = ciclosTodos("online").filter(function (c) { return !c.atual; });
+
+    // ── o realizado, com a data de cada um ──
+    var leads = [], mats = [], rens = [];
+    pessoas.forEach(function (p) {
+      var o = p.origem || {};
+      var entrou = p.entrouEm ? String(p.entrouEm).slice(0, 10) : "";
+      if (dentro(entrou)) leads.push({ id: p.id, nome: p.nome, data: entrou,
+        canal: o.canal || "", status: p.status || "" });
+      if (p.status !== "aluna" && p.status !== "mvs") return;
+      var lista = p.contratos || [];
+      if (lista.length) {
+        var fech = fechamentoDoContrato(p, lista.length - 1);
+        if (dentro(fech)) mats.push({ id: p.id, nome: p.nome, data: fech,
+          canal: o.canal || "", turma: p.turma || "" });
+      }
+      // renovação: o contrato renovado fechado na janela; sem ele, a
+      // marca "renovada" do funil de renovação, pela data do histórico
+      var dataRen = "";
+      lista.forEach(function (c, i) {
+        if (!c || !c.renovacao) return;
+        var d = fechamentoDoContrato(p, i);
+        if (dentro(d) && d > dataRen) dataRen = d;
+      });
+      if (!dataRen && p.renovacao === "renovada") {
+        (p.historico || []).forEach(function (h) {
+          if (h.tipo === "renovacao" && /Renovada/.test(h.texto || "") && dentro(h.data) && h.data > dataRen) dataRen = h.data;
+        });
+      }
+      if (dataRen) rens.push({ id: p.id, nome: p.nome, data: dataRen, turma: p.turma || "" });
+    });
+    var porData = function (a, b) { return a.data < b.data ? 1 : -1; };
+    leads.sort(porData); mats.sort(porData); rens.sort(porData);
+
+    var semanas = [];
+    for (var w = 0; w < nSem; w++) {
+      var a = new Date(dIni); a.setDate(a.getDate() + w * 7);
+      var b = new Date(a); b.setDate(b.getDate() + 6);
+      if (b > dFim) b = new Date(dFim);
+      semanas.push({ n: w + 1, inicio: iso(a), fim: iso(b), leads: 0, matriculas: 0, renovacoes: 0,
+        hoje: hoje >= iso(a) && hoje <= iso(b), futura: iso(a) > hoje });
+    }
+    var conta = function (l, campo) { l.forEach(function (x) { var s = semanas[semanaDe(x.data)]; if (s) s[campo]++; }); };
+    conta(leads, "leads"); conta(mats, "matriculas"); conta(rens, "renovacoes");
+    var atual = hoje < ini ? 0 : hoje > fimIso ? nSem : Math.floor(daysBetween(dIni, today()) / 7) + 1;
+
+    return {
+      ciclo: M.cicloLabel || "", cicloAnterior: (anteriores[0] && anteriores[0].label) || "",
+      inicio: ini, fim: fim, semFim: semFim, nSemanas: nSem, semanaAtual: atual,
+      semanas: semanas,
+      feito: { leads: leads.length, matriculas: mats.length, renovacoes: rens.length },
+      meta: { leads: metaLeads, matriculas: metaMat, renovacoes: metaRen },
+      base: { alunasFim: alvo, alunasBase: base, baseGravada: !isNaN(baseGravada),
+        matriculadasHoje: matriculadas, renovacaoPct: pct, conversao: conv,
+        renovacoesEsperadas: renEsperadas, temBase: temBase },
+      listas: { leads: leads, matriculas: mats, renovacoes: rens }
+    };
+  }
+  // Grava a base e as metas que saem dela, para a Central, o funil e
+  // as outras telas lerem os mesmos números.
+  function salvarBaseDaMeta(b) {
+    b = b || {};
+    var alvo = parseInt(b.alunasFim, 10), base = parseInt(b.alunasBase, 10);
+    var pct = parseFloat(b.renovacaoPct), conv = parseFloat(b.conversao);
+    if (!(alvo > 0)) return { ok: false, erro: "Informe a meta de alunas no fim do ciclo." };
+    if (!(base >= 0)) return { ok: false, erro: "Informe quantas alunas estavam matriculadas no ciclo anterior." };
+    if (!(pct >= 0 && pct <= 100)) return { ok: false, erro: "A renovação esperada vai de 0 a 100%." };
+    if (!(conv > 0 && conv <= 100)) return { ok: false, erro: "A conversão vai de 1 a 100%." };
+    if (!b.inicio || !b.fim) return { ok: false, erro: "Informe o início e o fim da campanha." };
+    if (b.fim <= b.inicio) return { ok: false, erro: "O fim da campanha precisa ser depois do início." };
+    var ren = Math.round(base * pct / 100);
+    var mat = Math.max(0, alvo - ren);
+    setMetas({ alunasFim: alvo, alunasBase: base, renovacoesPct: pct, conversao: conv,
+      campanhaInicio: b.inicio, campanhaFim: b.fim,
+      // as metas de sempre, agora calculadas, para as outras telas
+      matriculas: mat, leads: Math.ceil(mat / (conv / 100)) });
+    return { ok: true, meta: metaDaCampanha() };
   }
 
   function progressoMetas() {
@@ -21034,6 +21161,7 @@
     adiarItem: adiarItem, marcarItemFeito: marcarItemFeito,
     marcasFilaParaTeste: marcasFilaRaw, progressoMetas: progressoMetas,
     renovacoesDoPeriodo: renovacoesDoPeriodo, leadsDoPeriodo: leadsDoPeriodo,
+    metaDaCampanha: metaDaCampanha, salvarBaseDaMeta: salvarBaseDaMeta,
     matriculasDoCiclo: matriculasDoCiclo, metasAtuais: metasAtuais, cicloDaData: cicloDaData,
     cicloJanela: cicloJanela, temAulaEm: temAulaEm, abrirCiclo: abrirCiclo,
     ciclosLista: ciclosLista, ciclosTodos: ciclosTodos, cicloDeAuditoria: cicloDeAuditoria,
