@@ -430,7 +430,7 @@
                 <div style="flex: 1; min-width: 0;">
                   <span class="isr-selo" style="padding: 2px 9px; font-size: 10.5px; font-weight: 700; background: {{ pe.faseCor }}; color: var(--color-primary-900);">{{ pe.fase }}</span>
                   <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">{{ pe.titulo }}</div>
-                  <sc-if value="{{ pe.temPergunta }}">
+                  <sc-if value="{{ pe.semCaderno }}">
                     <div style="background: var(--color-primary-50); border-radius: 12px; padding: 9px 12px; margin-top: 7px;">
                       <div style="font-size: 11.5px; font-weight: 700; color: var(--color-primary-800);">{{ L94 }}</div>
                       <div style="font-size: 13.5px; line-height: 1.5; margin-top: 2px;">{{ pe.pergunta }}</div>
@@ -1301,7 +1301,7 @@
               <a href="{{ al.perfilHref }}" class="lk" style="font-size: 15px; font-weight: 600; color: var(--color-primary-500);">{{ al.nome }}</a>
               <div style="font-size: 12px; color: {{ al.estadoCor }};">{{ al.estadoLinha }}</div>
             </div>
-            <button class="isr-botao" onclick="{{ al.onTarefa }}" title="Registra apenas a entrega da tarefa. O conteúdo permanece no caderno." style="flex: none; border: 1px solid {{ al.tarefaBorda }}; background: {{ al.tarefaBg }}; color: {{ al.tarefaFg }}; font-size: 12px; padding: 8px 13px; border-radius: 10px">{{ al.tarefaLabel }}</button>
+            <button class="isr-botao" onclick="{{ al.onTarefa }}" title="Registra apenas a entrega da tarefa." style="flex: none; border: 1px solid {{ al.tarefaBorda }}; background: {{ al.tarefaBg }}; color: {{ al.tarefaFg }}; font-size: 12px; padding: 8px 13px; border-radius: 10px">{{ al.tarefaLabel }}</button>
             <div style="flex: none; display: flex; gap: 8px;">
               <sc-for list="{{ al.estados }}" as="es" hint-placeholder-count="4">
                 <button class="isr-botao" onclick="{{ es.onClick }}" title="{{ es.title }}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; background: {{ es.bgRedondo }}; color: {{ es.fgRedondo }}; font-size: 14px; font-weight: 600; padding: 0; display: flex; align-items: center; justify-content: center;">{{ es.labelCurto }}</button>
@@ -1356,7 +1356,7 @@
               </sc-for>
               <div style="flex: none; width: 64px; padding: 10px 8px; text-align: right; font-size: 13px; font-weight: 600; color: {{ ln.freqCor }};">{{ ln.freqLabel }}</div>
               <div style="flex: none; width: 96px; padding: 8px 10px; display: flex; align-items: center; justify-content: center;">
-                <button class="isr-botao" onclick="{{ ln.onTarefa }}" title="Registra apenas a entrega da tarefa. O conteúdo permanece no caderno." style="border: 1px solid {{ ln.tarefaBorda }}; background: {{ ln.tarefaBg }}; color: {{ ln.tarefaFg }}; font-size: 12px; padding: 7px 11px; border-radius: 10px; white-space: nowrap">{{ ln.tarefaLabel }}</button>
+                <button class="isr-botao" onclick="{{ ln.onTarefa }}" title="Registra apenas a entrega da tarefa." style="border: 1px solid {{ ln.tarefaBorda }}; background: {{ ln.tarefaBg }}; color: {{ ln.tarefaFg }}; font-size: 12px; padding: 7px 11px; border-radius: 10px; white-space: nowrap">{{ ln.tarefaLabel }}</button>
               </div>
             </div>
           </sc-for>
@@ -1604,8 +1604,8 @@ class Component extends DCLogic {
     L65: ["Voltar para todas", "Back to everyone"],
     L66: ["Enviar", "Send"],
     L67: ["Comentário enviado. Ele aparece no caderno dela.", "Comment sent. It shows in her notebook."],
-    L68: ["Os slides ficam no Google Slides. Cole o link de compartilhamento de cada aula: você apresenta daqui para a turma e as alunas veem o mesmo deck no caderno.",
-      "Slides live in Google Slides. Paste each lesson’s share link: you present from here and your students see the same deck in their notebook."],
+    L68: ["Os slides ficam no Google Slides. Cole o link de compartilhamento de cada aula: você apresenta daqui para a turma.",
+      "Slides live in Google Slides. Paste each lesson’s share link: you present from here to the class."],
     L69: ["Nenhuma aula de hoje para pôr slides.", "No class today to add slides to."],
     L70: ["Apresentar para a turma", "Present to the class"],
     L71: ["Abrir no Google Slides ↗", "Open in Google Slides ↗"],
@@ -2612,7 +2612,8 @@ class Component extends DCLogic {
     // O estado da aula vem do banco (CRM.aulaViva), não da tela: a
     // mesma aula está aberta no aparelho dela e no de cada aluna.
     const emAula = this.state.emAula;
-    const vivoOn = !!emAula;
+    // Sem caderno (dez/2026): a tela da aula ao vivo não abre mais.
+    const vivoOn = false;
     const PONTOS = {
       escrevendo: "var(--color-primary-500)",
       terminou: "var(--color-secondary-500)",
@@ -2876,8 +2877,8 @@ class Component extends DCLogic {
           ? CRM.planoDaTurma(uCh.id, nSessao) : null;
         return {
           // sem "Iniciar aula": só volta para a aula que já está aberta
-          podeComecarAula: ehTurma && aberta,
-          temBarraDaAula: (ehTurma && aberta) || !!(plano && plano.slides),
+          podeComecarAula: false,
+          temBarraDaAula: !!(plano && plano.slides),
           comecarAulaLabel: "▶ " + Tr("Back to the open class", "Voltar para a aula aberta"),
           comecarAulaNota: "",
           temSlidesDaAula: !!(plano && plano.slides),
@@ -4738,10 +4739,10 @@ class Component extends DCLogic {
           validaFg: valida ? "var(--color-success-dark)" : "var(--color-warning-dark)",
           temAvisoPlano: !!(sess && sess.estado !== "publicada"),
           avisoPlano: sess && sess.estado !== "publicada"
-            ? Tr("The plan for session " + sess.n + " is not published yet, so its activities "
-                 + "do not reach the students' notebooks. Publish it in Class → Lesson plan.",
+            ? Tr("The plan for session " + sess.n + " is not published yet, so the students "
+                 + "cannot see it yet. Publish it in Class → Lesson plan.",
                  "O plano da sessão " + sess.n + " ainda não está publicado, então as "
-                 + "atividades não aparecem no caderno das alunas. Publique em Turma → Plano das aulas.")
+                 + "alunas ainda não o veem. Publique em Turma → Plano das aulas.")
             : ""
         };
       })(),
