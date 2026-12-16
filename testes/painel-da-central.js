@@ -14,7 +14,7 @@
 //     tela (não navega para Mensagens);
 //   — a mensagem vem do modelo da regra, com o nome da pessoa, e o
 //     link do WhatsApp leva o texto que está na caixa;
-//   — "Enviar no WhatsApp" pergunta se saiu, e só o "Sim, enviada"
+//   — "Enviar no WhatsApp" só abre o WhatsApp, e só o "Enviado"
 //     registra: o toque, o check-in feito e o próximo check-in na
 //     data escolhida;
 //   — feito e adiado saem da fila e o painel passa para a próxima;
@@ -119,28 +119,23 @@ const P = require("./preparar.js");
   pn = await painel();
   T("o link acompanha o texto editado", decodeURIComponent(pn.wa).indexOf("Texto editado na suíte") >= 0, pn.wa.slice(0, 100));
 
-  console.log("\n— enviar pergunta, e só o sim registra —");
+  console.log("\n— o WhatsApp não registra; o Enviado registra —");
   const toquesAntes = await p.evaluate((n) => {
     const x = window.ISRCRM.getPessoas().filter(y => y.nome === n)[0];
     return window.ISRCRM.toquesDe(x.id).length;
   }, primeira);
   await clicarNoPainel("Enviar no WhatsApp");
   await p.waitForTimeout(200);
-  pn = await painel();
-  T("o painel pergunta se a mensagem foi enviada", /foi enviada\?/.test(pn.texto), pn.texto.slice(0, 200));
   const semRegistro = await p.evaluate((n) => {
     const x = window.ISRCRM.getPessoas().filter(y => y.nome === n)[0];
     return window.ISRCRM.toquesDe(x.id).length;
   }, primeira);
   T("abrir o WhatsApp ainda não registra nada", semRegistro === toquesAntes, { toquesAntes, semRegistro });
-  await clicarNoPainel("Ainda não");
-  await p.waitForTimeout(200);
   pn = await painel();
-  T("Ainda não volta para o texto, sem perder a edição", /Texto editado na suíte/.test(pn.msg), pn.msg);
-  await clicarNoPainel("Enviar no WhatsApp");
-  await p.waitForTimeout(200);
+  T("o texto editado continua na caixa", /Texto editado na suíte/.test(pn.msg), pn.msg);
+  T("não há mais a pergunta \"foi enviada?\"", !/foi enviada\?/.test(pn.texto));
   await clicarNoPainel("15 dias");
-  await clicarNoPainel("Sim, enviada");
+  await clicarNoPainel("Enviado");
   await p.waitForTimeout(500);
   const depois = await p.evaluate((n) => {
     const C = window.ISRCRM;
@@ -152,7 +147,7 @@ const P = require("./preparar.js");
       naFila: C.filaParaHoje("gestora", "Gabi").some(i => i.nome === n && i.sinal === "checkin_agendado"),
       aviso: [...document.querySelectorAll("[role=status]")].map(e => e.textContent).filter(t => /Próximo em/.test(t))[0] || "" };
   }, primeira);
-  T("o sim registra o contato", depois.toques === toquesAntes + 1 && /Agendar conversa/.test(depois.ultimo), depois);
+  T("o Enviado registra o contato", depois.toques === toquesAntes + 1 && /Agendar conversa/.test(depois.ultimo), depois);
   T("o próximo check-in fica na data escolhida", depois.prox === depois.alvo, depois);
   T("a pessoa sai da fila", depois.naFila === false, depois);
   T("um aviso confirma o que foi feito", /feito/.test(depois.aviso) && /Próximo em/.test(depois.aviso), depois.aviso);

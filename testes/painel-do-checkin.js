@@ -2,14 +2,14 @@
 //
 // O PEDIDO: incorporar ao painel do check-in o que o "member card" de
 // outra escola tinha de melhor. Quatro coisas:
-//   — etiquetas ao lado do nome: situação, turma, há quanto tempo é
-//     aluna e se o check-in está em dia;
-//   — por que ela está na fila: os sinais que a Central já calcula,
-//     com o detalhe de cada um (só a equipe vê);
-//   — a frequência nas aulas: presenças, faltas, última presença e as
-//     últimas aulas, sem precisar abrir o perfil;
-//   — as respostas do check-in: a avaliação de 1 a 5 (a mesma do
-//     perfil), o que está faltando e o próximo passo combinado.
+//   — etiquetas ao lado do nome: turma e há quanto tempo é aluna (sem
+//     o óbvio "aluna" e sem repetir o check-in, que está embaixo do nome);
+//   — "vale saber antes de escrever": no máximo três frases simples,
+//     sem repetir o motivo da fila nem a frequência;
+//   — a frequência numa linha, com as últimas aulas;
+//   — as respostas do check-in, fechadas até pedir: a avaliação de 1
+//     a 5 (a mesma do perfil), o que falta e o próximo passo.
+// E, depois do pedido "tem muita informação", o quadro de resumo saiu.
 const { chromium } = require("playwright");
 const P = require("./preparar.js");
 
@@ -60,7 +60,8 @@ const P = require("./preparar.js");
     const txt = (sel) => { const e = d.querySelector(sel); return e ? e.innerText : ""; };
     return { nome: (d.querySelector("h2") || {}).textContent || "",
       etiquetas: [...d.querySelectorAll(".isr-etiqueta-painel")].map(e => e.textContent.trim()),
-      motivos: txt(".isr-painel-motivos"), freq: txt(".isr-painel-frequencia"), resp: txt(".isr-painel-respostas"),
+      motivos: txt(".isr-painel-motivos"), todo: d.innerText,
+      nMotivos: d.querySelectorAll(".isr-painel-motivos [aria-hidden]").length, freq: txt(".isr-painel-frequencia"), resp: txt(".isr-painel-respostas"),
       aviso: [...document.querySelectorAll("[role=status]")].map(e => e.textContent).join(" ") };
   });
   let pn = await ler();
@@ -68,12 +69,15 @@ const P = require("./preparar.js");
 
   console.log("— etiquetas —");
   T("a turma aparece ao lado do nome", pn.etiquetas.indexOf(prep.turma) >= 0, pn.etiquetas);
-  T("o check-in atrasado aparece com os dias", pn.etiquetas.indexOf("check-in atrasado 3 dias") >= 0, pn.etiquetas);
-  T("há quanto tempo é aluna", pn.etiquetas.some(e => /^aluna há \d+ dias?$/.test(e)), pn.etiquetas);
+  T("há quanto tempo é aluna", pn.etiquetas.some(e => /^aluna há \d+ (dias?|meses|anos?)/.test(e)), pn.etiquetas);
+  T("sem o óbvio e sem repetir o check-in", pn.etiquetas.indexOf("aluna") < 0 && !pn.etiquetas.some(e => /check-in/.test(e)), pn.etiquetas);
+  T("o quadro de resumo saiu", !/último contato/.test(pn.todo) && !/responsável/.test(pn.todo));
 
-  console.log("\n— por que ela está na fila —");
-  T("o painel diz que é só para a equipe", /só a equipe vê/.test(pn.motivos), pn.motivos);
-  T("o sinal do check-in está entre os motivos", /Check-in agendado/.test(pn.motivos), pn.motivos);
+  console.log("\n— vale saber antes de escrever —");
+  T("o título é simples", /^vale saber antes de escrever/.test(pn.motivos), pn.motivos);
+  T("não repete o motivo da fila", !/Check-in agendado/.test(pn.motivos), pn.motivos);
+  T("no máximo três frases", pn.nMotivos <= 3, pn.nMotivos);
+  T("sem os rótulos técnicos", !/Sem avaliação registrada|Sem contato recente|Renovação próxima|cadência/.test(pn.motivos), pn.motivos);
 
   console.log("\n— frequência —");
   const esperado = await p.evaluate((id) => {
@@ -81,12 +85,16 @@ const P = require("./preparar.js");
     const pr = l.filter(x => x.estado !== "falta").length;
     return { pct: Math.round(pr / l.length * 100) + "%", faltas: l.length - pr, de: pr + " de " + l.length + " aulas" };
   }, prep.id);
-  T("a frequência bate com as chamadas", pn.freq.indexOf(esperado.pct) >= 0 && pn.freq.indexOf(esperado.de) >= 0, { esperado, freq: pn.freq });
-  T("a falta da semana passada aparece nas últimas aulas", /últimas aulas[\s\S]*F/.test(pn.freq), pn.freq);
+  T("a frequência numa linha, batendo com as chamadas", pn.freq.indexOf(esperado.pct + " de presença") >= 0
+    && pn.freq.indexOf(esperado.faltas + (esperado.faltas === 1 ? " falta" : " faltas")) >= 0, { esperado, freq: pn.freq });
+  T("a falta da semana passada aparece nas últimas aulas", /\bF\b/.test(pn.freq), pn.freq);
   const titulos = await p.evaluate(() => [...document.querySelectorAll(".isr-painel-frequencia [title]")].map(e => e.getAttribute("title")));
   T("cada aula diz a data e o que foi", titulos.some(t => /^\d\d\/\d\d · falta/.test(t)), titulos);
 
   console.log("\n— respostas do check-in —");
+  T("começam fechadas", !/Salvar respostas/.test(pn.resp), pn.resp);
+  await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /Anotar o que/.test(b.textContent))[0].click());
+  await p.waitForTimeout(200);
   await p.evaluate(() => [...document.querySelectorAll(".isr-painel-respostas button")].filter(b => /^Salvar respostas$/.test(b.textContent.trim()))[0].click());
   await p.waitForTimeout(300);
   pn = await ler();
