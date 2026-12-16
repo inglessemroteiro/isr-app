@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.16-a",
+  numero: "2026.12.16-b",
   data: "16/12/2026",
-  nota: "Sem caderno: sai a aula ao vivo, a pergunta para o caderno e o caderno digital da turma"
+  nota: "Painel do check-in: etiquetas, por que ela está na fila, frequência e respostas do check-in"
 };

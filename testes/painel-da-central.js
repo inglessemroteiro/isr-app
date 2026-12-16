@@ -60,7 +60,10 @@ const P = require("./preparar.js");
   });
   const clicarNoPainel = (rotulo) => p.evaluate((r) => {
     const d = document.querySelector("aside[role=dialog]");
-    const alvo = [...d.querySelectorAll("button, a")].filter(x => x.textContent.trim().indexOf(r) === 0)[0];
+    const todos = [...d.querySelectorAll("button, a")];
+    // o rótulo exato primeiro: "Salvar" não pode cair em "Salvar respostas"
+    const alvo = todos.filter(x => x.textContent.trim() === r)[0]
+      || todos.filter(x => x.textContent.trim().indexOf(r) === 0)[0];
     if (!alvo) return false;
     if (alvo.tagName === "A") alvo.removeAttribute("href");  // não abrir o WhatsApp no teste
     alvo.click();
@@ -158,7 +161,7 @@ const P = require("./preparar.js");
 
   console.log("\n— nota, anterior, próxima e Esc —");
   const segunda = pn.nome;
-  await p.fill("aside[role=dialog] input", "Respondeu que está gostando");
+  await p.fill("aside[role=dialog] input[aria-label^='Nota sobre']", "Respondeu que está gostando");
   await clicarNoPainel("Salvar");
   await p.waitForTimeout(400);
   pn = await painel();
