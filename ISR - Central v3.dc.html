@@ -174,21 +174,54 @@
         <div>
           <h2 ref="{{ tituloPainel }}" tabindex="-1" style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.15; outline: none;">{{ pNome }}</h2>
           <div style="font-size: 14px; color: var(--color-primary-800); margin-top: 4px;">{{ pMotivo }} <span style="font-size: 12px; font-weight: 700; color: {{ pIdadeCor }};">{{ pIdade }}</span></div>
-          <a href="{{ pPerfilHref }}" class="lk" style="display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--color-primary-500);">abrir perfil completo</a>
+          <!-- Etiquetas: quem ela é, de relance, sem ler o quadro. -->
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;">
+            <sc-for list="{{ pEtiquetas }}" as="et" hint-placeholder-count="3">
+              <span class="isr-etiqueta-painel" style="background: {{ et.bg }}; color: {{ et.fg }}; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; white-space: nowrap;">{{ et.t }}</span>
+            </sc-for>
+          </div>
+          <a href="{{ pPerfilHref }}" class="lk" style="display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--color-primary-500);">Ver perfil</a>
         </div>
 
-        <section style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 18px;">
-          <sc-for list="{{ pResumo }}" as="r" hint-placeholder-count="4">
-            <div>
-              <div style="font-size: 11.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ r.k }}</div>
-              <div style="font-size: 14px; font-weight: 500;">{{ r.v }}</div>
+        <!-- VALE SABER ANTES DE ESCREVER. O que a Central vê agora na
+             situação dela, numa frase cada, no máximo três. Não é o
+             histórico (o que já aconteceu) e não repete o motivo da
+             fila, que já está embaixo do nome. -->
+        <sc-if value="{{ pTemMotivos }}">
+          <section class="isr-painel-motivos" style="background: var(--color-neutral-0); border-radius: 20px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">Alertas</div>
+            <sc-for list="{{ pMotivos }}" as="mo" hint-placeholder-count="2">
+              <div style="display: flex; gap: 10px; align-items: baseline; font-size: 14px;">
+                <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{ mo.cor }}; flex: none; transform: translateY(-1px);"></span>
+                <span>{{ mo.frase }}</span>
+              </div>
+            </sc-for>
+          </section>
+        </sc-if>
+
+
+        <!-- FREQUÊNCIA numa linha: a conta e as últimas aulas. Presença
+             e atraso contam como presença; justificada não pesa. -->
+        <section class="isr-painel-frequencia" style="background: var(--color-neutral-0); border-radius: 20px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">Frequência</div>
+          <sc-if value="{{ pTemFreq }}">
+            <div style="display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+              <span style="font-size: 14px; color: {{ pFreqCor }};">{{ pFreqLinha }}</span>
+              <div style="display: flex; gap: 4px;" aria-label="{{ pUltimasAulasRotulo }}">
+                <sc-for list="{{ pUltimasAulas }}" as="ua" hint-placeholder-count="6">
+                  <span title="{{ ua.titulo }}" style="width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: {{ ua.bg }}; color: {{ ua.fg }};">{{ ua.l }}</span>
+                </sc-for>
+              </div>
             </div>
-          </sc-for>
+          </sc-if>
+          <sc-if value="{{ pSemFreq }}">
+            <div style="font-size: 14px; color: var(--color-primary-800);">Sem chamadas registradas</div>
+          </sc-if>
         </section>
 
         <!-- MENSAGEM -->
         <section style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
-          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">mensagem para {{ pPrimeiro }}</div>
+          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">Mensagem</div>
           <sc-if value="{{ pTemModelos }}">
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <sc-for list="{{ pTpls }}" as="t" hint-placeholder-count="2">
@@ -204,53 +237,72 @@
             </select>
           </sc-if>
 
-          <sc-if value="{{ pEscrevendo }}">
-            <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
               <textarea class="isr-campo" aria-label="Mensagem" value="{{ pMsg }}" oninput="{{ onPMsg }}" rows="7" style="border: 1px solid var(--color-tertiary-100); border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.55; resize: vertical; background: var(--color-bg-default);"></textarea>
               <sc-if value="{{ pDestacado }}">
                 <div style="background: var(--color-warning-light); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600;">Complete os campos [DESTACADO] antes de enviar.</div>
               </sc-if>
               <sc-if value="{{ pSemFone }}">
-                <div style="background: var(--color-warning-light); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600;">Sem WhatsApp no cadastro. Copie o texto ou complete o telefone no perfil.</div>
+                <div style="background: var(--color-warning-light); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600;">WhatsApp não cadastrado. Copie a mensagem ou atualize o perfil.</div>
               </sc-if>
-              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <sc-if value="{{ pTemFone }}">
-                  <a href="{{ pWaLink }}" target="_blank" rel="noopener" onclick="{{ onPEnviar }}" style="text-decoration: none; background: #25D366; color: #0b3d1f; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 600; box-shadow: 0 3px 0 #1a9e4b;">Enviar no WhatsApp</a>
-                </sc-if>
-                <button class="isr-botao isr-botao--pilula" onclick="{{ onPCopiar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); padding: 12px 18px; font-size: 14px;">{{ pCopiarLabel }}</button>
-              </div>
-            </div>
-          </sc-if>
-
-          <!-- O WhatsApp abre em outra aba e a tela não fica sabendo se a
-               mensagem saiu. Por isso pergunta, em vez de dar por feito. -->
-          <sc-if value="{{ pConfirmando }}">
-            <div style="background: var(--color-secondary-100); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
-              <div style="font-size: 15px; font-weight: 700;">A mensagem para {{ pPrimeiro }} foi enviada?</div>
               <sc-if value="{{ pEhCheckin }}">
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                  <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-900);">próximo check-in em</span>
+                  <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">Próximo check-in</span>
                   <sc-for list="{{ pProx }}" as="d" hint-placeholder-count="3">
-                    <button class="isr-botao isr-botao--pilula" onclick="{{ d.onClick }}" style="background: {{ d.bg }}; color: {{ d.fg }}; border: 1px solid {{ d.bd }}; min-height: 36px; padding: 0 12px; font-size: 12px;">{{ d.label }}</button>
+                    <button class="isr-botao isr-botao--pilula" onclick="{{ d.onClick }}" style="background: {{ d.bg }}; color: {{ d.fg }}; border: 1px solid {{ d.bd }}; min-height: 34px; padding: 0 12px; font-size: 12px;">{{ d.label }}</button>
                   </sc-for>
                 </div>
               </sc-if>
               <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onPMandei }}" style="min-height: 44px; padding: 0 18px; font-size: 14px;">Sim, enviada</button>
-                <button class="isr-botao isr-botao--pilula" onclick="{{ onPAindaNao }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); min-height: 44px; padding: 0 18px; font-size: 14px;">Ainda não</button>
+                <sc-if value="{{ pTemFone }}">
+                  <a href="{{ pWaLink }}" target="_blank" rel="noopener" style="text-decoration: none; background: #25D366; color: #0b3d1f; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 600; box-shadow: 0 3px 0 #1a9e4b;">Abrir WhatsApp</a>
+                </sc-if>
+                <button class="isr-botao isr-botao--pilula" onclick="{{ onPCopiar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); padding: 12px 18px; font-size: 14px;">{{ pCopiarLabel }}</button>
+                <!-- O WhatsApp abre em outra aba e a tela não fica sabendo
+                     se a mensagem saiu: quem manda diz, com este botão. -->
+                <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onPMandei }}" style="min-height: 44px; padding: 0 20px; font-size: 14px;">Enviado</button>
               </div>
             </div>
-          </sc-if>
 
           <div style="display: flex; gap: 4px; flex-wrap: wrap; border-top: 1px solid var(--color-border-light); padding-top: 8px;">
-            <button class="isr-botao isr-botao--texto" onclick="{{ onPAdiar }}" style="min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-tertiary-500);">Adiar para amanhã</button>
-            <button class="isr-botao isr-botao--texto" onclick="{{ onPFeito }}" style="min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-success-dark);">Marcar feito sem mensagem</button>
+            <button class="isr-botao isr-botao--texto" onclick="{{ onPAdiar }}" style="min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-tertiary-500);">Adiar 1 dia</button>
+            <button class="isr-botao isr-botao--texto" onclick="{{ onPFeito }}" style="min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-success-dark);">Concluir sem mensagem</button>
           </div>
+        </section>
+
+        <!-- RESPOSTAS DO CHECK-IN. A conversa acontece no WhatsApp e a
+             resposta dela se perdia numa nota solta. A nota é a mesma
+             avaliação de 1 a 5 do perfil: é ela que acende "dificuldade
+             relatada" e "avaliação em queda" na Central. -->
+        <section class="isr-painel-respostas" style="background: var(--color-neutral-0); border-radius: 20px; padding: 8px 18px; display: flex; flex-direction: column; gap: 12px;">
+          <button class="isr-botao isr-botao--texto" aria-expanded="{{ pRespAbertaAria }}" onclick="{{ onPRespAlternar }}" style="min-height: 40px; padding: 0; font-size: 14px; font-weight: 600; color: var(--color-primary-900); justify-content: space-between; width: 100%; text-align: left;">{{ pRespTitulo }}</button>
+          <sc-if value="{{ pRespAberta }}">
+          <sc-if value="{{ pTemUltAval }}">
+            <div style="font-size: 13px; color: var(--color-primary-800);">Última autoavaliação: <b>{{ pUltAval }}</b></div>
+          </sc-if>
+          <div>
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">Autoavaliação</div>
+            <div role="radiogroup" aria-label="Autoavaliação" style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <sc-for list="{{ pNotas }}" as="nt" hint-placeholder-count="5">
+                <button class="isr-botao isr-botao--pilula" role="radio" aria-checked="{{ nt.on }}" title="{{ nt.label }}" onclick="{{ nt.onClick }}" style="background: {{ nt.bg }}; color: {{ nt.fg }}; border: 1px solid {{ nt.bd }}; min-height: 36px; padding: 0 12px; font-size: 12px;">{{ nt.n }} · {{ nt.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600;">Pontos de atenção
+            <input class="isr-campo" value="{{ pRFalta }}" oninput="{{ onPRFalta }}" placeholder="Ex.: mais conversação, horário" style="border: 1px solid var(--color-tertiary-100); border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 400;" />
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600;">Próximo passo
+            <input class="isr-campo" value="{{ pRPasso }}" oninput="{{ onPRPasso }}" placeholder="Ex.: entrar no clube de conversação" style="border: 1px solid var(--color-tertiary-100); border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 400;" />
+          </label>
+          <div>
+            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onPSalvarRespostas }}" style="min-height: 44px; padding: 0 18px; font-size: 14px;">Salvar resposta</button>
+          </div>
+          </sc-if>
         </section>
 
         <!-- HISTÓRICO E NOTA -->
         <section style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;">
-          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 4px;">últimos registros</div>
+          <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 4px;">Atividade recente</div>
           <sc-for list="{{ pHist }}" as="h" hint-placeholder-count="3">
             <div style="display: flex; gap: 10px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--color-border-light);">
               <span style="color: var(--color-tertiary-500); width: 42px; flex: none;">{{ h.d }}</span>
@@ -258,10 +310,10 @@
             </div>
           </sc-for>
           <sc-if value="{{ pSemHist }}">
-            <div style="font-size: 13px; color: var(--color-primary-800);">Nenhum registro ainda.</div>
+            <div style="font-size: 13px; color: var(--color-primary-800);">Nenhuma atividade</div>
           </sc-if>
           <div style="display: flex; gap: 8px; margin-top: 10px;">
-            <input class="isr-campo" aria-label="Nota sobre {{ pPrimeiro }}" placeholder="Anotar a resposta dela" value="{{ pNota }}" oninput="{{ onPNota }}" style="flex: 1; min-width: 0; border: 1px solid var(--color-tertiary-100); border-radius: 14px; padding: 11px 14px; font-size: 15px;" />
+            <input class="isr-campo" aria-label="Nota sobre {{ pPrimeiro }}" placeholder="Adicionar nota" value="{{ pNota }}" oninput="{{ onPNota }}" style="flex: 1; min-width: 0; border: 1px solid var(--color-tertiary-100); border-radius: 14px; padding: 11px 14px; font-size: 15px;" />
             <button class="isr-botao isr-botao--pilula" onclick="{{ onPSalvarNota }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); padding: 0 16px; min-height: 44px; font-size: 13px;">Salvar</button>
           </div>
         </section>
@@ -288,11 +340,12 @@ class Component extends DCLogic {
   // vez; quem tem 79 precisa de um jeito de ver o resto.
   //
   // painel: a chave (sinal|pessoa) do item aberto no painel ao lado,
-  // ou null. etapa: "escrever" ou "confirmar" — o WhatsApp abre em
-  // outra aba e a tela não sabe se a mensagem saiu, então pergunta.
+  // ou null. O WhatsApp abre em outra aba e a tela não sabe se a
+  // mensagem saiu: quem manda aperta "Enviado".
   // msg: null = o texto do modelo; texto = o que a pessoa editou.
   state = { tick: 0, quemNaFila: "", verTodos: false,
-    painel: null, etapa: "escrever", tplId: null, msg: null, prox: 30, nota: "", copiado: false, aviso: "" };
+    painel: null, tplId: null, msg: null, prox: 30, nota: "", copiado: false, aviso: "",
+    rNota: 0, rFalta: "", rPasso: "", respAberta: false };
   tituloPainel = React.createRef();
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
@@ -326,7 +379,8 @@ class Component extends DCLogic {
   // da tela Mensagens; a tela Mensagens continua para o avulso.
   chave(item) { return (item.sinal || item.regra || "") + "|" + item.pessoaId; }
   abrirPainel(chave) {
-    this.setState({ painel: chave, etapa: "escrever", tplId: null, msg: null, prox: 30, nota: "", copiado: false });
+    this.setState({ painel: chave, tplId: null, msg: null, prox: 30, nota: "", copiado: false,
+      rNota: 0, rFalta: "", rPasso: "", respAberta: false });
   }
   fecharPainel() { this.setState({ painel: null }); }
   avisar(texto) {
@@ -383,9 +437,82 @@ class Component extends DCLogic {
     // o mais novo primeiro; no mesmo dia, o último registrado
     const hist = (pessoa.historico || []).slice().reverse()
       .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0))
-      .slice(0, 4).map(h => ({ d: ddmm(h.data), t: h.texto }));
+      .slice(0, 3).map(h => ({ d: ddmm(h.data), t: h.texto }));
     const ult = CRM.ultimoToque ? CRM.ultimoToque(item.pessoaId) : null;
     const id = CRM.idadeNaFila ? CRM.idadeNaFila(item) : { label: "", velho: false };
+    const hoje = this.isoDe(new Date());
+    const dias = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+    const dd = (n) => n + (n === 1 ? " dia" : " dias");
+
+    // situação e sinais: os mesmos que a Central usa para montar a fila
+    let sit = null, sinais = [];
+    try { if (pessoa.id) { sit = CRM.situacaoDe(pessoa); sinais = CRM.sinaisDe(pessoa, sit) || []; } } catch (e) {}
+
+    // etiquetas do topo: só o que não está escrito em outro lugar.
+    // "aluna" é o óbvio e o check-in já está embaixo do nome.
+    // Os textos do painel seguem o padrão de produto: rótulo curto,
+    // inicial maiúscula, status em vez de frase.
+    const neutra = { bg: "var(--color-neutral-0)", fg: "var(--color-primary-900)" };
+    const etiquetas = [];
+    if (rec.tipo && !/^aluna$/i.test(rec.tipo)) etiquetas.push(Object.assign({ t: rec.tipo }, neutra));
+    if (rec.turma) etiquetas.push(Object.assign({ t: rec.turma }, neutra));
+    else if (rec.nivel) etiquetas.push(Object.assign({ t: rec.nivel }, neutra));
+    const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    if (pessoa.desde && /^\d{4}-\d{2}/.test(pessoa.desde))
+      etiquetas.push(Object.assign({ t: "Aluna desde " + MES[parseInt(pessoa.desde.slice(5, 7), 10) - 1] + "/" + pessoa.desde.slice(0, 4) }, neutra));
+
+    // frequência: só aulas que já aconteceram e têm presença marcada
+    const CONTA = { presente: 1, atraso: 1, falta: 1 };
+    const pres = (CRM.presencasDe ? CRM.presencasDe(item.pessoaId) : [])
+      .filter(x => x && x.data && x.data <= hoje && (CONTA[x.estado] || x.estado === "justificada"));
+    const contadas = pres.filter(x => CONTA[x.estado]);
+    const presentes = contadas.filter(x => x.estado !== "falta");
+    const faltasN = contadas.length - presentes.length;
+    const pct = contadas.length ? Math.round(presentes.length / contadas.length * 100) : null;
+    const ultPres = presentes[0] ? presentes[0].data : "";
+    const LETRA = { presente: ["P", "var(--color-success-light, #dff3e4)", "var(--color-success-dark)"],
+      atraso: ["A", "var(--color-warning-light)", "var(--color-primary-900)"],
+      falta: ["F", "var(--color-error)", "var(--color-neutral-0)"],
+      justificada: ["J", "var(--color-button-secondary)", "var(--color-primary-800)"] };
+    const NOME = { presente: "presente", atraso: "atrasada", falta: "falta", justificada: "justificada" };
+    const ultimas = pres.slice(0, 8).reverse().map(x => ({ l: LETRA[x.estado][0], bg: LETRA[x.estado][1], fg: LETRA[x.estado][2],
+      titulo: ddmm(x.data) + " · " + NOME[x.estado] + (x.turma ? " · " + x.turma : "") }));
+    const freqLinha = !pres.length ? "" : (pct === null ? "Apenas ausências justificadas"
+      : pct + "% de presença · " + faltasN + (faltasN === 1 ? " falta" : " faltas")
+        + " · Última aula: " + (ultPres ? (dias(ultPres, hoje) === 0 ? "hoje" : "há " + dd(dias(ultPres, hoje))) : "nenhuma"));
+    const freqAlerta = (pct !== null && pct < 75) || faltasN >= 2 || (ultPres && dias(ultPres, hoje) > 21) || (contadas.length && !ultPres);
+    const freq = pres.length ? [
+      { k: "frequência", v: pct === null ? "—" : pct + "%", sub: presentes.length + " de " + contadas.length + " aulas",
+        cor: pct !== null && pct < 75 ? "var(--color-error)" : "var(--color-primary-900)" },
+      { k: "faltas", v: String(faltasN), sub: faltasN ? "última " + ddmm((contadas.filter(x => x.estado === "falta")[0] || {}).data) : "nenhuma",
+        cor: faltasN >= 2 ? "var(--color-error)" : "var(--color-primary-900)" },
+      { k: "última presença", v: ultPres ? ddmm(ultPres) : "—",
+        sub: ultPres ? (dias(ultPres, hoje) === 0 ? "hoje" : "há " + dd(dias(ultPres, hoje))) : "ainda não veio",
+        cor: ultPres && dias(ultPres, hoje) > 21 ? "var(--color-error)" : "var(--color-primary-900)" }
+    ] : [];
+
+    // vale saber: cada sinal numa frase de gente, sem o da própria fila
+    // e sem repetir a frequência, que tem a linha dela logo abaixo
+    const FRASE = {
+      falta_recente: () => null,
+      avaliacao_baixa: () => "Dificuldade relatada" + (sit && sit.pulso ? " · " + sit.pulso.nota + "/5" : ""),
+      avaliacao_caiu: () => "Autoavaliação em queda",
+      contrato_novo: () => sit && sit.diasDeCasa < 999 ? "Nova aluna · " + dd(sit.diasDeCasa) : "Nova aluna",
+      renovacao_aberta: () => sit && sit.diasPraRenovar !== null ? "Renovação em " + dd(sit.diasPraRenovar) : "Renovação próxima",
+      sem_avaliacao: () => "Sem autoavaliação",
+      sem_clube: () => "Sem clube",
+      sem_contato: () => sit && sit.diasSemContato < 999 ? "Sem contato há " + dd(sit.diasSemContato) : "Sem contato registrado",
+      checkin_agendado: (x) => x.detalhe,
+      evolucao_positiva: () => "Evolução positiva"
+    };
+    const motivos = sinais.filter(x => x.id !== item.sinal)
+      .sort((a, b) => (b.peso || 0) - (a.peso || 0))
+      .map(x => ({ frase: (FRASE[x.id] ? FRASE[x.id](x) : x.detalhe) || "", cor: x.cor || "var(--color-tertiary-300)" }))
+      .filter(x => x.frase).slice(0, 3);
+
+    // respostas do check-in: a mesma avaliação de 1 a 5 do perfil
+    const ultAval = CRM.ultimoPulso ? CRM.ultimoPulso(item.pessoaId) : null;
+    const metaAval = (n) => (CRM.pulsoMeta ? CRM.pulsoMeta(n) : { label: "" }).label;
 
     // terminou uma, abre a seguinte; a última fecha o painel
     const seguir = (texto) => {
@@ -402,12 +529,41 @@ class Component extends DCLogic {
       pNome: item.nome, pMotivo: item.motivo || "",
       pIdade: id.label || "", pIdadeCor: id.velho ? "var(--color-error)" : "var(--color-tertiary-500)",
       pPerfilHref: "ISR%20-%20Perfil%20v3.dc.html?id=" + item.pessoaId,
-      pResumo: [
-        { k: "situação", v: (rec.tipo || "—") + (rec.turma ? " · " + rec.turma : "") },
-        { k: "nível", v: rec.nivel || "—" },
-        { k: "último contato", v: ult ? ddmm(ult.data) + (ult.nota ? " · " + String(ult.nota).slice(0, 70) : "") : "nenhum registrado" },
-        { k: "responsável", v: item.dono || "—" }
-      ],
+      pEtiquetas: etiquetas,
+      pMotivos: motivos,
+      pTemMotivos: motivos.length > 0,
+      pFreqLinha: freqLinha, pFreqCor: freqAlerta ? "var(--color-error)" : "var(--color-primary-900)",
+      pRespAberta: this.state.respAberta, pRespAbertaAria: this.state.respAberta ? "true" : "false",
+      pRespTitulo: (this.state.respAberta ? "▾ " : "▸ ") + "Registrar resposta",
+      onPRespAlternar: () => this.setState(st => ({ respAberta: !st.respAberta })),
+      pFreq: freq, pTemFreq: pres.length > 0, pSemFreq: pres.length === 0,
+      pUltimasAulas: ultimas,
+      pUltimasAulasRotulo: "Últimas aulas: " + ultimas.map(u => u.titulo).join("; "),
+      pTemUltAval: !!ultAval,
+      pUltAval: ultAval ? ultAval.nota + "/5 · " + metaAval(ultAval.nota) + " · " + ddmm(ultAval.data) : "",
+      pNotas: [1, 2, 3, 4, 5].map(n => {
+        const on = this.state.rNota === n;
+        return { n: n, label: metaAval(n), on: on ? "true" : "false",
+          bg: on ? "var(--color-primary-900)" : "var(--color-neutral-0)",
+          fg: on ? "var(--color-neutral-0)" : "var(--color-primary-900)",
+          bd: on ? "var(--color-primary-900)" : "var(--color-tertiary-100)",
+          onClick: () => this.setState({ rNota: on ? 0 : n }) };
+      }),
+      pRFalta: this.state.rFalta,
+      onPRFalta: (e) => this.setState({ rFalta: e.target.value }),
+      pRPasso: this.state.rPasso,
+      onPRPasso: (e) => this.setState({ rPasso: e.target.value }),
+      onPSalvarRespostas: () => {
+        const falta = (this.state.rFalta || "").trim(), passo = (this.state.rPasso || "").trim();
+        const n = this.state.rNota;
+        if (!n && !falta && !passo) { this.avisar("Preencha ao menos um campo."); return; }
+        const texto = [falta ? "falta: " + falta : "", passo ? "próximo passo: " + passo : ""].filter(Boolean).join(" · ");
+        if (n) CRM.registrarPulso(item.pessoaId, n, texto);
+        else CRM.addNote(item.pessoaId, "Check-in · " + texto);
+        this.setState({ rNota: 0, rFalta: "", rPasso: "" });
+        this.avisar("Resposta registrada.");
+        this.bump();
+      },
       pHist: hist, pTemHist: hist.length > 0, pSemHist: hist.length === 0,
       pPrimeiro: primeiro,
       pTemModelos: tpls.length > 1,
@@ -417,22 +573,18 @@ class Component extends DCLogic {
           bg: on ? "var(--color-primary-900)" : "var(--color-neutral-0)",
           fg: on ? "var(--color-neutral-0)" : "var(--color-primary-900)",
           bd: on ? "var(--color-primary-900)" : "var(--color-tertiary-100)",
-          onClick: () => this.setState({ tplId: t.id, msg: null, etapa: "escrever" }) };
+          onClick: () => this.setState({ tplId: t.id, msg: null }) };
       }),
       pTemOutros: todos.length > tpls.length,
-      pTodos: [{ id: "", label: tpls.length ? "Outros modelos…" : "Escolher um modelo…", selected: !tpl || tpls.indexOf(tpl) >= 0 }]
+      pTodos: [{ id: "", label: tpls.length ? "Mais modelos" : "Selecionar modelo", selected: !tpl || tpls.indexOf(tpl) >= 0 }]
         .concat(todos.map(t => ({ id: t.id, label: t.categoria + " · " + t.titulo + (t.tag === "meu" ? " (meu)" : ""),
           selected: !!tpl && t.id === tpl.id && tpls.indexOf(tpl) < 0 }))),
-      onPOutro: (e) => { const v = e.target.value; if (v) this.setState({ tplId: v, msg: null, etapa: "escrever" }); },
+      onPOutro: (e) => { const v = e.target.value; if (v) this.setState({ tplId: v, msg: null }); },
       pMsg: msg,
       onPMsg: (e) => this.setState({ msg: e.target.value, copiado: false }),
       pDestacado: msg.indexOf("[DESTACADO") >= 0,
-      pEscrevendo: this.state.etapa === "escrever",
-      pConfirmando: this.state.etapa === "confirmar",
       pTemFone: !!rec.telefone, pSemFone: !rec.telefone,
       pWaLink: rec.telefone ? CRM.waLink(rec.telefone, msg) : "#",
-      onPEnviar: () => this.setState({ etapa: "confirmar" }),
-      onPAindaNao: () => this.setState({ etapa: "escrever" }),
       pCopiarLabel: this.state.copiado ? "Copiado" : "Copiar",
       onPCopiar: () => {
         const feito = () => this.setState({ copiado: true });
@@ -449,17 +601,17 @@ class Component extends DCLogic {
       }),
       onPMandei: () => {
         this.registrarFeito(item, "mensagem: " + (tpl ? tpl.titulo : "texto livre"), ehCheckin ? prox : 0);
-        seguir(ehCheckin ? "Check-in de " + primeiro + " feito. Próximo em " + ddmm(this.daquiA(prox)) + "."
-          : "Contato com " + primeiro + " registrado.");
+        seguir(ehCheckin ? "Check-in registrado · próximo em " + ddmm(this.daquiA(prox))
+          : "Contato registrado.");
       },
       onPFeito: () => {
         this.registrarFeito(item, item.motivo || "", ehCheckin ? prox : 0);
-        seguir(ehCheckin ? "Check-in de " + primeiro + " feito. Próximo em " + ddmm(this.daquiA(prox)) + "."
-          : primeiro + " saiu da fila.");
+        seguir(ehCheckin ? "Check-in registrado · próximo em " + ddmm(this.daquiA(prox))
+          : "Item concluído.");
       },
       onPAdiar: () => {
         CRM.adiarItem(item.sinal || item.regra, item.pessoaId);
-        seguir(primeiro + " volta para a fila amanhã.");
+        seguir("Adiado para amanhã.");
       },
       pNota: this.state.nota,
       onPNota: (e) => this.setState({ nota: e.target.value }),
@@ -468,7 +620,7 @@ class Component extends DCLogic {
         if (!t) return;
         CRM.addNote(item.pessoaId, t);
         this.setState({ nota: "" });
-        this.avisar("Nota salva no histórico de " + primeiro + ".");
+        this.avisar("Nota adicionada.");
         this.bump();
       },
       onPAnterior: () => ir(-1),

@@ -177,3 +177,9 @@ Se o React ainda não estiver baixado:
   "Sim, enviada" registra o contato e o próximo check-in, feito e adiado
   passam para a próxima pessoa, a nota entra no histórico, e o que tem
   tela própria (folha, pendência) continua sendo link.
+- `painel-do-checkin.js` — o painel do check-in enxuto: etiquetas só
+  com turma e tempo de casa, "Alertas" com no máximo três itens
+  curtos, em texto de produto (sem repetir o motivo da fila), a
+  frequência numa linha com as últimas aulas, sem o quadro de resumo,
+  e as respostas do check-in fechadas até pedir, gravadas como a
+  avaliação de 1 a 5 com o que falta e o próximo passo.
