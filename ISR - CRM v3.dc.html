@@ -3,192 +3,260 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISR — CRM · Funil de leads</title>
+<title>ISR — Leads</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/colors.css">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/typography.css">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/spacing.css">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/web.css">
 <link rel="stylesheet" href="isr-componentes.css">
-<style>body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}</style>
+<style>body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}
+/* ── CRM em quadro ─────────────────────────────────────────────
+   Uma coluna por etapa, na cor da etapa. Fundo da coluna escuro e
+   card branco com borda: o card tem de saltar da coluna. */
+.cq-main{padding:22px 24px 80px;color:var(--color-primary-900);
+  --cq-col:var(--color-tertiary-50);--cq-linha:var(--color-tertiary-100);--cq-ink:var(--color-primary-900);--cq-ink2:var(--color-primary-800);--cq-mut:var(--color-tertiary-500);
+  --cq-bad:var(--color-error-dark);--cq-badbg:var(--color-error-light);--cq-warn:var(--color-warning-dark);--cq-warnbg:var(--color-warning-light);
+  --cq-roxo:var(--color-primary-700);--cq-roxobg:var(--color-primary-50);--cq-n:var(--color-button-secondary)}
+.cq-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.cq-eyebrow{font-size:13px;font-weight:500;color:var(--color-tertiary-500)}
+.cq-h1{margin:2px 0 0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1;color:var(--cq-ink)}
+.cq-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.cq-pri{border-radius:10px;min-height:44px;padding:0 18px;font-size:14px;font-weight:500;background:var(--color-button-primary);color:var(--color-primary-900)}
+.cq-sec{border-radius:10px;min-height:44px;padding:0 16px;font-size:14px;background:var(--color-neutral-0);color:var(--cq-ink);box-shadow:inset 0 0 0 1px var(--color-tertiary-200);font-weight:500}
+.cq-resumo{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;margin:12px 0 6px;font-size:14px;color:var(--color-primary-800)}
+.cq-pill{display:inline;padding:0;font-size:14px;font-weight:400;background:transparent}
+.cq-nova{border-radius:999px;min-height:30px;padding:0 12px;font-size:13px;font-weight:500;background:var(--color-primary-50);color:var(--color-primary-900)}
+.cq-link{font-size:14px;font-weight:500;color:var(--color-primary-500);text-decoration:none;padding:4px 0}
+.cq-dica{margin:0 2px 16px;font-size:13px;color:var(--color-tertiary-500)}
+.cq-ok{background:rgba(90,158,75,.12);border:1px solid rgba(90,158,75,.35);border-radius:12px;padding:12px 15px;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--color-success-dark)}
+.cq-quadro{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:0 24px 16px;align-items:flex-start}
+.cq-quadro.cq-arrastando{scroll-snap-type:none}
+.cq-col{flex:0 0 min(82vw,280px);scroll-snap-align:start;background:transparent;border-radius:12px;padding:0 0 8px;min-height:240px;outline:2px dashed transparent;outline-offset:-2px}
+.cq-col.cq-alvo{outline-color:var(--color-primary-400);background:var(--color-primary-50)}
+.cq-col-cab{margin:0 0 10px;padding:10px 4px 9px;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:baseline;gap:6px;line-height:1.3;min-height:54px;align-items:flex-end;color:var(--color-tertiary-600);border-bottom:2px solid var(--color-tertiary-100)}
+.cq-col-cab span:nth-child(2){min-width:0}
+.cq-col-n{font-size:12.5px;font-weight:400;color:var(--color-tertiary-500);letter-spacing:0}
+.cq-col-in{padding:0}
+.cq-ponto{display:none}
+.cq-card{position:relative;display:block;width:100%;text-align:left;background:var(--color-neutral-0);border-radius:10px;padding:12px 12px 11px;margin:0 0 8px;
+  box-shadow:inset 0 0 0 1px var(--color-tertiary-100);color:var(--color-primary-900);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
+.cq-card:focus-visible{outline:3px solid var(--color-primary-900);outline-offset:2px}
+.cq-card.cq-saindo{opacity:.3}
+.cq-card:hover{box-shadow:inset 0 0 0 1px var(--color-tertiary-200),0 2px 6px rgba(22,73,81,.07)}
+.cq-nome{display:block;font-weight:500;font-size:15px;line-height:1.35;color:var(--color-primary-800)}
+.cq-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.cq-rod{display:flex;align-items:center;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid var(--color-tertiary-50);font-size:13px;font-weight:400;color:var(--color-tertiary-600)}
+.cq-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.cq-linha{display:block;margin-top:3px;font-weight:400;font-size:13px;font-weight:400;color:var(--color-tertiary-600);line-height:1.45}
+.cq-tag{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.cq-passo{display:block;margin-top:8px;font-size:13px;font-weight:400;color:var(--color-primary-800);line-height:1.45}
+.cq-grip{display:none;position:absolute;top:10px;right:10px;color:var(--color-tertiary-200);font-size:14px;letter-spacing:-2px;line-height:1}
+.cq-vazio{font-size:13px;font-weight:400;color:var(--color-tertiary-400);padding:14px 6px;text-align:center}
+.cq-mais{display:block;width:100%;border-radius:10px;min-height:38px;background:transparent;color:var(--color-primary-500);font-size:13.5px;font-weight:500}
+.cq-fantasma{position:fixed;z-index:80;pointer-events:none;margin:0;transform:rotate(-2deg) scale(1.03);box-shadow:0 14px 30px rgba(0,0,0,.3);opacity:.97}
+.cq-sec-t{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--color-tertiary-500);margin:30px 4px 8px;max-width:760px}
+.cq-lista{background:var(--color-neutral-0);border-radius:18px;overflow:hidden;max-width:760px;box-shadow:inset 0 0 0 1px var(--cq-linha)}
+.cq-ex{display:flex;align-items:center;gap:10px;padding:13px 16px;border-top:1px solid var(--cq-linha);flex-wrap:wrap}
+.cq-ex:first-child{border-top:0}
+.cq-ex-tx{flex:1 1 200px}
+.cq-ex-tx a{font-weight:600;color:var(--color-primary-900);text-decoration:none}
+.cq-ex-tx div{font-size:13px;color:var(--color-tertiary-600);margin-top:2px}
+/* painel do lead */
+.cq-ov{position:fixed;inset:0;background:rgba(8,24,27,.62);z-index:60;border:0;padding:0;width:100%;cursor:pointer;font-family:inherit;font-weight:600}
+.cq-painel{position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--color-neutral-0);overflow:auto;padding:18px 22px 40px;box-shadow:-10px 0 34px rgba(0,0,0,.28);color:var(--cq-ink)}
+.cq-p-cab{display:flex;align-items:flex-start;gap:12px}
+.cq-p-cab h2{flex:1;margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.cq-x{flex:none;width:38px;height:38px;border-radius:50%;background:var(--cq-n);color:var(--cq-ink);font-size:16px;line-height:1}
+.cq-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.cq-chip-etapa{background:var(--color-tertiary-50);color:var(--color-primary-800)}
+.cq-bloco{border:1px solid var(--color-tertiary-100);background:var(--color-bg-default);border-radius:16px;padding:14px;margin-bottom:14px}
+.cq-bloco-k{font-size:12.5px;font-weight:500;color:var(--color-tertiary-500)}
+.cq-bloco-v{font-size:17px;font-weight:600;margin:2px 0 10px;line-height:1.35}
+.cq-steps{display:flex;gap:4px;margin:0 0 12px}
+.cq-steps i{flex:1;height:6px;border-radius:4px;background:var(--cq-n)}
+.cq-steps i.f{background:var(--color-primary-900)}
+.cq-btn-p{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:14px;background:var(--color-primary-900);color:var(--color-neutral-0);font-weight:700;font-size:15.5px;text-decoration:none;padding:0 16px;text-align:center}
+.cq-btn-s{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;background:var(--color-neutral-0);color:var(--cq-ink);font-size:14.5px;box-shadow:inset 0 0 0 2px var(--cq-linha);text-decoration:none;padding:0 12px;text-align:center;font-weight:500}
+.cq-dois{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cq-fup{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;color:var(--cq-ink2)}
+.cq-fup-b{border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;background:var(--cq-n);color:var(--cq-ink);font-weight:500}
+.cq-lbl{font-size:13px;font-weight:600;color:var(--color-tertiary-500);margin:22px 2px 8px}
+.cq-etapas{display:flex;gap:6px;flex-wrap:wrap}
+.cq-etapa{border-radius:999px;min-height:38px;padding:0 12px;font-size:13.5px;background:var(--color-neutral-0);color:var(--cq-ink);box-shadow:inset 0 0 0 2px var(--cq-linha);font-weight:500}
+.cq-etapa[aria-pressed="true"]{background:var(--color-primary-900);color:var(--color-neutral-0);box-shadow:none}
+.cq-kv{border:1px solid var(--cq-linha);border-radius:14px;margin:0}
+.cq-kv div{display:flex;justify-content:space-between;gap:14px;padding:10px 14px;border-top:1px solid var(--cq-linha);font-size:14.5px}
+.cq-kv div:first-child{border-top:0}
+.cq-kv dt{color:var(--color-tertiary-600);white-space:nowrap}
+.cq-kv dd{margin:0;font-weight:400;color:var(--color-primary-900);text-align:right;overflow-wrap:anywhere}
+.cq-hist{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--cq-linha);border-radius:14px}
+.cq-hist li{display:flex;gap:9px;padding:9px 14px;border-top:1px solid var(--cq-linha);font-size:13.5px;color:var(--cq-ink2);line-height:1.5}
+.cq-hist li:first-child{border-top:0}
+.cq-hist b{color:var(--color-primary-900);font-weight:600}
+.cq-pt{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.cq-fim{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cq-txt{background:transparent;font-size:14.5px;padding:10px 4px;color:var(--cq-ink2);text-decoration:none;font-weight:500}
+.cq-txt-bad{color:var(--cq-bad)}
+.cq-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--color-primary-900);color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font-size:14px;font-weight:600;z-index:90;max-width:calc(100% - 32px);display:flex;align-items:center;gap:14px}
+.cq-aviso button{background:transparent;color:#fff;text-decoration:underline;text-underline-offset:3px;padding:4px 6px;font-size:14px}
+@media (min-width:1000px){
+  .cq-quadro{margin:0;padding:0 0 16px;scroll-snap-type:none;min-height:62vh;gap:10px;align-items:stretch}
+  .cq-col{flex:1 1 0;min-width:150px}
+  }
+@media (max-width:640px){
+  .cq-main{padding:16px 16px 80px}
+  .cq-quadro{margin:0 -16px;padding:0 16px 16px}
+  .cq-painel{top:auto;left:0;width:100%;max-height:92vh;border-radius:22px 22px 0 0;padding:16px 18px 30px}
+}
+</style>
 <script src="./support.js"></script>
 <script src="./isr-versao.js"></script>
 <script src="./isr-shell.js"></script>
 <script src="./crm-data.js"></script>
-<script src="./isr-paginacao.js"></script>
 </head>
 <body>
 <x-dc>
-<main style="padding: 22px 24px 60px; max-width: 1180px; color: var(--color-primary-900);">
+<main class="cq-main">
 
-  <div style="display: flex; flex-direction: column; gap: 16px;">
-
-    <!-- HEADER -->
-    <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-      <div style="min-width: 0;">
-        <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">comercial · do primeiro contato ao fechamento</div>
-        <h1 style="margin: 2px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;">CRM · Funil de leads</h1>
-      </div>
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <button class="isr-botao isr-botao--pilula" onclick="{{ onLinkCadastro }}" title="Copiar o link público de cadastro + sinal" style="background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 12px; padding: 9px 14px">{{ linkCadastroLabel }}</button>
-        <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onNovoLead }}" style="font-size: 12px; padding: 9px 16px">+ Novo lead</button>
-      </div>
-    </header>
-    <p style="margin: 0 0 18px; font-size: 13px; color: var(--color-primary-800); line-height: 1.6; max-width: 730px;">Funil de leads, do primeiro contato ao fechamento. Proposta enviada: valor e parcelas enviados, aguardando resposta. Fechado: abre a tela de matrícula e converte o lead em aluna.</p>
-
-    <!-- REUNIÕES: quantas estão marcadas, quantas viraram matrícula -->
-    <div class="isr-cartao" style="padding: 14px 18px; margin-bottom: 16px">
-      <div style="display: flex; gap: 18px; flex-wrap: wrap; align-items: center;">
-        <div style="flex: none;">
-          <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500);">Conversas de matrícula · 30 dias</div>
-        </div>
-        <sc-for list="{{ reuNumeros }}" as="rn" hint-placeholder-count="4">
-          <div style="flex: none;">
-            <span style="font-size: 19px; font-weight: 600; color: {{ rn.cor }};">{{ rn.valor }}</span>
-            <span style="font-size: 11.5px; color: var(--color-primary-800); margin-left: 5px;">{{ rn.label }}</span>
-          </div>
-        </sc-for>
-        <span style="flex: 1; min-width: 4px;"></span>
-        <a href="ISR%20-%20Agenda%20v3.dc.html" style="flex: none; font-size: 11.5px; font-weight: 600; color: var(--color-primary-500); text-decoration: none;">ver na agenda</a>
-      </div>
-      <sc-if value="{{ temReuProximas }}">
-        <div style="display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px;">
-          <sc-for list="{{ reuProximas }}" as="rp" hint-placeholder-count="3">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <a href="{{ rp.href }}" style="text-decoration: none; background: {{ rp.bg }}; color: {{ rp.cor }}; font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 999px;">{{ rp.label }}</a>
-              <sc-if value="{{ rp.podeFeita }}">
-                <button class="isr-botao isr-botao--pilula" onclick="{{ rp.onFeita }}" title="Marcar a conversa como realizada" style="border: 1px solid var(--color-neutral-200); background: var(--color-neutral-0); color: var(--color-primary-800); font-size: 10.5px; padding: 5px 10px">Feita</button>
-              </sc-if>
-            </span>
-          </sc-for>
-        </div>
-      </sc-if>
-    </div>
-
-    <!-- FORMULÁRIO NOVO LEAD (cadastro manual) -->
-    <sc-if value="{{ novoLeadAberto }}">
-      <div class="isr-cartao" style="padding: 16px 18px; margin-bottom: 16px">
-        <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); margin-bottom: 12px;">Novo lead · cadastro manual</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
-          <input class="isr-campo" ref="{{ nlNomeRef }}" placeholder="Nome *" style="padding: 10px 12px; font-size: 13px; border-radius: 18px" />
-          <input class="isr-campo" ref="{{ nlZapRef }}" placeholder="WhatsApp * (ex. +55 11 99999-0000)" style="padding: 10px 12px; font-size: 13px; border-radius: 18px" />
-          <input class="isr-campo" ref="{{ nlEmailRef }}" placeholder="E-mail" style="padding: 10px 12px; font-size: 13px; border-radius: 18px" />
-          <select class="isr-campo" ref="{{ nlCanalRef }}" style="padding: 10px 12px; font-size: 13px; border-radius: 18px">
-            <sc-for list="{{ canaisOpts }}" as="cn" hint-placeholder-count="6">
-              <option value="{{ cn.id }}">{{ cn.label }}</option>
-            </sc-for>
-          </select>
-          <select class="isr-campo" ref="{{ nlNivelRef }}" style="padding: 10px 12px; font-size: 13px; border-radius: 18px">
-            <option value="">Nível (se souber)</option>
-            <option value="Iniciante">Iniciante (A0)</option>
-            <option value="Básico">Básico (A1)</option>
-            <option value="Pré-intermediário">Pré-intermediário (A2)</option>
-            <option value="Intermediário">Intermediário (B1)</option>
-            <option value="Avançado">Avançado (B2+)</option>
-          </select>
-          <input class="isr-campo" ref="{{ nlHorariosRef }}" placeholder="Horários de preferência" style="padding: 10px 12px; font-size: 13px; border-radius: 18px" />
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onSalvarNovoLead }}" style="font-size: 13px; padding: 11px 22px">Criar lead</button>
-          <button class="isr-botao isr-botao--pilula" onclick="{{ onCancelarNovoLead }}" style="background: var(--color-button-secondary); color: var(--color-tertiary-500); font-size: 12px; padding: 11px 16px">Cancelar</button>
-          <sc-if value="{{ nlErro }}">
-            <span style="font-size: 12px; color: var(--color-error); font-weight: 600;">{{ nlErro }}</span>
-          </sc-if>
-        </div>
-      </div>
-    </sc-if>
-
-    <!-- INSCRIÇÃO NOVA · a faixa do v5 -->
-    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px;">
-      <sc-if value="{{ temNovas }}">
-        <span class="isr-selo" style="background: var(--color-button-primary); padding: 8px 14px; font-size: 13px; color: var(--color-primary-900)">{{ novasCount }} {{ novasLabel }}</span>
-        <!-- o v5 mostra só a contagem porque tem a fila do Jotform logo
-             abaixo; aqui a inscrição já virou lead, então o nome é o que
-             leva a pessoa até ela -->
-        <sc-for list="{{ novasLeads }}" as="nv" hint-placeholder-count="2">
-          <button class="isr-botao isr-botao--pilula" onclick="{{ nv.onAbrir }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 13px; padding: 8px 14px">{{ nv.nome }}</button>
-        </sc-for>
-      </sc-if>
-      <span style="flex: 1; min-width: 4px;"></span>
-      <a href="ISR%20-%20Mensagens%20v3.dc.html" style="text-decoration: none; background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 13px; font-weight: 600; padding: 9px 14px; border-radius: 999px;">Mensagens</a>
-    </div>
-
-    <!-- MATRÍCULA CONCLUÍDA -->
-    <sc-if value="{{ temMatriculada }}">
-      <div style="background: rgba(90,158,75,0.1); border: 1px solid rgba(90,158,75,0.3); border-radius: 12px; padding: 12px 15px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <span style="font-size: 13px; color: var(--color-success-dark); line-height: 1.6;">{{ matriculadaTexto }}</span>
-        <a href="ISR%20-%20Alunas%20v3.dc.html" style="text-decoration: none; background: var(--color-success); color: var(--color-neutral-0); font-size: 11.5px; font-weight: 600; padding: 7px 15px; border-radius: 999px;">Ver em Alunas</a>
-      </div>
-    </sc-if>
-
+  <!-- CABEÇALHO -->
+  <header class="cq-cab">
     <div>
-      <!-- ESTÁGIOS · os chips do v5, com a contagem de cada um -->
-      <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px;">
-        <sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="8">
-          <button class="isr-botao isr-botao--pilula" onclick="{{ tab.onClick }}" style="flex: none; background: {{ tab.bg }}; color: {{ tab.fg }}; font-size: 13px; padding: 9px 14px">{{ tab.label }} · {{ tab.count }}</button>
-        </sc-for>
+      <div class="cq-eyebrow">Comercial</div>
+      <h1 class="cq-h1">Leads</h1>
+    </div>
+    <div class="cq-acoes">
+      <button class="isr-botao cq-sec" onclick="{{ onLinkCadastro }}" title="Copiar o link público de cadastro">{{ linkCadastroLabel }}</button>
+      <button class="isr-botao cq-pri" onclick="{{ onNovoLead }}">+ Novo lead</button>
+    </div>
+  </header>
+
+  <!-- RESUMO: o que pede ação hoje e como vai a conversão -->
+  <div class="cq-resumo">
+    <sc-for list="{{ resumo }}" as="r" hint-placeholder-count="4">
+      <span class="isr-selo cq-pill" style="background: {{ r.bg }}; color: {{ r.fg }};">{{ r.label }}</span>
+    </sc-for>
+    <sc-for list="{{ novasLeads }}" as="nv" hint-placeholder-count="2">
+      <button class="isr-botao cq-nova" onclick="{{ nv.onAbrir }}">Nova hoje · {{ nv.nome }}</button>
+    </sc-for>
+    <a class="cq-link" href="ISR%20-%20Mensagens%20v3.dc.html">Modelos de mensagem</a>
+  </div>
+
+  <sc-if value="{{ temMatriculada }}">
+    <div class="cq-ok">
+      <span>{{ matriculadaTexto }}</span>
+      <a href="ISR%20-%20Alunas%20v3.dc.html" class="cq-link">Ver em Alunas</a>
+    </div>
+  </sc-if>
+
+  <p class="cq-dica">{{ dica }}</p>
+
+  <!-- O QUADRO -->
+  <div class="cq-quadro" role="list" aria-label="Etapas do funil">
+    <sc-for list="{{ colunas }}" as="col" hint-placeholder-count="7">
+      <section class="cq-col" role="listitem" data-etapa="{{ col.id }}" style="--cor: {{ col.cor }};" aria-label="{{ col.label }}">
+        <h2 class="cq-col-cab"><span class="cq-ponto" aria-hidden="true"></span><span>{{ col.curto }}</span><span class="cq-col-n">{{ col.n }}</span></h2>
+        <div class="cq-col-in">
+          <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
+            <button class="isr-botao cq-card" data-lead="{{ c.id }}" data-etapa="{{ col.id }}" onclick="{{ c.onAbrir }}" aria-label="{{ c.aria }}">
+              <span class="cq-tags">
+                <sc-for list="{{ c.tags }}" as="t" hint-placeholder-count="1"><span class="isr-selo cq-tag" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.txt }}</span></sc-for>
+              </span>
+              <span class="cq-nome">{{ c.nome }}</span>
+              <sc-if value="{{ c.sub }}"><span class="cq-linha">{{ c.sub }}</span></sc-if>
+              <span class="cq-rod"><i class="cq-dot" style="background: {{ c.rodCor }};"></i><span style="color: {{ c.rodTxtCor }};">{{ c.rod }}</span></span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ col.vazia }}"><div class="cq-vazio">Nenhum lead · solte um card aqui</div></sc-if>
+          <sc-if value="{{ col.temMais }}"><button class="isr-botao cq-mais" onclick="{{ col.onMais }}">{{ col.maisLabel }}</button></sc-if>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <!-- EX-ALUNAS PARA REATIVAR -->
+  <div class="cq-sec-t"><span>Ex-alunas para reativar</span><span>{{ reativacaoN }}</span></div>
+  <div class="cq-lista">
+    <sc-for list="{{ reativacao }}" as="ex" hint-placeholder-count="2">
+      <div class="cq-ex">
+        <div class="cq-ex-tx">
+          <a href="{{ ex.perfilHref }}">{{ ex.nome }}</a>
+          <div>{{ ex.motivo }} · {{ ex.ultimaTurma }}</div>
+        </div>
+        <a href="{{ ex.waLink }}" class="cq-btn-s">Reativar</a>
+        <button class="isr-botao cq-txt cq-txt-bad" onclick="{{ ex.onExcluir }}" title="Exclui a ex-aluna e todos os dados dela, em todos os aparelhos">{{ ex.excluirLabel }}</button>
+      </div>
+    </sc-for>
+    <sc-if value="{{ semReativacao }}"><div class="cq-ex">Ex-alunas marcadas como recuperáveis no encerramento aparecem aqui.</div></sc-if>
+  </div>
+
+  <p style="margin: 18px 0 0; text-align: right;"><button class="isr-botao cq-txt" onclick="{{ resetDemo }}" style="font-size: 11px; color: var(--color-tertiary-200);">↺ restaurar dados de demonstração</button></p>
+
+  <!-- NOVO LEAD -->
+  <sc-if value="{{ novoLeadAberto }}">
+    <button class="isr-botao cq-ov" aria-label="Fechar" tabindex="-1" onclick="{{ onCancelarNovoLead }}"></button>
+    <aside class="cq-painel" role="dialog" aria-modal="true" aria-label="Novo lead">
+      <div class="cq-p-cab"><h2>Novo lead</h2><button class="isr-botao cq-x" onclick="{{ onCancelarNovoLead }}" aria-label="Fechar">✕</button></div>
+      <div style="display: grid; gap: 10px; margin: 16px 0 14px;">
+        <input class="isr-campo" ref="{{ nlNomeRef }}" placeholder="Nome *" aria-label="Nome" style="padding: 12px 14px; font-size: 15px;" />
+        <input class="isr-campo" ref="{{ nlZapRef }}" placeholder="WhatsApp * (ex. +55 11 99999-0000)" aria-label="WhatsApp" inputmode="tel" style="padding: 12px 14px; font-size: 15px;" />
+        <input class="isr-campo" ref="{{ nlEmailRef }}" placeholder="E-mail" aria-label="E-mail" type="email" style="padding: 12px 14px; font-size: 15px;" />
+        <select class="isr-campo" ref="{{ nlCanalRef }}" aria-label="Origem" style="padding: 12px 14px; font-size: 15px;">
+          <sc-for list="{{ canaisOpts }}" as="cn" hint-placeholder-count="6"><option value="{{ cn.id }}">{{ cn.label }}</option></sc-for>
+        </select>
+        <select class="isr-campo" ref="{{ nlNivelRef }}" aria-label="Nível" style="padding: 12px 14px; font-size: 15px;">
+          <option value="">Nível (se souber)</option>
+          <option value="Iniciante">Iniciante (A0)</option>
+          <option value="Básico">Básico (A1)</option>
+          <option value="Pré-intermediário">Pré-intermediário (A2)</option>
+          <option value="Intermediário">Intermediário (B1)</option>
+          <option value="Avançado">Avançado (B2+)</option>
+        </select>
+        <input class="isr-campo" ref="{{ nlHorariosRef }}" placeholder="Horários de preferência" aria-label="Horários de preferência" style="padding: 12px 14px; font-size: 15px;" />
+      </div>
+      <sc-if value="{{ nlErro }}"><p style="margin: 0 0 10px; font-size: 13.5px; color: var(--color-error); font-weight: 600;">{{ nlErro }}</p></sc-if>
+      <div class="cq-dois">
+        <button class="isr-botao cq-btn-p" onclick="{{ onSalvarNovoLead }}">Criar lead</button>
+        <button class="isr-botao cq-btn-s" onclick="{{ onCancelarNovoLead }}">Cancelar</button>
+      </div>
+    </aside>
+  </sc-if>
+
+  <!-- PAINEL DO LEAD -->
+  <sc-for list="{{ painel }}" as="lead" hint-placeholder-count="1">
+    <button class="isr-botao cq-ov" aria-label="Fechar o painel" tabindex="-1" onclick="{{ lead.onFechar }}"></button>
+    <aside class="cq-painel" role="dialog" aria-modal="true" aria-label="{{ lead.nome }}" style="--cor: {{ lead.cor }};">
+      <div class="cq-p-cab"><h2>{{ lead.nome }}</h2><button class="isr-botao cq-x" onclick="{{ lead.onFechar }}" aria-label="Fechar">✕</button></div>
+      <div class="cq-chips">
+        <span class="isr-selo cq-tag cq-chip-etapa">{{ lead.stageLabel }}</span>
+        <sc-if value="{{ lead.tag }}"><span class="isr-selo cq-tag" style="background: {{ lead.tagBg }}; color: {{ lead.tagFg }};">{{ lead.tag }}</span></sc-if>
+        <sc-if value="{{ lead.badge }}"><span class="isr-selo cq-tag" style="background: var(--cq-n); color: var(--cq-ink2);">{{ lead.badge }}</span></sc-if>
       </div>
 
-      <!-- BARRA DE SELEÇÃO EM MASSA -->
-      <sc-if value="{{ temSelecao }}">
-        <div style="display: flex; gap: 9px; flex-wrap: wrap; align-items: center; background: var(--color-primary-900); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;">
-          <span style="font-size: 12px; font-weight: 600; color: var(--color-neutral-0);">{{ selResumo }}</span>
-          <select class="isr-campo" onchange="{{ onSelStage }}" style="appearance: auto; border: 1px solid rgba(255,255,255,0.35); background: var(--color-primary-800); color: var(--color-neutral-0); font-size: 11.5px; font-weight: 600; padding: 7px 10px; cursor: pointer">
-            <sc-for list="{{ selStageOpts }}" as="ss" hint-placeholder-count="4">
-              <option value="{{ ss.id }}">{{ ss.label }}</option>
-            </sc-for>
-          </select>
-          <button class="isr-botao isr-botao--pilula" onclick="{{ onSelApagar }}" style="background: var(--color-error); color: var(--color-neutral-0); font-size: 11.5px; padding: 8px 14px">{{ selApagarLabel }}</button>
-          <button class="isr-botao isr-botao--pilula isr-botao--texto" onclick="{{ onSelLimpar }}" style="border: 1px solid rgba(255,255,255,0.35); color: var(--color-neutral-0); font-size: 11.5px; padding: 8px 14px">Desmarcar</button>
+      <!-- MATRICULAR: confirmação ao soltar em Matriculada -->
+      <sc-if value="{{ lead.ganhando }}">
+        <div class="cq-bloco">
+          <div class="cq-bloco-k">Matrícula</div>
+          <div class="cq-bloco-v">Matricular {{ lead.primeiroNome }}?</div>
+          <p style="margin: 0 0 12px; font-size: 14px; color: var(--cq-ink2); line-height: 1.5;">Abre a tela de matrícula com os dados do lead{{ lead.ganharComProposta }}. O lead vira aluna quando a matrícula é salva.</p>
+          <a class="cq-btn-p" href="{{ lead.matriculaHref }}">Abrir matrícula</a>
+          <div class="cq-dois"><button class="isr-botao cq-btn-s" onclick="{{ lead.onGanharCancela }}">Cancelar</button></div>
         </div>
       </sc-if>
 
-      <!-- A LISTA -->
-      <div class="isr-cartao" style="padding: 6px 20px">
-
-        <!-- marcar todos: o par do lote, sem o cabeçalho de colunas do v3 -->
-        <sc-if value="{{ temLeads }}">
-          <label style="display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; font-size: 11.5px; font-weight: 600; color: var(--color-tertiary-500); cursor: pointer;">
-            <input type="checkbox" checked="{{ todosMarcados }}" onchange="{{ onSelTodos }}" style="width: 15px; height: 15px; accent-color: var(--color-primary-500); cursor: pointer; margin: 0;" /> marcar todos deste estágio
-          </label>
-        </sc-if>
-
-        <sc-if value="{{ vazio }}">
-          <div style="padding: 22px 0; font-size: 14px; color: var(--color-primary-800);">Nenhuma lead neste estágio.</div>
-        </sc-if>
-
-        <sc-for list="{{ leads }}" as="lead" hint-placeholder-count="3">
-          <div style="border-bottom: 1px solid var(--color-button-secondary);">
-            <!-- LINHA · nome, estágio, entrou, interesse, canal -->
-            <div onclick="{{ lead.onToggle }}" style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 0; cursor: pointer;">
-              <div style="flex: 1 1 160px; min-width: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <input type="checkbox" checked="{{ lead.marcado }}" onclick="{{ lead.onSelClick }}" onchange="{{ lead.onMarcar }}" title="Selecionar para ações em lote" style="width: 15px; height: 15px; accent-color: var(--color-primary-500); cursor: pointer; margin: 0; flex: none;" />
-                <span style="width: 10px; height: 10px; border-radius: 999px; background: {{ lead.stageColor }}; flex: none;"></span>
-                <a href="{{ lead.perfilHref }}" onclick="{{ lead.onNomeClick }}" style="font-size: 15px; font-weight: 600; color: var(--color-primary-500); text-decoration: underline; text-underline-offset: 3px;">{{ lead.nome }}</a>
-                <span class="isr-selo" style="padding: 3px 9px; font-size: 11px; background: var(--color-button-secondary); color: var(--color-primary-900)">{{ lead.stageLabel }}</span>
-                <sc-if value="{{ lead.temReuniao }}">
-                  <span class="isr-selo" style="padding: 3px 9px; font-size: 11px; background: rgba(107,91,149,0.13); color: #6b5b95">Conversa {{ lead.reuniaoInfo }}</span>
-                </sc-if>
-                <sc-if value="{{ lead.badge }}">
-                  <span class="isr-selo" style="padding: 3px 9px; font-size: 11px; background: {{ lead.badgeBg }}; color: {{ lead.badgeFg }}">{{ lead.badge }}</span>
-                </sc-if>
-              </div>
-              <div style="flex: 1 1 130px; min-width: 0; font-size: 13px; font-weight: 600; color: {{ lead.entrouColor }};">entrou {{ lead.entrouRel }} {{ lead.entrouWarn }}</div>
-              <div style="flex: 1 1 130px; min-width: 0; font-size: 13px; color: var(--color-primary-800);">{{ lead.turmaLabel }}</div>
-              <div style="flex: 1 1 110px; min-width: 0;"><span class="isr-selo" style="background: var(--color-primary-50); padding: 4px 10px; font-size: 12px; color: var(--color-primary-800)">{{ lead.canal }}</span></div>
-            </div>
-
-            <!-- PAINEL EXPANDIDO -->
-            <sc-if value="{{ lead.open }}">
-              <div style="background: var(--color-bg-default); border-radius: 18px; padding: 16px; margin-bottom: 14px;">
-
-                <!-- ESTÁGIO · no v5 o estágio muda aqui, por chip -->
-                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;">
-                  <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-right: 4px;">estágio</span>
-                  <sc-for list="{{ lead.stages }}" as="g" hint-placeholder-count="7">
-                    <button class="isr-botao isr-botao--pilula" onclick="{{ g.onPick }}" style="padding: 7px 12px; font-size: 12px; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.label }}</button>
-                  </sc-for>
+              <!-- MOTIVO DE PERDA -->
+              <sc-if value="{{ lead.perdendo }}">
+                <div style="background: var(--color-error-light); border: 1px solid var(--color-error-light); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+                  <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-error); font-weight: 600; margin-bottom: 10px;">Motivo da perda</div>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <sc-for list="{{ lead.motivosOpts }}" as="mo" hint-placeholder-count="6">
+                      <button class="isr-botao isr-botao--pilula" onclick="{{ mo.onClick }}" style="border: 1px solid var(--color-error); background: var(--color-neutral-0); color: var(--color-error); font-size: 11px; padding: 7px 14px">{{ mo.label }}</button>
+                    </sc-for>
+                    <button class="isr-botao isr-botao--texto" onclick="{{ lead.onPerderCancela }}" style="color: var(--color-tertiary-500); font-size: 11px; padding: 7px 8px">cancelar</button>
+                  </div>
                 </div>
+              </sc-if>
 
               <!-- AGENDAR A CONVERSA DE MATRÍCULA -->
               <sc-if value="{{ lead.agendandoReuniao }}">
@@ -226,81 +294,6 @@
                   </sc-if>
                 </div>
               </sc-if>
-
-
-              <!-- 2 COLUNAS: CONTATO | PRÓXIMO PASSO -->
-              <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 26px; margin-bottom: 20px;">
-                <div>
-                  <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); margin-bottom: 14px;">Contato e preferências</div>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px;">
-                    <div>
-                      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-300); margin-bottom: 3px;">E-mail</div>
-                      <div style="font-size: 13px; color: var(--color-primary-900); word-break: break-all;">{{ lead.email }}</div>
-                    </div>
-                    <div>
-                      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-300); margin-bottom: 3px;">Horários</div>
-                      <div style="font-size: 13px; color: var(--color-primary-900);">{{ lead.horarios }}</div>
-                    </div>
-                    <div>
-                      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-300); margin-bottom: 3px;">Nível</div>
-                      <div style="font-size: 13px; color: var(--color-primary-900);">{{ lead.nivel }}</div>
-                    </div>
-                    <div>
-                      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-300); margin-bottom: 3px;">Quer começar</div>
-                      <div style="font-size: 13px; color: var(--color-primary-900);">{{ lead.querComecar }}</div>
-                    </div>
-                  </div>
-                  <!-- ORIGEM DETALHADA -->
-                  <div style="margin-top: 16px; background: var(--color-warning-light); border: 1px solid var(--color-warning-light); border-radius: 12px; padding: 10px 13px;">
-                    <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-400); font-weight: 600; margin-bottom: 4px;">Origem detalhada</div>
-                    <div style="font-size: 11.5px; color: var(--color-primary-800); line-height: 1.6;">{{ lead.origemDetalhe }}<br><span style="color: var(--color-tertiary-500);">Veio de:</span> {{ lead.veioDe }} · <span style="color: var(--color-tertiary-500);">Entrou por:</span> {{ lead.entrouPor }}</div>
-                  </div>
-                  <!-- FICHA DA INSCRIÇÃO — o que a pessoa respondeu no formulário -->
-                  <sc-if value="{{ lead.temInscricao }}">
-                    <div class="isr-cartao" style="margin-top: 12px; border-radius: 12px; padding: 10px 13px">
-                      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-tertiary-500); font-weight: 600; margin-bottom: 4px;">Ficha da inscrição</div>
-                      <sc-for list="{{ lead.inscricao }}" as="iq" hint-placeholder-count="3">
-                        <div style="padding: 5px 0; border-bottom: 1px solid var(--color-bg-default);">
-                          <sc-if value="{{ iq.rotulo }}">
-                            <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-tertiary-300); margin-bottom: 2px;">{{ iq.rotulo }}</div>
-                          </sc-if>
-                          <div style="font-size: 12px; color: var(--color-primary-900); line-height: 1.5;">{{ iq.valor }}</div>
-                        </div>
-                      </sc-for>
-                    </div>
-                  </sc-if>
-                </div>
-
-                <div>
-                  <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); margin-bottom: 14px;">Próximo passo</div>
-                  <a href="{{ lead.waStageLink }}" style="display: block; text-align: center; text-decoration: none; background: var(--color-primary-900); color: var(--color-neutral-0); font-size: 14px; font-weight: 600; padding: 14px; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 3px 0 var(--color-primary-950);">Enviar mensagem do estágio →</a>
-                  <div style="font-size: 12px; color: var(--color-tertiary-500); margin-bottom: 8px;">Agendar próximo follow-up:</div>
-                  <div style="display: flex; gap: 7px; flex-wrap: wrap; align-items: center;">
-                    <sc-for list="{{ lead.followups }}" as="fu" hint-placeholder-count="3">
-                      <button class="isr-botao isr-botao--pilula" onclick="{{ fu.onClick }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 12px; padding: 8px 14px">{{ fu.label }}</button>
-                    </sc-for>
-                    <span style="font-size: 10.5px; color: var(--color-tertiary-500);">ou na data:</span>
-                    <input class="isr-campo" type="date" onchange="{{ lead.onFollowupDate }}" style="font-size: 11px; padding: 7px 9px" />
-                  </div>
-                  <sc-if value="{{ lead.followupInfo }}">
-                    <div style="font-size: 11px; color: var(--color-primary-500); margin-top: 10px;">{{ lead.followupInfo }}</div>
-                  </sc-if>
-                </div>
-              </div>
-
-              <!-- HISTÓRICO -->
-              <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); margin-bottom: 10px;">Histórico</div>
-              <div style="margin-bottom: 14px;">
-                <sc-for list="{{ lead.historico }}" as="h" hint-placeholder-count="3">
-                  <div style="display: flex; gap: 9px; align-items: flex-start; margin-bottom: 8px;">
-                    <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ h.dot }}; margin-top: 4px; flex: none;"></span>
-                    <div style="font-size: 12.5px; color: var(--color-primary-800); line-height: 1.5;"><strong style="color: var(--color-primary-900);">{{ h.data }}</strong> · {{ h.texto }}</div>
-                  </div>
-                </sc-for>
-              </div>
-
-              <!-- NOTA -->
-              <input class="isr-campo" ref="{{ lead.noteRef }}" placeholder="Adicionar nota... (Enter salva)" onkeydown="{{ lead.onNoteKey }}" style="width: 100%; box-sizing: border-box; font-size: 13px; padding: 12px 14px; margin-bottom: 16px" />
 
               <!-- CONDIÇÕES COMBINADAS (estágio contrato) -->
               <sc-if value="{{ lead.negociando }}">
@@ -358,6 +351,49 @@
                 </div>
               </sc-if>
 
+      <!-- PRÓXIMO PASSO -->
+      <sc-if value="{{ lead.temPasso }}">
+        <div class="cq-bloco">
+          <div class="cq-bloco-k">{{ lead.passoRotulo }}</div>
+          <div class="cq-bloco-v">{{ lead.passoTitulo }}</div>
+          <sc-if value="{{ lead.temSteps }}">
+            <div class="cq-steps" aria-label="{{ lead.stepsAria }}">
+              <sc-for list="{{ lead.steps }}" as="st" hint-placeholder-count="4"><i class="{{ st.cls }}"></i></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ lead.temReuniao }}">
+            <div class="cq-dois" style="margin: 0 0 8px;">
+              <a class="cq-btn-s" href="{{ lead.waReuniao }}" target="_blank" rel="noopener">Enviar convite</a>
+              <a class="cq-btn-s" href="{{ lead.gcalReuniao }}" target="_blank" rel="noopener">Google Agenda</a>
+            </div>
+            <button class="isr-botao cq-btn-p" onclick="{{ lead.onReuniaoFeita }}">Marcar conversa como feita</button>
+          </sc-if>
+          <sc-if value="{{ lead.semReuniaoNoPasso }}">
+            <a class="cq-btn-p" href="{{ lead.waStageLink }}">Abrir mensagem pronta</a>
+            <div class="cq-dois">
+              <button class="isr-botao cq-btn-s" onclick="{{ lead.onFeito }}">Marcar como feito</button>
+              <button class="isr-botao cq-btn-s" onclick="{{ lead.onAdiar }}">Adiar 1 dia</button>
+            </div>
+          </sc-if>
+          <div class="cq-fup">
+            <span>Próximo contato:</span>
+            <sc-for list="{{ lead.followups }}" as="fu" hint-placeholder-count="3">
+              <button class="isr-botao cq-fup-b" onclick="{{ fu.onClick }}">{{ fu.label }}</button>
+            </sc-for>
+            <input class="isr-campo" type="date" aria-label="Data do próximo contato" onchange="{{ lead.onFollowupDate }}" style="font-size: 13px; padding: 6px 9px;" />
+          </div>
+          <sc-if value="{{ lead.followupInfo }}"><div style="font-size: 13px; color: var(--color-primary-800); margin-top: 8px;">{{ lead.followupInfo }}</div></sc-if>
+        </div>
+      </sc-if>
+
+      <!-- ETAPA -->
+      <div class="cq-lbl">Etapa</div>
+      <div class="cq-etapas">
+        <sc-for list="{{ lead.stages }}" as="g" hint-placeholder-count="7">
+          <button class="isr-botao cq-etapa" style="--cor: {{ g.cor }};" aria-pressed="{{ g.on }}" onclick="{{ g.onPick }}">{{ g.label }}</button>
+        </sc-for>
+      </div>
+
               <!-- CONTRATO SEM CONDIÇÕES REGISTRADAS -->
               <sc-if value="{{ lead.faltamCondicoes }}">
                 <div style="background: var(--color-bg-default); border: 1px solid var(--color-warning-light); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -377,89 +413,53 @@
                 </div>
               </sc-if>
 
-              <!-- MOTIVO DE PERDA -->
-              <sc-if value="{{ lead.perdendo }}">
-                <div style="background: var(--color-error-light); border: 1px solid var(--color-error-light); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
-                  <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-error); font-weight: 600; margin-bottom: 10px;">Motivo da perda</div>
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <sc-for list="{{ lead.motivosOpts }}" as="mo" hint-placeholder-count="6">
-                      <button class="isr-botao isr-botao--pilula" onclick="{{ mo.onClick }}" style="border: 1px solid var(--color-error); background: var(--color-neutral-0); color: var(--color-error); font-size: 11px; padding: 7px 14px">{{ mo.label }}</button>
-                    </sc-for>
-                    <button class="isr-botao isr-botao--texto" onclick="{{ lead.onPerderCancela }}" style="color: var(--color-tertiary-500); font-size: 11px; padding: 7px 8px">cancelar</button>
-                  </div>
-                </div>
-              </sc-if>
+      <!-- CONTATO -->
+      <div class="cq-lbl">Contato e preferências</div>
+      <dl class="cq-kv">
+        <sc-for list="{{ lead.kv }}" as="kv" hint-placeholder-count="6"><div><dt>{{ kv.k }}</dt><dd>{{ kv.v }}</dd></div></sc-for>
+      </dl>
+      <sc-if value="{{ lead.temInscricao }}">
+        <div class="cq-lbl">Ficha da inscrição</div>
+        <dl class="cq-kv">
+          <sc-for list="{{ lead.inscricao }}" as="iq" hint-placeholder-count="3"><div><dt>{{ iq.rotulo }}</dt><dd>{{ iq.valor }}</dd></div></sc-for>
+        </dl>
+      </sc-if>
 
-              <!-- RODAPÉ DE AÇÕES -->
-              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--color-button-secondary); padding-top: 14px;">
-                <button class="isr-botao isr-botao--pilula" onclick="{{ lead.onRegistrar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 12px; padding: 9px 16px">Registrar contato</button>
-                <sc-if value="{{ lead.semReuniao }}">
-                  <button class="isr-botao isr-botao--pilula" onclick="{{ lead.onAgendar }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 12px; padding: 9px 16px">Marcar conversa</button>
-                </sc-if>
-                <sc-if value="{{ lead.temReuniao }}">
-                  <span class="isr-selo" style="background: rgba(224,120,86,0.12); color: var(--color-error); font-size: 11px; padding: 8px 14px">Reunião {{ lead.reuniaoInfo }}</span>
-                  <a href="{{ lead.gcalReuniao }}" target="_blank" rel="noopener" style="text-decoration: none; border: 1px solid var(--color-primary-100); color: var(--color-primary-500); font-size: 12px; font-weight: 600; padding: 9px 16px; border-radius: 999px;">Google Agenda</a>
-                  <a href="{{ lead.waReuniao }}" target="_blank" rel="noopener" style="text-decoration: none; border: 1px solid var(--color-primary-100); color: var(--color-primary-500); font-size: 12px; font-weight: 600; padding: 9px 16px; border-radius: 999px;">Enviar convite</a>
-                  <button class="isr-botao isr-botao--pilula" onclick="{{ lead.onReuniaoFeita }}" style="background: var(--color-primary-50); color: var(--color-primary-500); font-size: 12px; padding: 9px 16px">Marcar como feita</button>
-                </sc-if>
-                <button class="isr-botao isr-botao--pilula" onclick="{{ lead.onNegociar }}" style="border: 1px solid {{ lead.condBorda }}; background: {{ lead.condBg }}; color: {{ lead.condFg }}; font-size: 12px; padding: 9px 16px">{{ lead.condLabel }}</button>
-                <a href="{{ lead.matriculaHref }}" style="text-decoration: none; background: var(--color-primary-900); color: var(--color-neutral-0); font-size: 12px; font-weight: 600; padding: 9px 16px; border-radius: 999px; box-shadow: 0 3px 0 var(--color-primary-950);">Matricular</a>
-                <span style="flex: 1;"></span>
-                <button class="isr-botao isr-botao--texto" onclick="{{ lead.onMarcarPerdido }}" style="color: var(--color-tertiary-500); font-size: 12px; padding: 9px 6px">Marcar perdido...</button>
-                <a href="{{ lead.perfilHref }}" style="text-decoration: none; color: var(--color-primary-900); font-size: 12px; font-weight: 600; padding: 9px 6px;">Editar</a>
-                <button class="isr-botao isr-botao--texto" onclick="{{ lead.onExcluir }}" style="color: var(--color-error); font-size: 12px; padding: 9px 6px">Excluir</button>
-              </div>
-
-              </div>
-            </sc-if>
-          </div>
+      <!-- ATIVIDADE -->
+      <div class="cq-lbl">Atividade</div>
+      <input class="isr-campo" ref="{{ lead.noteRef }}" placeholder="Adicionar nota · Enter salva" aria-label="Adicionar nota" onkeydown="{{ lead.onNoteKey }}" style="width: 100%; font-size: 15px; padding: 12px 14px;" />
+      <ul class="cq-hist">
+        <sc-for list="{{ lead.historico }}" as="h" hint-placeholder-count="3">
+          <li><span class="cq-pt" style="background: {{ h.dot }};"></span><span><b>{{ h.data }}</b> · {{ h.texto }}</span></li>
         </sc-for>
-        <!-- PAGINAÇÃO -->
-        <sc-if value="{{ pgPrecisa }}">
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 4px 2px 0;">
-            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-              <sc-for list="{{ pgBotoes }}" as="pb" hint-placeholder-count="7">
-                <button class="isr-botao isr-botao--pilula" onclick="{{ pb.onClick }}" style="min-width: 34px; padding: 7px 11px; font-size: 13px; background: {{ pb.bg }}; color: {{ pb.fg }}; cursor: {{ pb.cursor }}">{{ pb.label }}</button>
-              </sc-for>
-            </div>
-            <span style="flex: 1; min-width: 4px;"></span>
-            <span style="font-size: 12px; color: var(--color-tertiary-500);">mostrar</span>
-            <select class="isr-campo" onchange="{{ pgOnPorPagina }}" style="border-radius: 999px; padding: 7px 10px; font-size: 12.5px">
-              <sc-for list="{{ pgOpcoes }}" as="po" hint-placeholder-count="4"><option value="{{ po.id }}" selected="{{ po.sel }}">{{ po.label }}</option></sc-for>
-            </select>
-            <span style="font-size: 12px; color: var(--color-tertiary-500);">por página · {{ pgResumo }}</span>
-          </div>
-        </sc-if>
-      </div>
+      </ul>
 
-      <!-- REATIVAÇÃO -->
-      <div style="margin-top: 34px;">
-        <div style="font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--color-tertiary-500); margin-bottom: 4px;">Reativação · ex-alunas recuperáveis</div>
-        <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--color-tertiary-500);">Ex-alunas marcadas como recuperáveis no encerramento aparecem aqui.</p>
-        <div class="isr-cartao" style="border-radius: 12px; overflow: hidden">
-          <sc-for list="{{ reativacao }}" as="ex" hint-placeholder-count="2">
-            <div style="display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--color-button-secondary);">
-              <div style="flex: 1; min-width: 0;">
-                <a href="{{ ex.perfilHref }}" style="font-size: 13.5px; font-weight: 600; color: var(--color-primary-900); text-decoration: none; border-bottom: 1px solid rgba(22,73,81,0.25);">{{ ex.nome }}</a>
-                <div style="font-size: 11.5px; color: var(--color-tertiary-500); margin-top: 2px;">{{ ex.motivo }} · {{ ex.ultimaTurma }}</div>
-              </div>
-              <a href="{{ ex.waLink }}" style="text-decoration: none; background: var(--color-primary-900); color: var(--color-neutral-0); font-size: 11.5px; font-weight: 600; padding: 8px 15px; border-radius: 999px; box-shadow: 0 3px 0 var(--color-primary-950); white-space: nowrap;">Reativar</a>
-              <button class="isr-botao isr-botao--pilula" onclick="{{ ex.onExcluir }}" title="Exclui a lead e todos os dados dela, em todos os aparelhos" style="border: 1px solid {{ ex.excluirBorda }}; background: {{ ex.excluirBg }}; color: var(--color-error); font-size: 11px; padding: 7px 13px; white-space: nowrap">{{ ex.excluirLabel }}</button>
-            </div>
-          </sc-for>
-        </div>
+      <!-- MAIS AÇÕES -->
+      <div class="cq-lbl">Mais ações</div>
+      <div class="cq-dois">
+        <button class="isr-botao cq-btn-s" onclick="{{ lead.onAgendar }}">{{ lead.conversaLabel }}</button>
+        <button class="isr-botao cq-btn-s" onclick="{{ lead.onNegociar }}">{{ lead.condLabel }}</button>
+        <button class="isr-botao cq-btn-s" onclick="{{ lead.onRegistrar }}">Registrar contato</button>
+        <a class="cq-btn-s" href="{{ lead.matriculaHref }}">Matricular</a>
       </div>
-    </div>
+      <div class="cq-fim">
+        <button class="isr-botao cq-txt cq-txt-bad" onclick="{{ lead.onMarcarPerdido }}">Marcar como perdido</button>
+        <a class="cq-txt" href="{{ lead.perfilHref }}">Ver perfil</a>
+        <button class="isr-botao cq-txt cq-txt-bad" onclick="{{ lead.onExcluir }}">Excluir</button>
+      </div>
+    </aside>
+  </sc-for>
 
-    <p style="margin: 18px 0 0; text-align: right;"><button onclick="{{ resetDemo }}" style="font-family: inherit; border: none; background: transparent; color: var(--color-tertiary-200); font-size: 11px; cursor: pointer;">↺ restaurar dados de demonstração</button></p>
-  </div>
+  <!-- AVISO COM DESFAZER -->
+  <sc-if value="{{ temAviso }}">
+    <div class="cq-aviso" role="status"><span>{{ aviso }}</span><sc-if value="{{ temDesfazer }}"><button class="isr-botao" onclick="{{ onDesfazer }}">Desfazer</button></sc-if></div>
+  </sc-if>
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: &quot;1180px&quot;, &quot;height&quot;: &quot;100vh&quot;}}">
 class Component extends DCLogic {
-  state = { tab: "para_hoje", pagina: 1, porPagina: ISRPaginacao.PADRAO, openId: null, perdendoId: null, matriculandoId: null, agendandoReuniaoId: null, novoLead: false, nlErro: "", linkCopiado: false, tick: 0,
-    sinalRecebido: false, negociandoId: null, pSinalRecebido: false, matriculada: "", erroReuniao: "",
-    selecao: {} };
+  state = { openId: null, colunaToda: {}, ganhandoId: null, aviso: "", perdendoId: null, matriculandoId: null, agendandoReuniaoId: null, novoLead: false, nlErro: "", linkCopiado: false, tick: 0,
+    sinalRecebido: false, negociandoId: null, pSinalRecebido: false, matriculada: "", erroReuniao: "" };
   // inscrição nova que chega pelo cadastro online (puxada a cada 5 min
   // pela camada de dados) redesenha o funil sem precisar recarregar
   _ouvinteNovos = (() => { try { window.addEventListener("isr-dados-novos", () => this.bump()); } catch (e) {} })();
@@ -535,100 +535,283 @@ class Component extends DCLogic {
     return "ISR%20-%20Mensagens%20v3.dc.html?para=" + lead.id + "&tpl=" + this.stageTemplate(lead.estagio);
   }
 
+  // ── arrastar um card de uma etapa para outra ───────────────────
+  // Mouse arrasta direto. No toque, segura ~0,3 s (o card "levanta") e
+  // arrasta; mexer o dedo antes disso é rolagem, não arraste. Perto da
+  // borda o quadro anda sozinho para o lado.
+  _arraste = (() => {
+    try {
+      let D = null, rolar = 0;
+      const comecar = (x, y) => {
+        D.ativo = true;
+        const r = D.el.getBoundingClientRect();
+        D.dx = x - r.left; D.dy = y - r.top;
+        const g = D.el.cloneNode(true);
+        g.classList.add("cq-fantasma"); g.style.width = r.width + "px";
+        g.style.left = r.left + "px"; g.style.top = r.top + "px";
+        document.body.appendChild(g); D.g = g;
+        D.el.classList.add("cq-saindo");
+        const q = document.querySelector(".cq-quadro"); if (q) q.classList.add("cq-arrastando");
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+      };
+      const colunaEm = (x, y) => {
+        D.g.style.display = "none";
+        const el = document.elementFromPoint(x, y);
+        D.g.style.display = "";
+        const c = el && el.closest && el.closest(".cq-col");
+        if (c) return c;
+        // abaixo da coluna também vale: conta a coluna na mesma vertical
+        return [...document.querySelectorAll(".cq-col")].find(k => {
+          const r = k.getBoundingClientRect(); return x >= r.left && x <= r.right; }) || null;
+      };
+      const marcar = (x, y) => {
+        document.querySelectorAll(".cq-alvo").forEach(z => z.classList.remove("cq-alvo"));
+        const c = colunaEm(x, y);
+        D.sobre = c && c.getAttribute("data-etapa") !== D.de ? c.getAttribute("data-etapa") : "";
+        if (D.sobre) c.classList.add("cq-alvo");
+      };
+      const autoRolar = (x, y) => {
+        cancelAnimationFrame(rolar);
+        const q = document.querySelector(".cq-quadro");
+        const vx = x < 48 ? -7 : x > window.innerWidth - 48 ? 7 : 0;
+        const vy = y < 70 ? -8 : y > window.innerHeight - 70 ? 8 : 0;
+        if (!vx && !vy) return;
+        const passo = () => {
+          if (!D || !D.ativo) return;
+          if (q) q.scrollLeft += vx;
+          window.scrollBy(0, vy);
+          marcar(D.lx, D.ly);
+          rolar = requestAnimationFrame(passo);
+        };
+        rolar = requestAnimationFrame(passo);
+      };
+      const soltar = (cancelou) => {
+        if (!D) return;
+        clearTimeout(D.timer); cancelAnimationFrame(rolar);
+        if (D.ativo) {
+          this._engoleClique = true;
+          setTimeout(() => { this._engoleClique = false; }, 60);
+          D.g.remove(); D.el.classList.remove("cq-saindo");
+          document.querySelectorAll(".cq-alvo").forEach(z => z.classList.remove("cq-alvo"));
+          const q = document.querySelector(".cq-quadro"); if (q) q.classList.remove("cq-arrastando");
+          const id = D.id, para = !cancelou && D.sobre;
+          D = null;
+          if (para) this.moverPara(id, para);
+          return;
+        }
+        D = null;
+      };
+      document.addEventListener("pointerdown", (e) => {
+        const c = e.target.closest && e.target.closest(".cq-card");
+        if (!c || e.button > 0) return;
+        D = { id: c.getAttribute("data-lead"), de: c.getAttribute("data-etapa"), el: c,
+          x: e.clientX, y: e.clientY, pid: e.pointerId, tipo: e.pointerType, ativo: false };
+        if (e.pointerType !== "mouse") D.timer = setTimeout(() => { if (D) comecar(D.x, D.y); }, 300);
+      });
+      document.addEventListener("pointermove", (e) => {
+        if (!D || e.pointerId !== D.pid) return;
+        const mov = Math.hypot(e.clientX - D.x, e.clientY - D.y);
+        if (!D.ativo) {
+          if (D.tipo === "mouse" && mov > 6) comecar(e.clientX, e.clientY);
+          else if (D.tipo !== "mouse" && mov > 10) { clearTimeout(D.timer); D = null; return; }
+          if (!D || !D.ativo) return;
+        }
+        D.lx = e.clientX; D.ly = e.clientY;
+        D.g.style.left = (e.clientX - D.dx) + "px"; D.g.style.top = (e.clientY - D.dy) + "px";
+        marcar(e.clientX, e.clientY);
+        autoRolar(e.clientX, e.clientY);
+      });
+      // enquanto arrasta no toque, a página não rola por baixo do dedo
+      document.addEventListener("touchmove", (e) => { if (D && D.ativo) e.preventDefault(); }, { passive: false });
+      document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".cq-card")) e.preventDefault(); });
+      document.addEventListener("pointerup", () => soltar(false));
+      document.addEventListener("pointercancel", () => soltar(true));
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (D && D.ativo) { soltar(true); return; }
+        if (this.state.openId || this.state.novoLead) this.fecharPainel();
+      });
+    } catch (e) {}
+    return true;
+  })();
+
+  fecharPainel() {
+    this.setState({ openId: null, novoLead: false, nlErro: "", perdendoId: null, negociandoId: null,
+      agendandoReuniaoId: null, ganhandoId: null, erroReuniao: "" });
+  }
+
+  avisar(texto, desfazer) {
+    this._desfazer = desfazer || null;
+    clearTimeout(this._avisoTimer);
+    this.setState({ aviso: texto });
+    this._avisoTimer = setTimeout(() => { this._desfazer = null; this.setState({ aviso: "" }); }, 6000);
+  }
+
+  // Conversa marcada, proposta, matrícula e perda pedem informação
+  // (dia e hora, valores, confirmação, motivo): o card não muda de
+  // coluna sozinho, abre o painel no formulário certo. O resto muda
+  // na hora, com Desfazer.
+  moverPara(id, para) {
+    const CRM = window.ISRCRM;
+    const l = CRM.getLead(id);
+    if (!l || l.estagio === para) return;
+    const limpo = { perdendoId: null, negociandoId: null, agendandoReuniaoId: null, ganhandoId: null };
+    if (para === "reuniao") { this.abrirForm(Object.assign(limpo, { openId: id, agendandoReuniaoId: id })); return; }
+    if (para === "contrato") {
+      const prv = CRM.propostaDe(id);
+      this.abrirForm(Object.assign(limpo, { openId: id, negociandoId: id, pSinalRecebido: !!(prv && prv.sinalRecebido) }));
+      return;
+    }
+    if (para === "matriculado") { this.abrirForm(Object.assign(limpo, { openId: id, ganhandoId: id })); return; }
+    if (para === "perdido") { this.abrirForm(Object.assign(limpo, { openId: id, perdendoId: id })); return; }
+    const de = l.estagio;
+    CRM.setStage(id, para);
+    const st = CRM.stageById(para);
+    this.avisar(CRM.firstName(l.nome) + " → " + (st ? st.label : para), () => { CRM.setStage(id, de); });
+    this.bump();
+  }
+
   renderVals() {
     const CRM = window.ISRCRM;
-    if (!CRM) return { tabs: [], leads: [], reativacao: [], vazio: true, temNovas: false };
+    const vazio = { resumo: [], novasLeads: [], colunas: [], painel: [], reativacao: [], reativacaoN: "0",
+      semReativacao: true, dica: "", temAviso: false, aviso: "", temDesfazer: false, onDesfazer: () => {},
+      novoLeadAberto: false, temMatriculada: false };
+    if (!CRM) return vazio;
 
-    const counts = CRM.tabCounts();
-    const active = this.state.tab;
+    const hojeIso = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+    const dias = (isoStr) => { // dias de hoje até a data (negativo = passou)
+      if (!isoStr) return null;
+      const a = new Date(hojeIso + "T00:00:00"), b = new Date(String(isoStr).slice(0, 10) + "T00:00:00");
+      return isNaN(b) ? null : Math.round((b - a) / 86400000);
+    };
+    const TOM = {
+      bad: ["var(--cq-badbg)", "var(--cq-bad)"], warn: ["var(--cq-warnbg)", "var(--cq-warn)"],
+      roxo: ["var(--cq-roxobg)", "var(--cq-roxo)"], n: ["var(--cq-n)", "var(--cq-ink2)"]
+    };
+    // cor de cada etapa: escura o bastante para texto branco por cima
+    const COR = { a_contatar: "var(--color-button-primary)", em_conversa: "var(--color-primary-300)",
+      reuniao: "var(--color-primary-500)", contrato: "var(--color-primary-900)", incompleta: "var(--color-warning)",
+      matriculado: "var(--color-secondary-500)", perdido: "var(--color-tertiary-300)" };
 
-    const tabs = CRM.TABS.map((t, i) => {
-      const on = t.id === active;
+    // o prazo do card: o que está em atraso salta primeiro
+    const prazoDe = (l) => {
+      if (l.estagio === "perdido") return l.motivoPerda ? { tag: l.motivoPerda, tom: "n" } : null;
+      if (l.estagio === "matriculado") return null;
+      if (l.estagio === "reuniao" && l.reuniao && !l.reuniao.feita) {
+        const n = dias(l.reuniao.data);
+        if (n !== null && n < 0) return { tag: "Conversa passou da data", tom: "bad" };
+        return { tag: CRM.ddmm(l.reuniao.data) + (l.reuniao.hora ? " · " + l.reuniao.hora : ""), tom: "roxo" };
+      }
+      const n = dias(l.proximoFollowup);
+      if (n !== null && n < 0) return { tag: (-n) + "d em atraso", tom: "bad" };
+      if (n === 0) return { tag: "Vence hoje", tom: "warn" };
+      return null;
+    };
+    // etiqueta de cada etapa: fundos claros, texto escuro
+    const ETQ = { a_contatar: "color-mix(in srgb, var(--color-button-primary) 26%, white)", em_conversa: "var(--color-primary-50)",
+      reuniao: "var(--color-primary-100)", contrato: "var(--color-info-light)", incompleta: "var(--color-warning-light)",
+      matriculado: "var(--color-secondary-100)", perdido: "var(--color-tertiary-50)" };
+    const RCOR = { bad: "var(--color-error-dark)", hoje: "var(--color-primary-500)", n: "var(--color-tertiary-200)" };
+    // o rodapé discreto do card: atraso, hoje ou a data
+    const rodapeDe = (l) => {
+      if (l.estagio === "perdido") return { txt: l.motivoPerda || "Sem motivo", tom: "n" };
+      if (l.estagio === "matriculado") { const r = String(CRM.relativeDays(l.entrouEm)).toLowerCase(); return { txt: "Entrou " + (/^(hoje|ontem|há)/.test(r) ? r : "há " + r), tom: "n" }; }
+      if (l.estagio === "reuniao" && l.reuniao && !l.reuniao.feita) {
+        const n = dias(l.reuniao.data), h = l.reuniao.hora ? ", " + l.reuniao.hora : "";
+        if (n !== null && n < 0) return { txt: "Conversa passou da data", tom: "bad" };
+        if (n === 0) return { txt: "Hoje" + h, tom: "hoje" };
+        return { txt: CRM.ddmm(l.reuniao.data) + h, tom: "n" };
+      }
+      const n = dias(l.proximoFollowup);
+      if (n === null) return { txt: "Sem data", tom: "n" };
+      if (n < 0) return { txt: (-n) + "d em atraso", tom: "bad" };
+      if (n === 0) return { txt: "Hoje", tom: "hoje" };
+      if (n === 1) return { txt: "Amanhã", tom: "n" };
+      return { txt: CRM.ddmm(l.proximoFollowup), tom: "n" };
+    };
+    const cadDe = (l) => CRM.cadenciaLeadDe ? CRM.cadenciaLeadDe(CRM.getPessoa(l.id)) : { ativa: false };
+    // a próxima coisa a fazer com o lead, em uma linha
+    const passoDe = (l) => {
+      if (l.estagio === "a_contatar") {
+        const cl = cadDe(l);
+        if (cl.ativa && cl.proximo) return cl.proximo.titulo + " · " + cl.proximo.n + " de " + cl.total;
+        if (cl.ativa && cl.concluida) return "Sequência concluída · sem resposta";
+        return "Fazer o primeiro contato";
+      }
+      if (l.estagio === "em_conversa") return l.proximoFollowup ? "Retomar a conversa em " + CRM.ddmm(l.proximoFollowup) : "Combinar o próximo passo";
+      if (l.estagio === "reuniao") return l.reuniao && !l.reuniao.feita ? "Fazer a conversa de matrícula" : "Marcar a conversa";
+      if (l.estagio === "contrato") return CRM.propostaDe(l.id) ? "Confirmar o pagamento" : "Registrar as condições";
+      if (l.estagio === "incompleta") return "Lembrar de concluir a inscrição";
+      return "";
+    };
+
+    const abrir = (id) => {
+      if (this._engoleClique) return;
+      this.setState({ openId: id, perdendoId: null, negociandoId: null, agendandoReuniaoId: null, ganhandoId: null, novoLead: false });
+    };
+
+    // ── colunas ──
+    const todos = CRM.getLeads();
+    const ordem = CRM.ORDEM_QUADRO || CRM.STAGES.map(s => s.id);
+    const LIMITE = { matriculado: 6, perdido: 6 };
+    const colunas = ordem.map(sid => {
+      const st = CRM.stageById(sid) || { label: sid };
+      const fechada = sid === "matriculado" || sid === "perdido";
+      let lista = todos.filter(l => l.estagio === sid);
+      // abertas: o que vence primeiro em cima; fechadas: as mais recentes
+      lista.sort((a, b) => fechada
+        ? String(b.entrouEm || "").localeCompare(String(a.entrouEm || ""))
+        : (dias(a.proximoFollowup) === null ? 9999 : dias(a.proximoFollowup)) - (dias(b.proximoFollowup) === null ? 9999 : dias(b.proximoFollowup))
+          || String(b.entrouEm || "").localeCompare(String(a.entrouEm || "")));
+      const lim = this.state.colunaToda[sid] ? 9999 : (LIMITE[sid] || 25);
+      const mostrados = lista.slice(0, lim);
+      const cards = mostrados.map(l => {
+        const pz = prazoDe(l);
+        // em cima, a etiqueta colorida da etapa (e a marca do lead, se houver)
+        const tags = [{ txt: st.label, bg: ETQ[sid] || TOM.n[0], fg: "var(--color-primary-900)" }];
+        if (l.badge) tags.push({ txt: l.badge, bg: TOM.n[0], fg: TOM.n[1] });
+        const sub = [l.canal && l.canal !== "—" ? l.canal : "", l.nivel && l.nivel !== "—" ? l.nivel : ""].filter(Boolean).join(" · ");
+        const rd = rodapeDe(l);
+        return {
+          id: l.id, nome: l.nome, sub, tags, rod: rd.txt, rodCor: RCOR[rd.tom], rodTxtCor: rd.tom === "bad" ? "var(--color-error-dark)" : "inherit",
+          aria: l.nome + ", " + st.label + (pz ? ", " + pz.tag : ""),
+          onAbrir: () => abrir(l.id)
+        };
+      });
+      const resto = lista.length - mostrados.length;
       return {
-        label: t.label, count: counts[t.id],
-        onClick: () => this.setState({ tab: t.id, pagina: 1, openId: null, perdendoId: null, matriculandoId: null }),
-        bg: on ? "var(--color-neutral-0)" : "var(--color-button-secondary)",
-        fg: on ? "var(--color-primary-900)" : "var(--color-tertiary-500)",
-        border: on ? "transparent" : "transparent",
-        weight: on ? 600 : 500,
-        countFg: on ? "var(--color-tertiary-500)" : "var(--color-tertiary-300)",
-        ml: t.id === "matriculados" ? "18px" : "0" // separador visual do grupo fechado
+        id: sid, label: st.label, curto: st.short || st.label, cor: COR[sid] || "var(--color-tertiary-300)", n: String(lista.length), cards,
+        vazia: lista.length === 0,
+        temMais: resto > 0 || (!!this.state.colunaToda[sid] && lista.length > (LIMITE[sid] || 25)),
+        maisLabel: resto > 0 ? "Mostrar mais " + resto : "Mostrar menos",
+        onMais: () => this.setState(s => ({ colunaToda: Object.assign({}, s.colunaToda, { [sid]: !s.colunaToda[sid] }) }))
       };
     });
 
-    const rawLeads = CRM.leadsForTab(active);
+    // ── painel do lead aberto ──
     const openId = this.state.openId;
-
-    const leads = rawLeads.map(l => {
+    const aberto = openId ? CRM.getLead(openId) : null;
+    const painel = [];
+    if (aberto) {
+      const l = aberto;
       const stage = CRM.stageById(l.estagio) || CRM.STAGES[0];
-      const open = l.id === openId;
-      const warn = CRM.isStale(l.entrouEm);
-      const badgeIncompleta = l.estagio === "incompleta";
-
-      // Contrato, matrícula, reunião e perda abrem um formulário: são
-      // intenções, não mudanças. O estágio só muda quando o formulário
-      // confirma — senão a lista mostra "Matriculada" para quem continua
-      // lead, e quem fechou o formulário sai achando que matriculou.
-      const mudarEstagio = (val) => {
-        const abreFormulario = { reuniao: 1, contrato: 1, matriculado: 1, perdido: 1 };
-        if (abreFormulario[val]) {
-          const prv = CRM.propostaDe(l.id);
-          if (val === "reuniao") {
-            // reunião sem dia e hora não vai para agenda nenhuma
-            this.abrirForm({ openId: l.id, agendandoReuniaoId: l.id,
-              negociandoId: null, matriculandoId: null, perdendoId: null });
-          } else if (val === "contrato") {
-            this.abrirForm({ openId: l.id, negociandoId: l.id, matriculandoId: null,
-              perdendoId: null, pSinalRecebido: !!(prv && prv.sinalRecebido) });
-          } else if (val === "matriculado") {
-            // matrícula tem tela própria: os dados não cabem num formulário
-            // espremido dentro do card, entre histórico, notas e origem
-            window.location.href = "ISR%20-%20Matr%C3%ADcula%20v3.dc.html?id=" + l.id;
-          } else {
-            this.setState({ openId: l.id, perdendoId: l.id, matriculandoId: null, negociandoId: null });
-          }
-          return;
-        }
-        CRM.setStage(l.id, val); this.bump();
-      };
-
-      const out = {
-        id: l.id, nome: l.nome, telefone: l.telefone || "—",
-        badge: l.badge || "", canal: l.canal || "—",
-        badgeBg: badgeIncompleta ? "var(--color-warning-light)" : "var(--color-info)",
-        badgeFg: badgeIncompleta ? "var(--color-warning)" : "var(--color-info)",
-        stageColor: stage.color,
-        entrouRel: CRM.relativeDays(l.entrouEm), entrouWarn: warn ? "· parado" : "",
-        entrouColor: warn ? "var(--color-error)" : "var(--color-primary-800)",
-        turmaLabel: l.turma || "—",
-        open: open,
+      const out = { id: l.id, nome: l.nome, primeiroNome: CRM.firstName(l.nome), badge: l.badge || "",
+        cor: COR[l.estagio] || "var(--color-tertiary-300)", stageLabel: stage.label,
         perfilHref: "ISR%20-%20Perfil%20v3.dc.html?id=" + l.id,
-        marcado: !!this.state.selecao[l.id],
-        // o clique no quadradinho não pode abrir/fechar o card da linha
-        onMarcar: (e) => {
-          e.stopPropagation();
-          const sel = Object.assign({}, this.state.selecao);
-          if (sel[l.id]) delete sel[l.id]; else sel[l.id] = true;
-          this.setState({ selecao: sel });
-        },
-        onNomeClick: (e) => e.stopPropagation(),
-        onSelClick: (e) => e.stopPropagation(),
-        onToggle: () => this.setState({ openId: open ? null : l.id, perdendoId: null, matriculandoId: null, negociandoId: null }),
-        // a conversa marcada aparece na linha, aberta ou fechada.
-        // com hora, nos dois fusos — evita o "era 14h de onde?"
         temReuniao: !!(l.reuniao && !l.reuniao.feita),
         reuniaoInfo: l.reuniao ? (CRM.ddmm(l.reuniao.data)
           + (l.reuniao.hora ? " · " + (CRM.horaBRNL ? CRM.horaBRNL(l.reuniao.data, l.reuniao.hora) : l.reuniao.hora) : "")) : "",
-        // o estágio, como no v5: o nome na linha e os chips no painel
-        stageLabel: stage.label,
-        stages: CRM.STAGES.map(st => ({
-          label: st.label,
-          bg: st.id === l.estagio ? "var(--color-primary-900)" : "var(--color-neutral-0)",
-          fg: st.id === l.estagio ? "var(--color-neutral-0)" : "var(--color-primary-900)",
-          onPick: () => mudarEstagio(st.id)
-        }))
+        onFechar: () => this.fecharPainel()
       };
-      if (open) {
+      const pz = prazoDe(l);
+      out.tag = pz ? pz.tag : ""; out.tagBg = pz ? TOM[pz.tom][0] : ""; out.tagFg = pz ? TOM[pz.tom][1] : "";
+      out.stages = ordem.map(sid => {
+        const st = CRM.stageById(sid) || { label: sid };
+        return { label: st.label, cor: COR[sid], on: sid === l.estagio ? "true" : "false",
+          onPick: () => this.moverPara(l.id, sid) };
+      });
+      out.ganhando = this.state.ganhandoId === l.id;
+      out.onGanharCancela = () => this.setState({ ganhandoId: null });
         const pr = CRM.propostaDe(l.id);
         out.email = l.email || "—";
         out.horarios = l.horarios || "—";
@@ -647,7 +830,12 @@ class Component extends DCLogic {
             : { rotulo: "", valor: t };
         });
         out.waStageLink = this.waForStage(l);
-        out.followupInfo = l.proximoFollowup ? ("Próximo follow-up: " + CRM.ddmm(l.proximoFollowup) + " (" + CRM.relativeDays(l.proximoFollowup) + ")") : "";
+        out.followupInfo = l.proximoFollowup ? (function () {
+          const d = new Date(String(l.proximoFollowup).slice(0, 10) + "T00:00:00"), h = new Date(); h.setHours(0, 0, 0, 0);
+          const n = Math.round((d - h) / 86400000);
+          return "Próximo contato: " + CRM.ddmm(l.proximoFollowup) + (n === 0 ? " · hoje" : n === 1 ? " · amanhã"
+            : n < 0 ? " · venceu há " + (-n) + (n === -1 ? " dia" : " dias") : " · em " + n + " dias");
+        })() : "";
         out.followups = CRM.followupPresets().map(f => ({
           label: f.label, onClick: () => { CRM.setFollowup(l.id, f.iso, f.label); this.bump(); }
         }));
@@ -781,22 +969,58 @@ class Component extends DCLogic {
         })).concat([{ id: "particular",
           sel: pr && pr.turmaId ? pr.turmaId === "particular" : /^particular/i.test(turmaPretendida),
           label: "Particular · aula individual" }]);
+      // próximo passo: o título da cadência, com a barrinha dos passos
+      const cl = cadDe(l);
+      const fechadaL = l.estagio === "matriculado" || l.estagio === "perdido";
+      out.temPasso = !fechadaL;
+      out.passoRotulo = l.estagio === "a_contatar" && cl.ativa ? "Próximo passo · cadência de follow-up" : "Próximo passo";
+      out.passoTitulo = passoDe(l) || "Enviar mensagem";
+      out.temSteps = l.estagio === "a_contatar" && !!cl.ativa;
+      out.steps = Array.from({ length: cl.total || 4 }, (_, i) => ({ cls: i < (cl.feitos || 0) ? "f" : "" }));
+      out.stepsAria = (cl.feitos || 0) + " de " + (cl.total || 4) + " passos feitos";
+      out.semReuniaoNoPasso = !out.temReuniao;
+      if (l.estagio === "a_contatar" && cl.ativa && cl.proximo) {
+        out.waStageLink = "ISR%20-%20Mensagens%20v3.dc.html?para=" + l.id + "&tpl=" + cl.proximo.tpl;
       }
-      return out;
-    });
+      out.onFeito = () => {
+        if (l.estagio === "a_contatar" && cl.ativa && !cl.concluida) {
+          const nv = CRM.avancarCadenciaLead(l.id);
+          const p = CRM.getPessoa(l.id) || {};
+          this.avisar(nv.concluida ? "Sequência concluída" : "Passo " + nv.feitos + " de " + nv.total + " feito · próximo em " + CRM.ddmm(p.proximoFollowup));
+        } else {
+          CRM.registrarContato(l.id);
+          this.avisar("Contato registrado");
+        }
+        this.bump();
+      };
+      out.onAdiar = () => {
+        const d = new Date(hojeIso + "T00:00:00"); d.setDate(d.getDate() + 1);
+        const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        CRM.setFollowup(l.id, iso, "adiado");
+        this.avisar("Adiado para amanhã");
+        this.bump();
+      };
+      out.conversaLabel = out.temReuniao ? "Remarcar conversa" : "Marcar conversa";
+      out.onAgendar = () => this.abrirForm({ agendandoReuniaoId: l.id, negociandoId: null, perdendoId: null, ganhandoId: null });
+      out.onMarcarPerdido = () => this.abrirForm({ perdendoId: l.id, negociandoId: null, agendandoReuniaoId: null, ganhandoId: null });
+      out.condLabel = CRM.propostaDe(l.id) ? "Alterar proposta" : "Registrar proposta";
+      out.ganharComProposta = CRM.propostaDe(l.id) ? " e a proposta combinada" : "";
+      out.kv = [
+        ["WhatsApp", l.telefone || "—"], ["E-mail", l.email || "—"], ["Nível", l.nivel || "—"],
+        ["Horários", l.horarios || "—"], ["Quer começar", l.querComecar || "—"], ["Turma de interesse", l.turma || "—"],
+        ["Origem", [l.canal, l.origemDetalhe].filter(x => x && x !== "—").join(" · ") || "—"],
+        ["Veio de", l.veioDe || "—"], ["Entrou por", l.entrouPor || "—"],
+        ["Entrou", CRM.ddmm(l.entrouEm) ? CRM.ddmm(l.entrouEm) + " · " + String(CRM.relativeDays(l.entrouEm)).toLowerCase() : "—"]
+      ].filter(([k, v]) => v !== "—" || ["WhatsApp", "E-mail", "Nível"].indexOf(k) >= 0).map(([k, v]) => ({ k, v }));
+      out.inscricao = (out.inscricao || []).map(x => ({ rotulo: x.rotulo || "Resposta", valor: x.valor }));
+      painel.push(out);
+    }
 
-    // O aviso mostra QUEM entrou e leva direto ao card: "2 novas — abrir o
-    // funil" mandava procurar numa aba onde elas podiam nem estar.
-    const stageTab = { a_contatar: "a_contatar", em_conversa: "em_conversa", reuniao: "reuniao",
-      contrato: "contrato", incompleta: "incompletas", matriculado: "matriculados", perdido: "perdidos" };
-    const novasLeadsRaw = CRM.getLeads().filter(l => l.status === "lead" && CRM.relativeDays(l.entrouEm) === "Hoje");
-    const novasLeads = novasLeadsRaw.map(l => ({
-      nome: l.nome,
-      onAbrir: () => this.setState({ tab: stageTab[l.estagio] || "a_contatar", openId: l.id,
-        perdendoId: null, matriculandoId: null, agendandoReuniaoId: null })
-    }));
-    const novas = novasLeadsRaw.length;
+    // ── novas inscrições de hoje: o nome leva direto ao card ──
+    const novasLeads = todos.filter(l => l.status === "lead" && CRM.relativeDays(l.entrouEm) === "Hoje")
+      .map(l => ({ nome: l.nome, onAbrir: () => abrir(l.id) }));
 
+    // ── reativação ──
     const reativacao = CRM.REATIVACAO.map(ex => {
       // excluir direto da lista, em dois cliques — mesma exclusão do
       // Perfil: os dados somem e o apagamento vale em todos os aparelhos
@@ -806,8 +1030,6 @@ class Component extends DCLogic {
         perfilHref: "ISR%20-%20Perfil%20v3.dc.html?id=" + ex.id,
         waLink: "ISR%20-%20Mensagens%20v3.dc.html?para=" + ex.id + "&tpl=renov_abrir",
         excluirLabel: confirmando ? "Confirmar exclusão" : "Excluir",
-        excluirBorda: confirmando ? "var(--color-error)" : "transparent",
-        excluirBg: confirmando ? "var(--color-error-light)" : "var(--color-button-secondary)",
         onExcluir: () => {
           if (!confirmando) { this.setState({ confirmandoExcluirEx: ex.id }); return; }
           CRM.apagarPessoa(ex.id, "excluída pela lista de reativação");
@@ -817,92 +1039,33 @@ class Component extends DCLogic {
       };
     });
 
-    // conversas de matrícula: o termômetro da agenda do comercial
-    // a lista vira página: um estágio com dezenas de leads é rolagem
-    const pg = ISRPaginacao.fatiar(leads, this.state.pagina, this.state.porPagina,
-      (n, porPagina) => this.setState(porPagina === undefined
-        ? { pagina: n } : { pagina: n, porPagina }));
-
+    // ── resumo do topo ──
+    const abertos = todos.filter(l => l.estagio !== "perdido" && l.estagio !== "matriculado");
+    const paraHoje = abertos.filter(l => { const n = dias(l.proximoFollowup); return n !== null && n <= 0 && l.estagio !== "incompleta"; });
+    const atrasados = paraHoje.filter(l => dias(l.proximoFollowup) < 0);
     const reu = CRM.reunioesResumo(30);
-    const reuNumeros = [
-      { valor: String(reu.marcadas.length), label: reu.marcadas.length === 1 ? "marcada" : "marcadas", cor: "#6b5b95" },
-      { valor: String(reu.feitas.length), label: reu.feitas.length === 1 ? "feita" : "feitas", cor: "var(--color-primary-500)" },
-      { valor: String(reu.converteu), label: reu.converteu === 1 ? "convertida em matrícula" : "convertidas em matrícula", cor: "var(--color-success)" },
-      { valor: reu.feitas.length ? reu.taxa + "%" : "—", label: "de conversão", cor: "var(--color-tertiary-500)" }
-    ].concat(reu.vencidas.length
-      ? [{ valor: String(reu.vencidas.length), label: reu.vencidas.length === 1 ? "com data vencida" : "com data vencida", cor: "var(--color-error)" }]
-      : []);
-    const reuProximas = reu.vencidas.map(r => ({ r, atrasada: true }))
-      .concat(reu.marcadas.map(r => ({ r, atrasada: false })))
-      .slice(0, 6)
-      .map(x => ({
-        label: CRM.ddmm(x.r.data) + (x.r.hora ? " " + x.r.hora : "") + " · " + CRM.firstName(x.r.nome),
-        href: "ISR%20-%20Perfil%20v3.dc.html?id=" + x.r.pessoaId,
-        bg: x.atrasada ? "rgba(207,107,92,0.12)" : "rgba(107,91,149,0.11)",
-        cor: x.atrasada ? "var(--color-error)" : "#6b5b95",
-        // conversa que passou da data se resolve aqui mesmo: aconteceu →
-        // feita; virou matrícula, o sistema marca sozinho na matrícula
-        podeFeita: x.atrasada,
-        onFeita: () => { CRM.marcarReuniaoFeita(x.r.pessoaId); this.bump(); }
-      }));
+    // uma linha de texto; só o que está atrasado tem cor
+    const NEUTRO = "var(--color-primary-800)", ATRASO = "var(--color-error-dark)";
+    const resumo = [{ label: paraHoje.length + " para hoje", bg: "transparent", fg: NEUTRO }]
+      .concat(atrasados.length ? [{ label: atrasados.length + " em atraso", bg: "transparent", fg: ATRASO }] : [])
+      .concat(reu.marcadas.length ? [{ label: reu.marcadas.length + (reu.marcadas.length === 1 ? " conversa marcada" : " conversas marcadas"), bg: "transparent", fg: NEUTRO }] : [])
+      .concat(reu.vencidas.length ? [{ label: reu.vencidas.length + (reu.vencidas.length === 1 ? " conversa passou da data" : " conversas passaram da data"), bg: "transparent", fg: ATRASO }] : [])
+      .concat([{ label: "Conversão em 30 dias: " + (reu.feitas.length ? reu.taxa + "%" : "—"), bg: "transparent", fg: NEUTRO }]);
 
-    // ── ATIVIDADE ─────────────────────────────────────────────────
-    //
-    // O calendário do comercial vive aqui, não numa aba separada: é a
-    // mesma informação do funil, olhada por data em vez de por estágio.
-
-    // ── SELEÇÃO EM MASSA ──────────────────────────────────────────
-    //
-    // Limpar leads que entraram errado era um por um. O quadradinho marca
-    // vários; a barra apaga ou muda o estágio de todos de uma vez.
-    const selIds = rawLeads.filter(l => this.state.selecao[l.id]).map(l => l.id);
-    const selCount = selIds.length;
-    const todosMarcados = rawLeads.length > 0 && selCount === rawLeads.length;
-    const onSelTodos = () => {
-      const sel = {};
-      if (!todosMarcados) rawLeads.forEach(l => { sel[l.id] = true; });
-      this.setState({ selecao: sel });
-    };
-    const onSelLimpar = () => this.setState({ selecao: {} });
-    const onSelApagar = () => {
-      if (!selCount) return;
-      const q = selCount === 1 ? "Excluir 1 lead? Esta ação não pode ser desfeita."
-        : "Excluir " + selCount + " leads? Esta ação não pode ser desfeita.";
-      if (!confirm(q)) return;
-      selIds.forEach(id => CRM.deleteLead(id));
-      this.setState({ selecao: {}, openId: null });
-    };
-    // reunião, contrato, matrícula e perda pedem formulário (dia e hora,
-    // turma, motivo) — não dá para aplicar em bloco sem essa informação
-    const abreForm = { reuniao: 1, contrato: 1, matriculado: 1, perdido: 1 };
-    const selStageOpts = [{ id: "", label: "Mudar estágio de todos…" }]
-      .concat(CRM.STAGES.filter(s => !abreForm[s.id]).map(s => ({ id: s.id, label: s.label })));
-    const onSelStage = (e) => {
-      const v = e.target.value;
-      if (!v || !selCount) return;
-      selIds.forEach(id => CRM.setStage(id, v));
-      this.setState({ selecao: {} });
-    };
+    const toque = (() => { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })();
 
     return {
-      selCount, temSelecao: selCount > 0, todosMarcados,
-      selResumo: selCount + (selCount === 1 ? " lead selecionado" : " leads selecionados"),
-      selApagarLabel: selCount === 1 ? "Apagar este lead" : "Apagar estes " + selCount + " leads",
-      onSelTodos, onSelLimpar, onSelApagar, selStageOpts, onSelStage,
-      tabs, reativacao,
-      leads: pg.itens, temLeads: leads.length > 0,
-      pgPrecisa: pg.precisa, pgBotoes: pg.botoes, pgOpcoes: pg.opcoes,
-      pgResumo: pg.resumo, pgOnPorPagina: pg.onPorPagina,
-      reuNumeros, reuProximas, temReuProximas: reuProximas.length > 0,
-      vazio: rawLeads.length === 0,
-      temNovas: novas > 0,
+      resumo, novasLeads, colunas, painel,
+      dica: toque ? "Segure um card e arraste para outra coluna para mudar de etapa. Perto da borda, o quadro rola automaticamente."
+        : "Arraste um card para outra coluna para mudar de etapa. Toque no card para ver tudo do lead.",
+      reativacao, reativacaoN: String(reativacao.length), semReativacao: reativacao.length === 0,
+      temAviso: !!this.state.aviso, aviso: this.state.aviso || "", temDesfazer: !!this._desfazer,
+      onDesfazer: () => { const f = this._desfazer; this._desfazer = null; clearTimeout(this._avisoTimer); if (f) f(); this.setState({ aviso: "" }); },
       temMatriculada: !!this.state.matriculada,
       matriculadaTexto: this.state.matriculada
         ? this.state.matriculada + " foi matriculada. Já consta em Alunas, na turma escolhida, com o contrato e o onboarding criados."
         : "",
-      novasCount: novas, novasLeads,
-      novasLabel: novas === 1 ? "nova inscrição hoje" : "novas inscrições hoje",
-      resetDemo: () => { CRM.resetDemo(); this.setState({ openId: null, tab: "para_hoje" }); },
+      resetDemo: () => { CRM.resetDemo(); this.setState({ openId: null }); },
       linkCadastroLabel: this.state.linkCopiado ? "Link copiado" : "Link de cadastro",
       onLinkCadastro: () => {
         const b = CRM.backendUrl();
@@ -923,7 +1086,7 @@ class Component extends DCLogic {
       // novo lead manual
       novoLeadAberto: this.state.novoLead,
       nlErro: this.state.nlErro,
-      onNovoLead: () => this.setState({ novoLead: true, nlErro: "" }),
+      onNovoLead: () => this.setState({ novoLead: true, nlErro: "", openId: null }),
       onCancelarNovoLead: () => this.setState({ novoLead: false, nlErro: "" }),
       nlNomeRef: this.nlNomeRef, nlZapRef: this.nlZapRef, nlEmailRef: this.nlEmailRef,
       nlCanalRef: this.nlCanalRef, nlNivelRef: this.nlNivelRef, nlHorariosRef: this.nlHorariosRef,
@@ -934,7 +1097,8 @@ class Component extends DCLogic {
         if (!nome || !zap) { this.setState({ nlErro: "Nome e WhatsApp são obrigatórios." }); return; }
         CRM.novaPessoa({ nome: nome, whatsapp: zap, email: v(this.nlEmailRef),
           canal: v(this.nlCanalRef), nivel: v(this.nlNivelRef), horarios: v(this.nlHorariosRef) });
-        this.setState({ novoLead: false, nlErro: "", tab: "a_contatar" });
+        this.setState({ novoLead: false, nlErro: "" });
+        this.avisar(nome + " entrou em Novo");
       }
     };
   }

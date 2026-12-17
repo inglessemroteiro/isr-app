@@ -24,13 +24,17 @@
   // ── ESTÁGIOS DO FUNIL (leads) ─────────────────────────────────
   var STAGES = [
     { id: "incompleta", label: "Inscrição incompleta", short: "Incompletas", color: "#d4a574", bg: "rgba(212,165,116,0.16)" },
-    { id: "a_contatar", label: "A contatar", short: "A contatar", color: "#e07856", bg: "rgba(224,120,86,0.14)" },
+    { id: "a_contatar", label: "Novo", short: "Novos", color: "#e07856", bg: "rgba(224,120,86,0.14)" },
     { id: "em_conversa", label: "Em conversa", short: "Em conversa", color: "#2a9d8f", bg: "rgba(42,157,143,0.14)" },
-    { id: "reuniao", label: "Reunião marcada", short: "Reunião", color: "#6b5b95", bg: "rgba(107,91,149,0.14)" },
+    { id: "reuniao", label: "Conversa marcada", short: "Conversa marcada", color: "#6b5b95", bg: "rgba(107,91,149,0.14)" },
     { id: "contrato", label: "Proposta enviada", short: "Proposta", color: "#348a8e", bg: "rgba(52,138,142,0.14)" },
-    { id: "matriculado", label: "Fechado · matriculada", short: "Fechados", color: "#5a9e4b", bg: "rgba(90,158,75,0.16)" },
+    { id: "matriculado", label: "Matriculada", short: "Matriculadas", color: "#5a9e4b", bg: "rgba(90,158,75,0.16)" },
     { id: "perdido", label: "Perdido", short: "Perdidos", color: "#9b8b7e", bg: "rgba(155,139,126,0.16)" }
   ];
+  // ordem do quadro do CRM: o caminho do lead, da esquerda para a direita.
+  // A inscrição incompleta fica depois da proposta: é quem começou a se
+  // inscrever sozinha e parou no meio.
+  var ORDEM_QUADRO = ["a_contatar", "em_conversa", "reuniao", "contrato", "incompleta", "matriculado", "perdido"];
 
   var TABS = [
     { id: "para_hoje", label: "Para hoje", smart: true },
@@ -21218,7 +21222,7 @@
   // ── API PÚBLICA ───────────────────────────────────────────────
   window.ISRCRM = {
     // constantes
-    STAGES: STAGES, TABS: TABS, CANAIS: CANAIS, get TEMPLATES() { return templatesMerged(); },
+    STAGES: STAGES, ORDEM_QUADRO: ORDEM_QUADRO, TABS: TABS, CANAIS: CANAIS, get TEMPLATES() { return templatesMerged(); },
     MOTIVOS_PERDA: MOTIVOS_PERDA, STATUS_META: STATUS_META, PERFIS: PERFIS,
     MESES_COBRANCA: MESES_COBRANCA, COBRANCA_STATUS_META: COBRANCA_STATUS_META,
     RENOV_ESTAGIOS: RENOV_ESTAGIOS, get UNITS() { return turmasLista(); }, get METAS() { return metasAtuais(); }, setMetas: setMetas,
