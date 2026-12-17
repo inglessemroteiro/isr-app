@@ -45,12 +45,14 @@
 .cq-card:focus-visible{outline:3px solid var(--color-primary-900);outline-offset:2px}
 .cq-card.cq-saindo{opacity:.3}
 .cq-card:hover{box-shadow:inset 0 0 0 1px var(--color-tertiary-200),0 2px 6px rgba(22,73,81,.07)}
-.cq-nome{display:block;font-weight:500;font-size:15px;padding-right:20px;line-height:1.35;color:var(--color-primary-800)}
-.cq-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
-.cq-linha{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px;font-size:13px;font-weight:400;color:var(--color-tertiary-600);line-height:1.45}
+.cq-nome{display:block;font-weight:500;font-size:15px;line-height:1.35;color:var(--color-primary-800)}
+.cq-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.cq-rod{display:flex;align-items:center;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid var(--color-tertiary-50);font-size:13px;font-weight:400;color:var(--color-tertiary-600)}
+.cq-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.cq-linha{display:block;margin-top:3px;font-weight:400;font-size:13px;font-weight:400;color:var(--color-tertiary-600);line-height:1.45}
 .cq-tag{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .cq-passo{display:block;margin-top:8px;font-size:13px;font-weight:400;color:var(--color-primary-800);line-height:1.45}
-.cq-grip{position:absolute;top:10px;right:10px;color:var(--color-tertiary-200);font-size:14px;letter-spacing:-2px;line-height:1}
+.cq-grip{display:none;position:absolute;top:10px;right:10px;color:var(--color-tertiary-200);font-size:14px;letter-spacing:-2px;line-height:1}
 .cq-vazio{font-size:13px;font-weight:400;color:var(--color-tertiary-400);padding:14px 6px;text-align:center}
 .cq-mais{display:block;width:100%;border-radius:10px;min-height:38px;background:transparent;color:var(--color-primary-500);font-size:13.5px;font-weight:500}
 .cq-fantasma{position:fixed;z-index:80;pointer-events:none;margin:0;transform:rotate(-2deg) scale(1.03);box-shadow:0 14px 30px rgba(0,0,0,.3);opacity:.97}
@@ -158,12 +160,12 @@
         <div class="cq-col-in">
           <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
             <button class="isr-botao cq-card" data-lead="{{ c.id }}" data-etapa="{{ col.id }}" onclick="{{ c.onAbrir }}" aria-label="{{ c.aria }}">
-              <span class="cq-nome">{{ c.nome }}</span>
-              <sc-if value="{{ c.temTags }}"><span class="cq-tags">
+              <span class="cq-tags">
                 <sc-for list="{{ c.tags }}" as="t" hint-placeholder-count="1"><span class="isr-selo cq-tag" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.txt }}</span></sc-for>
-              </span></sc-if>
-              <span class="cq-linha"><span>{{ c.sub }}</span></span>
-              <span class="cq-grip" aria-hidden="true">⋮⋮</span>
+              </span>
+              <span class="cq-nome">{{ c.nome }}</span>
+              <sc-if value="{{ c.sub }}"><span class="cq-linha">{{ c.sub }}</span></sc-if>
+              <span class="cq-rod"><i class="cq-dot" style="background: {{ c.rodCor }};"></i><span style="color: {{ c.rodTxtCor }};">{{ c.rod }}</span></span>
             </button>
           </sc-for>
           <sc-if value="{{ col.vazia }}"><div class="cq-vazio">Nenhum lead · solte um card aqui</div></sc-if>
@@ -705,6 +707,28 @@ class Component extends DCLogic {
       if (n === 0) return { tag: "Vence hoje", tom: "warn" };
       return null;
     };
+    // etiqueta de cada etapa: fundos claros, texto escuro
+    const ETQ = { a_contatar: "color-mix(in srgb, var(--color-button-primary) 26%, white)", em_conversa: "var(--color-primary-50)",
+      reuniao: "var(--color-primary-100)", contrato: "var(--color-info-light)", incompleta: "var(--color-warning-light)",
+      matriculado: "var(--color-secondary-100)", perdido: "var(--color-tertiary-50)" };
+    const RCOR = { bad: "var(--color-error-dark)", hoje: "var(--color-primary-500)", n: "var(--color-tertiary-200)" };
+    // o rodapé discreto do card: atraso, hoje ou a data
+    const rodapeDe = (l) => {
+      if (l.estagio === "perdido") return { txt: l.motivoPerda || "Sem motivo", tom: "n" };
+      if (l.estagio === "matriculado") { const r = String(CRM.relativeDays(l.entrouEm)).toLowerCase(); return { txt: "Entrou " + (/^(hoje|ontem|há)/.test(r) ? r : "há " + r), tom: "n" }; }
+      if (l.estagio === "reuniao" && l.reuniao && !l.reuniao.feita) {
+        const n = dias(l.reuniao.data), h = l.reuniao.hora ? ", " + l.reuniao.hora : "";
+        if (n !== null && n < 0) return { txt: "Conversa passou da data", tom: "bad" };
+        if (n === 0) return { txt: "Hoje" + h, tom: "hoje" };
+        return { txt: CRM.ddmm(l.reuniao.data) + h, tom: "n" };
+      }
+      const n = dias(l.proximoFollowup);
+      if (n === null) return { txt: "Sem data", tom: "n" };
+      if (n < 0) return { txt: (-n) + "d em atraso", tom: "bad" };
+      if (n === 0) return { txt: "Hoje", tom: "hoje" };
+      if (n === 1) return { txt: "Amanhã", tom: "n" };
+      return { txt: CRM.ddmm(l.proximoFollowup), tom: "n" };
+    };
     const cadDe = (l) => CRM.cadenciaLeadDe ? CRM.cadenciaLeadDe(CRM.getPessoa(l.id)) : { ativa: false };
     // a próxima coisa a fazer com o lead, em uma linha
     const passoDe = (l) => {
@@ -743,14 +767,13 @@ class Component extends DCLogic {
       const mostrados = lista.slice(0, lim);
       const cards = mostrados.map(l => {
         const pz = prazoDe(l);
-        // etiquetas coloridas: o prazo (atraso, hoje, conversa) e a marca do lead
-        const tags = [];
-        if (pz) tags.push({ txt: pz.tag, bg: TOM[pz.tom][0], fg: TOM[pz.tom][1] });
+        // em cima, a etiqueta colorida da etapa (e a marca do lead, se houver)
+        const tags = [{ txt: st.label, bg: ETQ[sid] || TOM.n[0], fg: "var(--color-primary-900)" }];
         if (l.badge) tags.push({ txt: l.badge, bg: TOM.n[0], fg: TOM.n[1] });
-        const sub = [l.canal && l.canal !== "—" ? l.canal : "",
-          fechada ? "" : "entrou " + String(CRM.relativeDays(l.entrouEm)).toLowerCase()].filter(Boolean).join(" · ");
+        const sub = [l.canal && l.canal !== "—" ? l.canal : "", l.nivel && l.nivel !== "—" ? l.nivel : ""].filter(Boolean).join(" · ");
+        const rd = rodapeDe(l);
         return {
-          id: l.id, nome: l.nome, sub, tags, temTags: tags.length > 0,
+          id: l.id, nome: l.nome, sub, tags, rod: rd.txt, rodCor: RCOR[rd.tom], rodTxtCor: rd.tom === "bad" ? "var(--color-error-dark)" : "inherit",
           aria: l.nome + ", " + st.label + (pz ? ", " + pz.tag : ""),
           onAbrir: () => abrir(l.id)
         };
