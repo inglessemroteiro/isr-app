@@ -2065,11 +2065,13 @@ class Component extends DCLogic {
     // onboarding · primeiros 30 dias (qualquer pessoa que tenha o checklist)
     out.temOnboarding = !!(p.onboarding && p.onboarding.length);
     if (out.temOnboarding) {
-      const feitos = p.onboarding.filter(c2 => c2.feito).length;
-      out.obResumo = feitos + "/" + p.onboarding.length;
-      out.obResumoCor = feitos === p.onboarding.length ? "var(--color-success)" : "var(--color-tertiary-500)";
+      // o passo opcional (dia 30) não entra na conta de concluídos
+      const obrig = p.onboarding.filter(c2 => !CRM.onboardingOpcional(c2));
+      const feitos = obrig.filter(c2 => c2.feito).length;
+      out.obResumo = feitos + "/" + obrig.length;
+      out.obResumoCor = feitos === obrig.length ? "var(--color-success)" : "var(--color-tertiary-500)";
       out.obView = p.onboarding.map(c2 => ({
-        label: c2.label, quando: CRM.ddmm(c2.data),
+        label: c2.label + (CRM.onboardingOpcional(c2) ? " (opcional)" : ""), quando: CRM.ddmm(c2.data),
         check: c2.feito ? "✓" : "",
         cor: c2.feito ? "var(--color-success)" : "var(--color-tertiary-100)",
         bg: c2.feito ? "var(--color-success)" : "var(--color-neutral-0)",

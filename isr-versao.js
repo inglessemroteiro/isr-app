@@ -8,5 +8,5 @@
 window.ISR_VERSAO = {
   numero: "2026.12.17-a",
   data: "16/12/2026",
-  nota: "Primeiro ciclo com três contatos: boas-vindas na entrada, dia 21 e dia 45 (antes era contato semanal)"
+  nota: "Primeiro ciclo com três contatos da Gabi (boas-vindas, dia 21 e dia 45) e passo do dia 30 da integração agora opcional"
 };

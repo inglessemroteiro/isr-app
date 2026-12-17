@@ -1681,7 +1681,8 @@
         { id: "d0", label: "Boas-vindas enviadas", data: desloca(0) },
         { id: "d2", label: "Confirmou a 1ª aula", data: desloca(2) },
         { id: "d7", label: "Check-in da 1ª semana", data: desloca(7) },
-        { id: "d30", label: "1º pagamento ok + NPS", data: desloca(30) }
+        // opcional: não acende alerta de integração pendente
+        { id: "d30", label: "1º pagamento ok + NPS", data: desloca(30), opcional: true }
       ].map(function (c) {
         c.feito = retro && c.data < iso(today());
         return c;
@@ -2379,6 +2380,9 @@
     return cadenciaConfig()[seg];
   }
 
+  // Integração: o passo do dia 30 (1º pagamento + NPS) é opcional. Vale
+  // também para as alunas matriculadas antes de o passo ganhar a marca.
+  function onboardingOpcional(c) { return !!(c && (c.opcional || c.id === "d30")); }
   // Situação de uma pessoa: os fatos crus, calculados uma vez.
   function situacaoDe(p) {
     var hoje = iso(today());
@@ -2410,7 +2414,7 @@
       // pendente é "para hoje ou já passou" — a Central usava esse critério
       // e as Alunas exigiam data estritamente passada, então um checkpoint
       // marcado para hoje aparecia numa tela e sumia na outra
-      onboardingAtrasado: ob.filter(function (x) { return !x.feito && x.data <= hoje; }),
+      onboardingAtrasado: ob.filter(function (x) { return !x.feito && !onboardingOpcional(x) && x.data <= hoje; }),
       pulso: ultimoPulso(p.id), tendencia: tendenciaPulso(p.id),
       diasSemToque: dToque,
       diasSemContato: dToque !== null ? dToque
@@ -18002,7 +18006,8 @@
           if (m.pago) extrato.push({ em: "", label: "Parcela de " + m.label + " paga em dia", valor: MOEDAS_REGRAS.parcelaPaga });
         });
       });
-      if (p.onboarding && p.onboarding.length && p.onboarding.every(function (c) { return c.feito; }))
+      if (p.onboarding && p.onboarding.length
+          && p.onboarding.every(function (c) { return c.feito || onboardingOpcional(c); }))
         extrato.push({ em: "", label: "Onboarding completo", valor: MOEDAS_REGRAS.onboardingCompleto });
       // Avaliar a aula é o dado que mais falta na escola: hoje nenhuma
       // aluna avalia. Só conta a avaliação que a própria aluna registrou
@@ -21583,7 +21588,7 @@
     SINAIS: SINAIS, LIMIARES: LIMIARES, sinalMeta: sinalMeta,
     SEGMENTOS: SEGMENTOS, segmentoMeta: segmentoMeta, segmentoDe: segmentoDe,
     cadenciaConfig: cadenciaConfig, setCadencia: setCadencia,
-    cadenciaDe: cadenciaDe, cargaDeContato: cargaDeContato,
+    cadenciaDe: cadenciaDe, cargaDeContato: cargaDeContato, onboardingOpcional: onboardingOpcional,
     situacaoDe: situacaoDe, sinaisDe: sinaisDe, estaAdiado: estaAdiado,
     estaFeito: estaFeito,
     // preços e negociação
