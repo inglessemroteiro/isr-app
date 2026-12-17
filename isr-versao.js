@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.17-a",
+  numero: "2026.12.17-b",
   data: "16/12/2026",
-  nota: "Primeiro ciclo com três contatos da Gabi (boas-vindas, dia 21 e dia 45) e passo do dia 30 da integração agora opcional"
+  nota: "Central nova: tarefas com prazo (em atraso, hoje, esta semana), cadência no painel, renovações com a Érika e sequência de follow-up de leads em 4 passos"
 };
