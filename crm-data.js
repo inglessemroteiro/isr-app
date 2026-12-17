@@ -1681,7 +1681,8 @@
         { id: "d0", label: "Boas-vindas enviadas", data: desloca(0) },
         { id: "d2", label: "Confirmou a 1ª aula", data: desloca(2) },
         { id: "d7", label: "Check-in da 1ª semana", data: desloca(7) },
-        { id: "d30", label: "1º pagamento ok + NPS", data: desloca(30) }
+        // opcional: não acende alerta de integração pendente
+        { id: "d30", label: "1º pagamento ok + NPS", data: desloca(30), opcional: true }
       ].map(function (c) {
         c.feito = retro && c.data < iso(today());
         return c;
@@ -2359,6 +2360,12 @@
     diasSemContato: 21, // era 21 no acompanhamento e 30 nas alunas
     diasRenovacao: 45,  // era 45 na central e 30 nas outras duas
     diasContratoNovo: 42,
+    // Primeiro ciclo: contatos em marcos fixos, contados da entrada
+    // (boas-vindas, dia 21, dia 45), e não contato semanal, que a
+    // equipe não consegue sustentar. A aluna fica no grupo até uma
+    // semana depois do último marco, para dar tempo de fazê-lo.
+    marcosPrimeiroCiclo: [0, 21, 45],
+    fimPrimeiroCiclo: 52,
     diasParcelaAVencer: 3,
     // Dias de casa antes de falar de clube. Nas duas primeiras
     // semanas quem fala com a aluna é a integração, e duas conversas
@@ -2373,6 +2380,9 @@
     return cadenciaConfig()[seg];
   }
 
+  // Integração: o passo do dia 30 (1º pagamento + NPS) é opcional. Vale
+  // também para as alunas matriculadas antes de o passo ganhar a marca.
+  function onboardingOpcional(c) { return !!(c && (c.opcional || c.id === "d30")); }
   // Situação de uma pessoa: os fatos crus, calculados uma vez.
   function situacaoDe(p) {
     var hoje = iso(today());
@@ -2404,7 +2414,7 @@
       // pendente é "para hoje ou já passou" — a Central usava esse critério
       // e as Alunas exigiam data estritamente passada, então um checkpoint
       // marcado para hoje aparecia numa tela e sumia na outra
-      onboardingAtrasado: ob.filter(function (x) { return !x.feito && x.data <= hoje; }),
+      onboardingAtrasado: ob.filter(function (x) { return !x.feito && !onboardingOpcional(x) && x.data <= hoje; }),
       pulso: ultimoPulso(p.id), tendencia: tendenciaPulso(p.id),
       diasSemToque: dToque,
       diasSemContato: dToque !== null ? dToque
@@ -2509,9 +2519,16 @@
     }
     if (!s.pulso) add("sem_avaliacao", "Nenhuma avaliação de progresso registrada");
     // o intervalo vem da cadência do segmento, não de um número fixo:
-    // aluna nova cobra em 7 dias, aluna estável em 30
+    // aluna em risco cobra em 7 dias, aluna estável em 30; o primeiro ciclo segue marcos
     var intervalo = intervaloCadenciaDe(p, s, out);
-    if (s.diasSemToque === null || s.diasSemToque > intervalo)
+    if (segmentoDe(p, s, out) === "nova") {
+      // primeiro ciclo: vale o marco (boas-vindas, dia 21, dia 45)
+      var mc = marcoDoPrimeiroCiclo(p, s);
+      if (!mc.feito)
+        add("sem_contato", mc.label + " pendente"
+          + (mc.diasDeAtraso > 0 ? " · " + mc.diasDeAtraso + (mc.diasDeAtraso === 1 ? " dia" : " dias") + " de atraso" : ""),
+          "", "contato|marco" + mc.marco + "|" + (s.ultimoToqueEm || "nunca"));
+    } else if (s.diasSemToque === null || s.diasSemToque > intervalo)
       add("sem_contato", s.diasSemToque === null ? "Nenhum contato registrado"
         : "Sem contato há " + s.diasSemToque + " dias · a cadência pede a cada " + intervalo,
         "", "contato|" + (s.ultimoToqueEm || "nunca"));
@@ -2539,8 +2556,8 @@
   var SEGMENTOS = [
     { id: "em_risco", label: "Em risco", dias: 7, cor: "#cf6b5c", ordem: 1,
       desc: "Pagamento atrasado, ausências ou dificuldade relatada. Enquanto durar, contato semanal." },
-    { id: "nova", label: "Primeiro ciclo", dias: 7, cor: "#9ec970", ordem: 2,
-      desc: "Primeiros 42 dias de contrato. Contato semanal." },
+    { id: "nova", label: "Primeiro ciclo", dias: 21, cor: "#9ec970", ordem: 2, marcos: true,
+      desc: "Primeiros 45 dias: boas-vindas na entrada, um contato no dia 21 e outro no dia 45." },
     { id: "programa", label: "No programa", dias: 7, cor: "#348a8e", ordem: 3,
       desc: "Participa de um programa no WhatsApp, que já pressupõe devolutiva semanal." },
     { id: "renovacao", label: "Perto de renovar", dias: 14, cor: "#6b5b95", ordem: 4,
@@ -2563,6 +2580,8 @@
   function setCadencia(segmentoId, dias) {
     var m = {}; try { m = JSON.parse(localStorage.getItem(CADENCIA_KEY)) || {}; } catch (e) {}
     var n = parseInt(dias, 10);
+    // o primeiro ciclo segue marcos fixos, não um intervalo
+    if (segmentoMeta(segmentoId).marcos) return cadenciaConfig();
     if (!isNaN(n) && n > 0) m[segmentoId] = n;
     try { localStorage.setItem(CADENCIA_KEY, JSON.stringify(m)); } catch (e) {}
     agendarSync();
@@ -2575,7 +2594,7 @@
     var s = sit || situacaoDe(p);
     var sn = sinais || sinaisDe(p, s);
     if (sn.some(function (x) { return SINAIS_DE_RISCO.indexOf(x.id) >= 0; })) return "em_risco";
-    if (s.diasDeCasa <= LIMIARES.diasContratoNovo) return "nova";
+    if (s.diasDeCasa <= LIMIARES.fimPrimeiroCiclo) return "nova";
     var noPrograma = programasLista().some(function (pr) {
       return !pr.encerrado && (pr.participantes || []).indexOf(p.id) >= 0;
     });
@@ -2584,11 +2603,39 @@
       return "renovacao";
     return "estavel";
   }
+  // Primeiro ciclo: qual marco vale agora e se já houve contato depois dele.
+  function marcoLabel(m) { return m === 0 ? "Boas-vindas" : "Contato do dia " + m; }
+  function marcoDoPrimeiroCiclo(p, s) {
+    var marcos = LIMIARES.marcosPrimeiroCiclo;
+    var casa = Math.max(0, s.diasDeCasa);
+    var atual = marcos.filter(function (m) { return m <= casa; }).pop();
+    if (atual === undefined) atual = marcos[0];
+    var proximo = marcos.filter(function (m) { return m > casa; })[0];
+    var dataMarco = p.desde ? somaDias(p.desde, atual) : null;
+    var feito = !!(s.ultimoToqueEm && dataMarco && s.ultimoToqueEm >= dataMarco);
+    return {
+      marco: atual, label: marcoLabel(atual), data: dataMarco, feito: feito,
+      diasDeAtraso: feito ? 0 : casa - atual,
+      proximo: proximo === undefined ? null : proximo,
+      proximoLabel: proximo === undefined ? "" : marcoLabel(proximo),
+      diasAteOProximo: proximo === undefined ? null : proximo - casa
+    };
+  }
   function cadenciaDe(p, sit, sinais) {
     var s = sit || situacaoDe(p);
     var segId = segmentoDe(p, s, sinais);
     var meta = segmentoMeta(segId);
     var intervalo = cadenciaConfig()[segId];
+    if (meta.marcos) {
+      var mc = marcoDoPrimeiroCiclo(p, s);
+      return {
+        segmento: segId, label: meta.label, cor: meta.cor, desc: meta.desc,
+        intervalo: intervalo, diasSemContato: s.diasSemToque, nuncaContatada: s.diasSemToque === null,
+        porMarcos: true, marco: mc.marco, marcoLabel: mc.label, proximoMarcoLabel: mc.proximoLabel,
+        vencido: !mc.feito, diasDeAtraso: mc.diasDeAtraso,
+        diasAteOProximo: mc.feito ? (mc.diasAteOProximo === null ? 0 : mc.diasAteOProximo) : 0
+      };
+    }
     var d = s.diasSemToque;
     var nunca = d === null;
     var atraso = nunca ? null : d - intervalo;
@@ -2599,6 +2646,13 @@
       diasDeAtraso: atraso !== null && atraso > 0 ? atraso : 0,
       diasAteOProximo: nunca ? 0 : Math.max(0, intervalo - d)
     };
+  }
+  // Contatos por semana que uma aluna exige. No primeiro ciclo, os
+  // marcos espalhados pelos dias em que ela fica no grupo.
+  function contatosPorSemanaDe(c) {
+    return c.porMarcos
+      ? 7 * LIMIARES.marcosPrimeiroCiclo.length / LIMIARES.fimPrimeiroCiclo
+      : 7 / c.intervalo;
   }
   // Quantos contatos por semana a escola precisa dar para manter a cadência.
   function cargaDeContato() {
@@ -2614,7 +2668,7 @@
       var r = porSeg[c.segmento];
       r.alunas++; total++;
       if (c.vencido) { r.vencidas++; vencidas++; }
-      r.porSemana += 7 / c.intervalo;
+      r.porSemana += contatosPorSemanaDe(c);
     });
     SEGMENTOS.forEach(function (s) {
       porSeg[s.id].porSemana = Math.round(porSeg[s.id].porSemana * 10) / 10;
@@ -3680,7 +3734,7 @@
       var porSemana = 0, foraDaCadencia = 0, emRisco = 0;
       alunas.forEach(function (p) {
         var c = cadenciaDe(p);
-        porSemana += 7 / c.intervalo;
+        porSemana += contatosPorSemanaDe(c);
         if (c.vencido) foraDaCadencia++;
         if (c.segmento === "em_risco") emRisco++;
       });
@@ -17952,7 +18006,8 @@
           if (m.pago) extrato.push({ em: "", label: "Parcela de " + m.label + " paga em dia", valor: MOEDAS_REGRAS.parcelaPaga });
         });
       });
-      if (p.onboarding && p.onboarding.length && p.onboarding.every(function (c) { return c.feito; }))
+      if (p.onboarding && p.onboarding.length
+          && p.onboarding.every(function (c) { return c.feito || onboardingOpcional(c); }))
         extrato.push({ em: "", label: "Onboarding completo", valor: MOEDAS_REGRAS.onboardingCompleto });
       // Avaliar a aula é o dado que mais falta na escola: hoje nenhuma
       // aluna avalia. Só conta a avaliação que a própria aluna registrou
@@ -21533,7 +21588,7 @@
     SINAIS: SINAIS, LIMIARES: LIMIARES, sinalMeta: sinalMeta,
     SEGMENTOS: SEGMENTOS, segmentoMeta: segmentoMeta, segmentoDe: segmentoDe,
     cadenciaConfig: cadenciaConfig, setCadencia: setCadencia,
-    cadenciaDe: cadenciaDe, cargaDeContato: cargaDeContato,
+    cadenciaDe: cadenciaDe, cargaDeContato: cargaDeContato, onboardingOpcional: onboardingOpcional,
     situacaoDe: situacaoDe, sinaisDe: sinaisDe, estaAdiado: estaAdiado,
     estaFeito: estaFeito,
     // preços e negociação

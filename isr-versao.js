@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.16-e",
+  numero: "2026.12.17-a",
   data: "16/12/2026",
-  nota: "Perfil da aluna em uma página: Pendências no topo e as seções Aulas, Financeiro, Atividade e Cadastro, que abrem e fecham com um resumo de uma linha"
+  nota: "Primeiro ciclo com três contatos da Gabi (boas-vindas, dia 21 e dia 45) e passo do dia 30 da integração agora opcional"
 };
