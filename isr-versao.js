@@ -6,7 +6,7 @@
 //
 // Atualizar a cada publicação.
 window.ISR_VERSAO = {
-  numero: "2026.12.17-c",
+  numero: "2026.12.17-d",
   data: "17/12/2026",
   nota: "CRM em quadro: uma coluna por etapa, cards que se arrastam entre as etapas e painel do lead com a cadência de follow-up"
 };
