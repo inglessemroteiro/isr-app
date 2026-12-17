@@ -116,7 +116,7 @@
             <span class="isr-selo" style="flex: none; background: rgba(207,107,92,0.12); color: var(--color-error); font-size: 10px; padding: 3px 9px">{{ sg.vencidasLabel }}</span>
           </sc-if>
           <span style="flex: 1; min-width: 120px; font-size: 11px; color: var(--color-tertiary-300); line-height: 1.5;">{{ sg.desc }}</span>
-          <sc-if value="{{ editandoCadencia }}">
+          <sc-if value="{{ sg.editavel }}">
             <span style="flex: none; display: flex; align-items: center; gap: 5px;">
               <span style="font-size: 11px; color: var(--color-tertiary-500);">a cada</span>
               <input class="isr-campo" ref="{{ sg.ref }}" placeholder="{{ sg.intervalo }}" style="width: 52px; padding: 6px 8px; font-size: 12px; border-radius: 7px; text-align: center" />
@@ -124,7 +124,7 @@
             </span>
           </sc-if>
           <sc-if value="{{ sg.mostrarIntervalo }}">
-            <span style="flex: none; font-size: 11.5px; font-weight: 600; color: {{ sg.cor }};">a cada {{ sg.intervalo }} dias</span>
+            <span style="flex: none; font-size: 11.5px; font-weight: 600; color: {{ sg.cor }};">{{ sg.intervaloTexto }}</span>
           </sc-if>
         </div>
       </sc-for>
@@ -300,7 +300,10 @@ class Component extends DCLogic {
         contagem: s.alunas + (s.alunas === 1 ? " aluna" : " alunas"),
         temVencidas: s.vencidas > 0,
         vencidasLabel: s.vencidas + (s.vencidas === 1 ? " vencida" : " vencidas"),
-        mostrarIntervalo: !this.state.editandoCadencia,
+        // primeiro ciclo segue marcos fixos: mostra os marcos e não abre campo
+        intervaloTexto: s.id === "nova" ? "dia 0, 21 e 45" : "a cada " + s.intervalo + " dias",
+        editavel: this.state.editandoCadencia && s.id !== "nova",
+        mostrarIntervalo: !this.state.editandoCadencia || s.id === "nova",
         ref: this.cadRefs[s.id]
       };
     });
@@ -366,7 +369,15 @@ class Component extends DCLogic {
       const cad = CRM.cadenciaDe(CRM.getPessoa(id));
       return {
         nome: f.nome, contexto,
-        cadenciaTexto: cad.nuncaContatada
+        cadenciaTexto: cad.porMarcos
+          ? (cad.vencido
+              ? cad.label + " · " + cad.marcoLabel.toLowerCase() + " pendente"
+                + (cad.diasDeAtraso ? " há " + cad.diasDeAtraso + (cad.diasDeAtraso === 1 ? " dia" : " dias") : "")
+              : cad.label + (cad.proximoMarcoLabel
+                  ? " · " + cad.proximoMarcoLabel.toLowerCase() + " em " + cad.diasAteOProximo
+                    + (cad.diasAteOProximo === 1 ? " dia" : " dias")
+                  : " · marcos concluídos"))
+          : cad.nuncaContatada
           ? cad.label + " · nenhum contato registrado"
           : (cad.vencido
               ? cad.label + " · " + cad.diasDeAtraso + (cad.diasDeAtraso === 1 ? " dia" : " dias")
