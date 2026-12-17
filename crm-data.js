@@ -172,11 +172,11 @@
     { id: "onb_confirma1a", categoria: "Onboarding", titulo: "Confirmar 1ª aula (D+2)", tag: "Érika",
       corpo: "Oi, {{primeiroNome}}! Sua primeira aula na {{turma}} está chegando! 🎉\nSó confirma pra mim que está tudo certo pra você participar? Qualquer dúvida com o link ou material, me chama." },
     // RENOVAÇÃO (v3)
-    { id: "renov_abrir", categoria: "Renovação", titulo: "Abrir conversa de renovação (45d)", tag: "Carla",
+    { id: "renov_abrir", categoria: "Renovação", titulo: "Abrir conversa de renovação (45d)", tag: "Érika",
       corpo: "Oi, {{primeiroNome}}! Seu ciclo no Inglês sem Roteiro está entrando na reta final e eu adoraria seguir com você na próxima etapa. 🚀\nQue tal conversarmos sobre a continuação da {{turma}}? Me diz um horário bom pra você essa semana. 💛" },
-    { id: "renov_proposta", categoria: "Renovação", titulo: "Proposta de renovação", tag: "Carla",
+    { id: "renov_proposta", categoria: "Renovação", titulo: "Proposta de renovação", tag: "Érika",
       corpo: "Oi, {{primeiroNome}}! Como conversamos, segue a proposta pra sua renovação:\n[DESTACADO: ciclos, valor e condições]\nQualquer ajuste que precisar, me fala — quero que faça sentido pra você. 😊" },
-    { id: "renov_lembrete", categoria: "Renovação", titulo: "Lembrete de decisão", tag: "Carla",
+    { id: "renov_lembrete", categoria: "Renovação", titulo: "Lembrete de decisão", tag: "Érika",
       corpo: "Oi, {{primeiroNome}}! Passando só pra saber se você teve um tempinho pra pensar na proposta de renovação.\nSua vaga na {{turma}} fica reservada até [DESTACADO: data limite]. Qualquer dúvida, estou aqui! 💛" },
     { id: "renov_bemvinda", categoria: "Renovação", titulo: "Boas-vindas ao novo ciclo",
       corpo: "{{primeiroNome}}, que alegria seguir com você mais um ciclo! 🎉\nSua vaga na {{turma}} está garantida. O novo projeto do ciclo vem aí — te conto tudo na primeira aula. Bora! 💪" },
@@ -2327,8 +2327,14 @@
     { id: "contrato_novo", label: "Início de contrato", cor: "#9ec970", peso: 32,
       dono: "Gabi", acao: "Registrar contato", tpl: "checkin_mensal", tipo: "checkin",
       risco: "", toque: "nova", naCentral: false, urg: 3 },
+    // Os contatos do primeiro ciclo são da Gabi e entram na Central:
+    // boas-vindas, dia 21 e dia 45 (ver CADÊNCIA DE CONTATO)
+    { id: "marco_primeiro_ciclo", label: "Contato do primeiro ciclo", cor: "#9ec970", peso: 27,
+      dono: "Gabi", acao: "Enviar mensagem", tpl: "checkin_mensal", tipo: "checkin",
+      risco: "", toque: "marco_ciclo", naCentral: true, urg: 2 },
+    // renovação é da Érika (operação), não do comercial
     { id: "renovacao_aberta", label: "Renovação próxima", cor: "#6b5b95", peso: 30,
-      dono: "Carla", acao: "Conversa de renovação", tpl: "renov_abrir", tipo: "renovacao",
+      dono: "Érika", acao: "Conversa de renovação", tpl: "renov_abrir", tipo: "renovacao",
       risco: "renovacao", toque: "renovacao", naCentral: true, urg: 4 },
     { id: "sem_avaliacao", label: "Sem avaliação registrada", cor: "#d4a574", peso: 25,
       dono: "Gabi", acao: "Registrar contato", tpl: "checkin_mensal", tipo: "checkin",
@@ -2523,11 +2529,11 @@
     var intervalo = intervaloCadenciaDe(p, s, out);
     if (segmentoDe(p, s, out) === "nova") {
       // primeiro ciclo: vale o marco (boas-vindas, dia 21, dia 45)
+      // é tarefa da Gabi na Central, com data: o dia do marco
       var mc = marcoDoPrimeiroCiclo(p, s);
-      if (!mc.feito)
-        add("sem_contato", mc.label + " pendente"
-          + (mc.diasDeAtraso > 0 ? " · " + mc.diasDeAtraso + (mc.diasDeAtraso === 1 ? " dia" : " dias") + " de atraso" : ""),
-          "", "contato|marco" + mc.marco + "|" + (s.ultimoToqueEm || "nunca"));
+      if (!mc.feito && mc.data)
+        add("marco_primeiro_ciclo", mc.label + " · primeiro ciclo", mc.data,
+          "marco|" + mc.marco + "|" + (p.desde || ""));
     } else if (s.diasSemToque === null || s.diasSemToque > intervalo)
       add("sem_contato", s.diasSemToque === null ? "Nenhum contato registrado"
         : "Sem contato há " + s.diasSemToque + " dias · a cadência pede a cada " + intervalo,
@@ -4136,8 +4142,9 @@
 
   var PERFIS = [
     { id: "gestora", label: "Gestora", regras: null }, // null = todas
-    { id: "comercial", label: "Comercial", regras: ["R1", "R2", "R5", "R12", "RT"] },
-    { id: "operacao", label: "Operação", regras: ["R3", "R4", "R10", "R13", "RT"] },
+    // renovação (R5) é da operação: quem conversa a renovação é a Érika
+    { id: "comercial", label: "Comercial", regras: ["R1", "R2", "R12", "RT"] },
+    { id: "operacao", label: "Operação", regras: ["R3", "R4", "R5", "R10", "R13", "RT"] },
     { id: "professora", label: "Professora", regras: ["RT"] }
   ];
   // Há quanto tempo o item espera. Três dias é o limiar em que a
@@ -4155,6 +4162,43 @@
       velho: n >= FILA_VELHO_DIAS };
   }
 
+  // ── SEQUÊNCIA DE FOLLOW-UP DO LEAD ────────────────────────────
+  // A mesma que a Carla já tem nos modelos: primeiro contato e três
+  // tentativas sem resposta. Vale para lead "a contatar"; quem está
+  // em conversa ou com reunião marcada segue a data que a Carla põe.
+  // Cada "feito" na Central avança um passo e agenda o seguinte.
+  var LEAD_PASSOS = [
+    { dia: 0, tpl: "lead_primeiro", titulo: "Primeiro contato" },
+    { dia: 2, tpl: "lead_falta1", titulo: "1ª tentativa sem resposta" },
+    { dia: 5, tpl: "lead_falta2", titulo: "2ª tentativa sem resposta" },
+    { dia: 10, tpl: "lead_falta3", titulo: "Última mensagem" }
+  ];
+  function cadenciaLeadDe(p) {
+    var feitos = Math.min(LEAD_PASSOS.length, ((p && p.cadenciaLead) || {}).feitos || 0);
+    var ativa = !!p && p.status === "lead" && p.estagio === "a_contatar";
+    var prox = feitos < LEAD_PASSOS.length ? LEAD_PASSOS[feitos] : null;
+    return { ativa: ativa, feitos: feitos, total: LEAD_PASSOS.length, concluida: feitos >= LEAD_PASSOS.length,
+      proximo: prox ? { n: feitos + 1, tpl: prox.tpl, titulo: prox.titulo } : null };
+  }
+  function avancarCadenciaLead(id) {
+    var p = getPessoa(id);
+    var cl = cadenciaLeadDe(p);
+    if (!cl.ativa || cl.concluida) return cl;
+    var feitos = cl.feitos + 1;
+    var hoje = iso(today());
+    mutate(id, function (x) {
+      x.cadenciaLead = { feitos: feitos, em: hoje };
+      if (feitos < LEAD_PASSOS.length) {
+        x.proximoFollowup = somaDias(hoje, LEAD_PASSOS[feitos].dia - LEAD_PASSOS[feitos - 1].dia);
+        pushHist(x, "followup", "Follow-up " + feitos + " de " + LEAD_PASSOS.length
+          + " feito · próximo em " + ddmm(x.proximoFollowup));
+      } else {
+        x.proximoFollowup = "";
+        pushHist(x, "followup", "Sequência de follow-up concluída · sem resposta");
+      }
+    });
+    return cadenciaLeadDe(getPessoa(id));
+  }
   function filaParaHoje(perfilId, donoNome) {
     var itens = [];
     var pessoas = loadPessoas();
@@ -4162,15 +4206,23 @@
     pessoas.forEach(function (p) {
       // ── leads: o funil tem regras próprias, que não são sinais de aluna ──
       if (p.status === "lead" && p.estagio !== "perdido") {
-        if (p.estagio !== "incompleta" && p.proximoFollowup) {
-          var d = parseISO(p.proximoFollowup);
+        // lead "a contatar" segue a sequência de follow-up: o primeiro
+        // passo vence no dia em que ela entrou, se ninguém marcou data
+        var cl = cadenciaLeadDe(p);
+        var dataFup = p.proximoFollowup
+          || (cl.ativa && !cl.feitos && p.entrouEm && daysBetween(parseISO(p.entrouEm), today()) <= 30 ? p.entrouEm : "");
+        if (p.estagio !== "incompleta" && dataFup) {
+          var d = parseISO(dataFup);
           if (d && daysBetween(d, today()) >= 0) {
+            var passo = cl.ativa && cl.proximo ? cl.proximo : null;
             itens.push({ regra: "R1", sinal: "followup_lead", dono: "Carla", urg: 1, icon: "", cor: "#348a8e",
               pessoaId: p.id, nome: p.nome,
-              motivo: "Follow-up " + (daysBetween(d, today()) === 0 ? "vence hoje" : "venceu há " + daysBetween(d, today()) + "d"),
-              acao: "Mensagem do estágio", tpl: "lead_followup",
-              desde: p.proximoFollowup || "",
-              fato: "fup|" + (p.proximoFollowup || "") + "|" + (p.estagio || "") });
+              motivo: passo
+                ? passo.titulo + " · passo " + passo.n + " de " + LEAD_PASSOS.length
+                : "Follow-up " + (daysBetween(d, today()) === 0 ? "vence hoje" : "venceu há " + daysBetween(d, today()) + "d"),
+              acao: "Mensagem do estágio", tpl: passo ? passo.tpl : "lead_followup",
+              desde: dataFup,
+              fato: "fup|" + dataFup + "|" + (p.estagio || "") + "|" + cl.feitos });
           }
         }
         // Inscrição incompleta não entra na fila: o estágio é um
@@ -4184,9 +4236,12 @@
           avaliacao_baixa: "R7", sem_clube: "R13" };
         sinaisDe(p).forEach(function (sn) {
           if (!sn.naCentral) return;
+          // o marco de boas-vindas usa o modelo de boas-vindas; 21 e 45, o check-in
+          var tpl = sn.id === "marco_primeiro_ciclo" && /^marco\|0\|/.test(sn.fato || "")
+            ? "aluno_boasvindas" : sn.tpl;
           itens.push({ regra: mapaRegra[sn.id] || sn.id, sinal: sn.id, dono: sn.dono, urg: sn.urg,
             icon: "", cor: sn.cor, pessoaId: p.id, nome: p.nome,
-            motivo: sn.detalhe, acao: sn.acao, tpl: sn.tpl, toque: sn.toque || "",
+            motivo: sn.detalhe, acao: sn.acao, tpl: tpl, toque: sn.toque || "",
             desde: sn.desde || "", fato: sn.fato || "" });
         });
       }
@@ -21589,6 +21644,7 @@
     SEGMENTOS: SEGMENTOS, segmentoMeta: segmentoMeta, segmentoDe: segmentoDe,
     cadenciaConfig: cadenciaConfig, setCadencia: setCadencia,
     cadenciaDe: cadenciaDe, cargaDeContato: cargaDeContato, onboardingOpcional: onboardingOpcional,
+    LEAD_PASSOS: LEAD_PASSOS, cadenciaLeadDe: cadenciaLeadDe, avancarCadenciaLead: avancarCadenciaLead,
     situacaoDe: situacaoDe, sinaisDe: sinaisDe, estaAdiado: estaAdiado,
     estaFeito: estaFeito,
     // preços e negociação

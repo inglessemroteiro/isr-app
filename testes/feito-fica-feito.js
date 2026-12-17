@@ -222,22 +222,22 @@ const P = require("./preparar.js");
   // ── 6. a tela: clicar em feito e recarregar ─────────────────────
   console.log("\n— na tela, clicando: o cartão sai e não volta —");
   const { ctx: c3, p: p3 } = await abrir({ nome: "Érika", perfil: "operacao", papeis: ["operacao"] });
-  const naTela = await p3.evaluate(() => {
-    const nomes = [...document.querySelectorAll("main")]
-      .map(m => m.innerText).join(" ");
-    return { temFeito: /feito/.test(nomes) };
-  });
+  const naTela = await p3.evaluate(() => ({
+    temFeito: !!document.querySelector('.cl-linha[data-feito="1"]') }));
   T("a fila da tela oferece o gesto de feito", naTela.temFeito, naTela);
   const antesDoClique = await p3.evaluate(() =>
     window.ISRCRM.filaParaHoje("operacao", "Érika").length);
+  // a tarefa abre o painel, e o Concluir de lá conclui
+  await p3.evaluate(() => document.querySelector('.cl-linha[data-feito="1"]').click());
+  await p3.waitForTimeout(400);
   const clicou = await p3.evaluate(() => {
-    const alvo = [...document.querySelectorAll("main span")]
-      .filter(s => s.textContent.trim() === "feito")[0];
+    const d = document.querySelector("aside[role=dialog]");
+    const alvo = d && [...d.querySelectorAll("button")].filter(x => x.textContent.trim() === "Concluir")[0];
     if (!alvo) return false;
     alvo.click();
     return true;
   });
-  T("o gesto de feito existe no primeiro cartão", clicou === true, clicou);
+  T("o gesto de feito existe na primeira tarefa", clicou === true, clicou);
   await p3.waitForTimeout(1200);
   await p3.reload();
   await p3.waitForTimeout(2800);

@@ -135,6 +135,12 @@ const P = require("./preparar.js");
   console.log("\n— a Central mostra as duas —");
   await p.reload();
   await p.waitForTimeout(3000);
+  // as metas ficam na aba Campanha da Central
+  await p.evaluate(() => {
+    const t = [...document.querySelectorAll("[role=tab]")].filter(x => /Campanha/.test(x.textContent))[0];
+    if (t) t.click();
+  });
+  await p.waitForTimeout(300);
   const naCentral = await p.evaluate(() => ({
     texto: document.body.innerText.replace(/\s+/g, " ")
   }));
@@ -145,8 +151,8 @@ const P = require("./preparar.js");
     /vencem/.test(naCentral.texto) && /a decidir/.test(naCentral.texto),
     (naCentral.texto.match(/.{0,40}vencem.{0,60}/) || [""])[0]);
   T("a linha de leads da campanha aparece",
-    /leads da campanha/i.test(naCentral.texto),
-    (naCentral.texto.match(/.{0,20}leads da campanha.{0,30}/i) || [""])[0]);
+    /Leads \d+ \/ \d+/.test(naCentral.texto),
+    (naCentral.texto.match(/.{0,20}Leads.{0,30}/) || [""])[0]);
 
   T("nenhum erro de JavaScript na Central", erros.length === 0, erros.slice(0, 2));
 

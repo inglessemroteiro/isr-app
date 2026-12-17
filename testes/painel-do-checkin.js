@@ -44,15 +44,17 @@ const P = require("./preparar.js");
   await p.waitForTimeout(2800);
 
   // abre o painel direto na aluna preparada
-  const abriu = await p.evaluate((nome) => {
-    const linha = [...document.querySelectorAll("main a, main span")].filter(x => x.textContent.trim() === nome)[0];
-    let el = linha;
-    while (el && !(el.querySelector && [...el.querySelectorAll("button")].some(b => b.textContent.trim() === "Fazer check-in"))) el = el.parentElement;
-    const btn = el && [...el.querySelectorAll("button")].filter(b => b.textContent.trim() === "Fazer check-in")[0];
-    if (!btn) return false;
-    btn.click();
-    return true;
+  const abrir = () => p.evaluate((nome) => {
+    const sel = '.cl-linha[data-sinal="checkin_agendado"]';
+    const btn = [...document.querySelectorAll(sel)].filter(x => x.dataset.pessoa && x.textContent.indexOf(nome) >= 0)[0];
+    if (btn) { btn.click(); return true; }
+    // check-ins agrupados: abre o grupo e tenta de novo
+    const g = [...document.querySelectorAll(sel)].filter(x => !x.dataset.pessoa && x.getAttribute("aria-expanded") === "false")[0];
+    if (g) { g.click(); return "grupo"; }
+    return false;
   }, prep.nome);
+  let abriu = await abrir();
+  if (abriu === "grupo") { await p.waitForTimeout(200); abriu = await abrir(); }
   T("o check-in dela abre o painel", abriu);
   await p.waitForTimeout(400);
   const ler = () => p.evaluate(() => {
@@ -65,7 +67,7 @@ const P = require("./preparar.js");
       aviso: [...document.querySelectorAll("[role=status]")].map(e => e.textContent).join(" ") };
   });
   let pn = await ler();
-  T("é a aluna preparada", pn.nome === prep.nome, pn.nome);
+  T("é a aluna preparada", pn.nome.indexOf(prep.nome) >= 0, pn.nome);
 
   console.log("— etiquetas —");
   T("a turma aparece ao lado do nome", pn.etiquetas.indexOf(prep.turma) >= 0, pn.etiquetas);

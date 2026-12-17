@@ -55,7 +55,9 @@ const P = require("./preparar.js");
     if (!d) return null;
     const ta = d.querySelector("textarea");
     const wa = [...d.querySelectorAll("a")].filter(a => /Abrir WhatsApp/.test(a.textContent))[0];
-    return { nome: (d.querySelector("h2") || {}).textContent || "", texto: d.innerText,
+    // o título é a tarefa ("Fazer check-in com Ana Lima"); o nome vem depois do verbo
+    const h2 = ((d.querySelector("h2") || {}).textContent || "").trim();
+    return { nome: h2.replace(/^Fazer check-in com /, ""), texto: d.innerText,
       msg: ta ? ta.value : "", wa: wa ? wa.getAttribute("href") : "" };
   });
   const clicarNoPainel = (rotulo) => p.evaluate((r) => {
@@ -74,20 +76,30 @@ const P = require("./preparar.js");
   const fila = await p.evaluate(() => window.ISRCRM.filaParaHoje("gestora", "Gabi")
     .filter(x => (!x.dono || x.dono === "Gabi") && x.sinal === "checkin_agendado").map(x => x.nome));
   T("a fila tem check-ins para testar", fila.length >= 2, fila);
-  const abriu = await p.evaluate(() => {
-    const b = [...document.querySelectorAll("main button")].filter(x => x.textContent.trim() === "Fazer check-in")[0];
-    if (!b) return false;
+  // a linha da tarefa abre o painel; se os check-ins vierem agrupados,
+  // o grupo abre primeiro e a pessoa aparece logo abaixo
+  const abrirCheckin = () => p.evaluate(() => {
+    const sel = '.cl-linha[data-sinal="checkin_agendado"]';
+    let b = [...document.querySelectorAll(sel)].filter(x => x.dataset.pessoa)[0];
+    if (!b) {
+      const g = [...document.querySelectorAll(sel)].filter(x => !x.dataset.pessoa)[0];
+      if (!g) return false;
+      g.click();
+      return "grupo";
+    }
     b.click();
     return true;
   });
-  T("o botão Fazer check-in é botão, não link para outra tela", abriu === true);
+  let abriu = await abrirCheckin();
+  if (abriu === "grupo") { await p.waitForTimeout(200); abriu = await abrirCheckin(); }
+  T("a tarefa de check-in é botão, não link para outra tela", abriu === true);
   await p.waitForTimeout(400);
   let pn = await painel();
   T("o painel abre", !!pn, pn);
   T("a tela continua sendo a Central", /Central/.test(p.url()), p.url());
   const primeira = pn.nome;
   T("o painel diz qual pessoa é e a posição na fila", primeira.length > 0 && /de \d+/.test(pn.texto), pn.texto.slice(0, 120));
-  const primeiroNome = primeira.split(" ")[0];
+  const primeiroNome = primeira.replace(/^Fazer check-in com /, "").split(" ")[0];
   T("a mensagem vem do modelo de check-in, com o nome dela", pn.msg.indexOf(primeiroNome) >= 0 && /check-in/i.test(pn.msg), pn.msg.slice(0, 80));
   T("o link do WhatsApp leva o texto da caixa", /wa\.me\/\d+\?text=/.test(pn.wa) && decodeURIComponent(pn.wa).indexOf(primeiroNome) >= 0, pn.wa.slice(0, 80));
 
@@ -192,16 +204,18 @@ const P = require("./preparar.js");
     // as ações que só existem em item com tela própria
     const daTela = C.filaParaHoje("gestora", "Gabi").filter(x => x.href).map(x => x.acao);
     const soDaTela = daTela.filter(a => !C.filaParaHoje("gestora", "Gabi").some(x => !x.href && x.acao === a));
-    const botoes = [...document.querySelectorAll("main button")].map(x => x.textContent.trim());
-    return { soDaTela, emBotao: soDaTela.filter(a => botoes.indexOf(a) >= 0) };
+    // a linha de um item com tela própria abre o painel com o link
+    // para a tela; o que não pode é a linha concluir sozinha
+    const presas = [...document.querySelectorAll(".cl-linha")]
+      .filter(x => x.dataset.pessoa && x.dataset.pessoa.indexOf(":") >= 0 && x.dataset.feito === "1");
+    return { soDaTela, emBotao: presas.map(x => x.textContent.trim()) };
   });
   T("item com tela própria não vira botão de painel", links.emBotao.length === 0, links);
 
   console.log("\n— no celular —");
   await p.setViewportSize({ width: 390, height: 844 });
   await p.evaluate(() => {
-    const b = [...document.querySelectorAll("main button")].filter(x => x.textContent.trim().length > 3
-      && x.className.indexOf("isr-botao--escuro") >= 0)[0];
+    const b = [...document.querySelectorAll(".cl-linha")].filter(x => x.dataset.pessoa)[0];
     if (b) b.click();
   });
   await p.waitForTimeout(300);
