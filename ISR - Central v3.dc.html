@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="isr-componentes.css">
 <style>body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}
 .cl-main{padding:22px 20px 60px;display:flex;flex-direction:column;gap:14px;max-width:680px}
-@media (min-width:1100px){.cl-main{max-width:1040px;padding:26px 32px 60px}.cl-abas{max-width:560px}.cl-meta-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}
+@media (min-width:1100px){.cl-main{max-width:1040px;padding:26px 32px 60px}.cl-meta-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}
 .cl-blocos{display:flex;flex-direction:column;gap:14px}
 .cl-meta-grade{display:flex;flex-direction:column;gap:14px}
 .cl-data{font-size:13px;font-weight:500;color:var(--color-tertiary-500)}
@@ -20,9 +20,10 @@
 .cl-resumo{display:flex;gap:8px;flex-wrap:wrap}
 .cl-pill{background:var(--color-neutral-0);color:var(--color-primary-900);padding:4px 12px;font-size:13.5px;font-weight:500}
 .cl-pill--atraso{background:var(--color-error-light);color:var(--color-error-dark,#a8321f)}
-.cl-abas{display:flex;gap:4px;background:var(--color-tertiary-50);border-radius:14px;padding:4px}
-.cl-aba{flex:1;min-height:40px;border-radius:10px;background:transparent;color:var(--color-tertiary-500);font-size:14px;font-weight:500}
-.cl-aba[aria-selected="true"]{background:var(--color-neutral-0);color:var(--color-primary-900);box-shadow:0 1px 3px rgba(22,73,81,.12)}
+.cl-abas{display:flex;gap:4px;background:var(--color-tertiary-100);border-radius:14px;padding:4px}
+.cl-aba{flex:1;min-height:40px;border-radius:10px;background:transparent;color:var(--color-tertiary-600);font-size:14px;font-weight:500}
+.cl-aba:hover{color:var(--color-primary-900)}
+.cl-aba[aria-selected="true"]{background:var(--color-neutral-0);color:var(--color-primary-900);font-weight:600;box-shadow:0 1px 3px rgba(22,73,81,.18)}
 .cl-donos{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .cl-donos-rot{font-size:13px;font-weight:400;color:var(--color-tertiary-500);margin-right:2px}
 .cl-dono{background:var(--color-neutral-0);color:var(--color-primary-800);padding:7px 14px;font-size:13px;font-weight:500}
@@ -240,7 +241,7 @@
             <a href="{{ pAcaoHref }}" style="text-align: center; background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 14px; min-height: 50px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none;">{{ pAcao }}</a>
             <div style="display: flex; gap: 10px;">
               <sc-if value="{{ pPodeConcluir }}">
-                <button class="isr-botao cl-sec" onclick="{{ onPFeito }}">Concluir</button>
+                <button class="isr-botao cl-sec" onclick="{{ onPFeito }}">Feito</button>
               </sc-if>
               <button class="isr-botao cl-sec" onclick="{{ onPAdiar }}">Adiar 1 dia</button>
             </div>
@@ -332,7 +333,7 @@
 
           <!-- Concluir sem mandar mensagem, ou deixar para amanhã -->
           <div style="display: flex; gap: 10px; border-top: 1px solid var(--color-border-light); padding-top: 12px;">
-            <button class="isr-botao cl-sec" onclick="{{ onPFeito }}">Concluir</button>
+            <button class="isr-botao cl-sec" onclick="{{ onPFeito }}">Feito</button>
             <button class="isr-botao cl-sec" onclick="{{ onPAdiar }}">Adiar 1 dia</button>
           </div>
         </section>
@@ -467,6 +468,12 @@ class Component extends DCLogic {
     const CRM = window.ISRCRM;
     // pendência da equipe: tem registro próprio de concluída
     if (item.regra === "RT" && item.tarefaId) { CRM.setTarefaFeita(item.tarefaId, true); return null; }
+    // tarefa que não é de uma pessoa (folha, cobranças em lote): o feito
+    // fica preso ao fato; se o fato mudar (outro mês, outro número), volta
+    if (item.pessoaId && String(item.pessoaId).indexOf(":") >= 0) {
+      CRM.marcarItemFeito(item.sinal || item.regra, item.pessoaId, item.fato);
+      return null;
+    }
     // lead "a contatar": o feito avança a sequência de follow-up e
     // agenda o próximo passo
     let lead = null;
@@ -626,12 +633,12 @@ class Component extends DCLogic {
       pEhPessoa: ehPessoa, pSemPessoa: !ehPessoa
     };
     if (!ehPessoa) {
-      const podeConcluir = item.regra === "RT" && !!item.tarefaId;
+      const podeConcluir = (item.regra === "RT" && !!item.tarefaId) || !!item.fato;
       return Object.assign({
         painelAberto: true,
         pPos: (pos + 1) + " de " + chaves.length,
         pNome: item.nome, pEtiquetas: [], pAcao: item.acao === "Concluir" ? "Abrir" : (item.acao || "Abrir"),
-        pAcaoHref: item.href ? encodeURI(item.href) : "#", pPodeConcluir: podeConcluir,
+        pAcaoHref: item.href ? encodeURI(decodeURI(item.href)) : "#", pPodeConcluir: podeConcluir,
         onPFeito: () => { this.registrarFeito(item, item.motivo || "", 0); seguir("Tarefa concluída."); },
         onPAdiar: () => { CRM.adiarItem(item.sinal || item.regra, item.pessoaId); seguir("Adiada para amanhã."); },
         onPAnterior: () => ir(-1), onPProxima: () => ir(1), onPFechar: () => this.fecharPainel(),
