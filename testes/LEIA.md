@@ -31,6 +31,11 @@ Se o React ainda não estiver baixado:
 
 ## O que cada suíte guarda
 
+- `folha-extrato.js` — a folha por extrato: R$ 85 por aula, fixo de
+  R$ 300 e o valor mensal da outra função (Comercial), mais os ajustes;
+  o texto do WhatsApp no formato da operação; aprovar → reabrir →
+  aprovar → marcar como paga; aula sem ponto trava a aprovação; a
+  chamada não mexe na folha; no celular nada passa de 390 px.
 - `ponto-da-aula.js` — o ponto da aula: de dezembro de 2026 em diante
   toda aula dada conta na folha, sem depender da chamada; FEITO, FALTA,
   CANCELADA PELA ESCOLA e CANCELADA contam, REMARCADA conta na data

@@ -657,26 +657,18 @@ class Component extends DCLogic {
 
     // o cálculo do pagamento fica na tela de Pagamentos; aqui vai o resumo,
     // porque é na Equipe que se procura quanto cada pessoa recebe.
-    const fp = CRM.folhaPagamento();
+    // o mesmo extrato da tela Folha: aulas pelo ponto, fixo, valor
+    // mensal da outra função e ajustes
+    const fp = CRM.folhaDoMes();
     const com = CRM.comissaoComercial ? CRM.comissaoComercial() : null;
     const $$ = v => CRM.fmtMoney(fp.moeda || "R$", v);
-    // turma e aluna têm que ser contadas na mesma base, senão a linha diz
-    // "3 turmas · 3 alunas" somando alunas de turma que nem entrou na conta
-    const linhasFolha = fp.linhas.map(l => {
-      const ativas = l.turmas.filter(x => x.alunas > 0 || x.aulas > 0);
-      const nAlunas = ativas.reduce((s, x) => s + x.alunas, 0);
-      return {
+    const linhasFolha = fp.pessoas.map(l => ({
       nome: l.nome,
-      detalhe: ativas.length + (ativas.length === 1 ? " turma · " : " turmas · ")
-        + nAlunas + (nAlunas === 1 ? " aluna" : " alunas")
-        + (l.particulares.aulas ? " · " + l.particulares.aulas + " particular(es)" : ""),
-      foraDoCadastro: l.cadastrada === false,
-      valor: $$(l.total)
-      };
-    });
-    (fp.fixos || []).forEach(l => linhasFolha.push({
-      nome: l.nome,
-      detalhe: "valor mensal do cadastro",
+      detalhe: l.nTotal
+        ? l.nAulas + (l.nAulas === 1 ? " aula" : " aulas")
+          + (l.nSubs ? " · " + l.nSubs + (l.nSubs === 1 ? " substituição" : " substituições") : "")
+          + (l.outros.length ? " · " + l.outros[0].label.toLowerCase() : "")
+        : "valor mensal do cadastro",
       foraDoCadastro: false,
       valor: $$(l.total)
     }));

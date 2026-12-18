@@ -111,11 +111,11 @@ const P = require("./preparar.js");
 
   await p.reload();
   await p.waitForTimeout(3000);
-  await p.getByText(/^\d+ turmas? · \d+ alunas?$/).nth(1).click(); // a linha da Carla
+  await p.locator('[data-pessoa="Carla"]').click(); // a linha da Carla
   await p.waitForTimeout(800);
   const folha = await p.evaluate(() => document.body.innerText);
-  T("a folha avisa as aulas sem registro", /sem registro · cont(ou|aram) automaticamente/.test(folha),
-    (folha.match(/.{0,40}sem registro.{0,40}/) || [""])[0]);
+  T("a folha avisa as aulas sem ponto", /\d+ aulas? sem ponto/.test(folha),
+    (folha.match(/.{0,40}sem ponto.{0,40}/) || [""])[0]);
   await ctx.close();
 
   const fonte = require("fs").readFileSync(require("path").join(__dirname, "..", "crm-data.js"), "utf8");
