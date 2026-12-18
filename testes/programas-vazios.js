@@ -58,7 +58,9 @@ const P = require("./preparar.js");
       .map(x => x.textContent.trim())
       .filter(t => /·\s*\d+$/.test(t)));
   const osChips = await chips();
-  const chipVazios = osChips.filter(t => /^Sem sessões/.test(t))[0] || "";
+  // o filtro "Sem sessões" virou o estado Rascunhos: programa sem
+  // sessão nenhuma é o que a coordenação ainda escreve
+  const chipVazios = osChips.filter(t => /^Rascunhos/.test(t))[0] || "";
   T("o filtro Sem sessões aparece", !!chipVazios, osChips);
   T("e conta os três que eu criei sem sessão",
     /·\s*3$/.test(chipVazios), chipVazios);
@@ -66,7 +68,7 @@ const P = require("./preparar.js");
   console.log("\n— o lote pega os vazios e deixa o que tem sessão —");
   const clicouFiltro = await p.evaluate(() => {
     const bt = [...document.querySelectorAll("main button")]
-      .filter(x => /^Sem sessões/.test(x.textContent.trim()))[0];
+      .filter(x => /^Rascunhos/.test(x.textContent.trim()))[0];
     if (!bt) return false;
     bt.click();
     return true;
@@ -173,7 +175,7 @@ const P = require("./preparar.js");
   await p.waitForTimeout(2800);
   const semChip = await chips();
   T("o filtro Sem sessões não aparece quando não há nenhum",
-    !semChip.some(t => /^Sem sessões/.test(t)), semChip);
+    !semChip.some(t => /^Rascunhos/.test(t)), semChip);
 
   console.log("\n— dois registros no mesmo milissegundo são dois registros —");
   // ESTE FOI O ACHADO: esta suíte criava quatro programas de uma vez e

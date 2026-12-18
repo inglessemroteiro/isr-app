@@ -71,8 +71,8 @@ const P = require("./preparar.js");
       && dois.indexOf("Materiais") >= 0, dois);
   T("sem perder o que o papel comercial dava",
     dois.indexOf("Renovação e vagas") >= 0, dois);
-  T("e a ordem das abas não muda",
-    dois.join(" · ") === "Visão geral · Alunas · Plano das aulas · Chamadas · Projeto · Materiais · Renovação e vagas",
+  T("e a ordem das abas é a da porta da turma (Modelo B)",
+    dois.join(" · ") === "Alunas · Plano das aulas · Chamadas · Projeto · Materiais · Visão geral · Renovação e vagas",
     dois.join(" · "));
 
   console.log("\n— e o endereço do plano abre no plano —");

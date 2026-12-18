@@ -232,7 +232,7 @@ const P = require("./preparar.js");
   await p3.waitForTimeout(400);
   const clicou = await p3.evaluate(() => {
     const d = document.querySelector("aside[role=dialog]");
-    const alvo = d && [...d.querySelectorAll("button")].filter(x => x.textContent.trim() === "Concluir")[0];
+    const alvo = d && [...d.querySelectorAll("button")].filter(x => x.textContent.trim() === "Feito")[0];
     if (!alvo) return false;
     alvo.click();
     return true;

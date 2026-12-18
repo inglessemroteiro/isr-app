@@ -92,6 +92,12 @@ const P = require("./preparar.js");
   p2.on("pageerror", e => erros.push(String(e).slice(0, 220)));
   await p2.goto(P.endereco("ISR - Perfil v3.dc.html") + "?id=" + alvo.id);
   await p2.waitForTimeout(3000);
+  // "Editar dados" mora no menu ⋯ do cabeçalho, como no protótipo
+  await p2.evaluate(() => {
+    const menu = document.querySelector('button[aria-label="Mais ações"]');
+    if (menu) menu.click();
+  });
+  await p2.waitForTimeout(400);
   await p2.evaluate(() => {
     const bt = [...document.querySelectorAll("button")]
       .filter(x => /Editar dados/.test(x.textContent.trim()))[0];

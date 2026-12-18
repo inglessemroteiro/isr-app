@@ -10,7 +10,16 @@
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/spacing.css">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/web.css">
 <link rel="stylesheet" href="isr-componentes.css">
-<style>body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}</style>
+<style>body{margin:0;background:var(--color-fundo-app, #f8f5f0);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}
+/* Modelo B · uma porta por turma: a tela usa a largura inteira no computador e vira uma coluna só no celular */
+.isr-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.isr-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1100px){.isr-g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.isr-g2,.isr-g3{grid-template-columns:minmax(0,1fr)}}
+.isr-afazer{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:transparent;border-radius:0;padding:11px 0;border-top:1px solid var(--color-button-secondary)}
+.isr-afazer:hover{background:var(--color-bg-default)}
+.isr-aba-porta{flex:none;background:transparent;border-radius:0;padding:10px 2px 11px;font-size:15px;font-weight:600;margin-bottom:-1px;text-decoration:none}
+</style>
 <script src="./support.js"></script>
 <script src="./isr-versao.js"></script>
 <script src="./isr-shell.js"></script>
@@ -18,13 +27,13 @@
 </head>
 <body>
 <x-dc>
-<main style="padding: 22px 24px 60px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px;">
+<main style="padding: 22px clamp(16px, 2.4vw, 32px) 60px; display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: none; box-sizing: border-box;">
 
   <!-- CABEÇALHO -->
   <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
     <div style="min-width: 0;">
-      <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-700);">{{ eyebrow }}</div>
-      <h1 style="margin: 2px 0 0; font-size: clamp(26px, 2.2vw, 34px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;">{{ tituloPainel }}</h1>
+      <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-700);">{{ eyebrow }}</div>
+      <h1 style="margin: 2px 0 0; font-size: clamp(26px, 2.2vw, 34px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1;">{{ tituloPainel }}</h1>
     </div>
     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
       <!-- Trocar de professora é conferência da escola. Para a
@@ -54,7 +63,7 @@
   <sc-if value="{{ temAbas }}">
     <div style="display: flex; gap: 6px; align-self: flex-start; max-width: 100%; overflow-x: auto; padding-bottom: 2px;">
       <sc-for list="{{ abas }}" as="ab" hint-placeholder-count="4">
-        <button class="isr-botao isr-botao--pilula" onclick="{{ ab.onClick }}" style="flex: none; padding: 9px 16px; font-size: 14px; font-weight: 700; background: {{ ab.bg }}; color: {{ ab.fg }}">{{ ab.label }}</button>
+        <button class="isr-botao isr-botao--pilula" onclick="{{ ab.onClick }}" style="flex: none; padding: 9px 16px; font-size: 14px; font-weight: 600; background: {{ ab.bg }}; color: {{ ab.fg }}">{{ ab.label }}</button>
       </sc-for>
     </div>
   </sc-if>
@@ -66,11 +75,11 @@
        professora está fazendo. -->
   <sc-if value="{{ ptEmAula }}">
     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-      <button class="isr-botao isr-botao--pilula" onclick="{{ onSairDaAula }}" style="flex: none; background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 13px; font-weight: 700; padding: 9px 16px">← {{ L61 }}</button>
-      <span style="flex: 1; min-width: 120px; font-size: 13px; font-weight: 700; color: var(--color-tertiary-700);">{{ emAulaTitulo }}</span>
+      <button class="isr-botao isr-botao--pilula" onclick="{{ onSairDaAula }}" style="flex: none; background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 13px; font-weight: 600; padding: 9px 16px">← {{ L61 }}</button>
+      <span style="flex: 1; min-width: 120px; font-size: 13px; font-weight: 600; color: var(--color-tertiary-700);">{{ emAulaTitulo }}</span>
       <div style="flex: none; display: flex; gap: 6px; flex-wrap: wrap;">
         <sc-for list="{{ emAulaAbas }}" as="ea" hint-placeholder-count="2">
-          <button class="isr-botao isr-botao--pilula" onclick="{{ ea.onClick }}" style="padding: 9px 16px; font-size: 13px; font-weight: 700; background: {{ ea.bg }}; color: {{ ea.fg }}">{{ ea.label }}</button>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ ea.onClick }}" style="padding: 9px 16px; font-size: 13px; font-weight: 600; background: {{ ea.bg }}; color: {{ ea.fg }}">{{ ea.label }}</button>
         </sc-for>
       </div>
     </div>
@@ -113,7 +122,7 @@
         <sc-for list="{{ vivoAlunas }}" as="va" hint-placeholder-count="6">
           <button class="isr-botao" onclick="{{ va.onClick }}" style="text-align: left; background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; align-items: stretch;">
             <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <span style="font-size: 15px; font-weight: 700; color: var(--color-primary-900);">{{ va.nome }}</span>
+              <span style="font-size: 15px; font-weight: 600; color: var(--color-primary-900);">{{ va.nome }}</span>
               <span style="flex: none; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--color-tertiary-500);">
                 <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ va.ponto }};"></span>{{ va.estado }}
               </span>
@@ -130,7 +139,7 @@
       <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
           <button class="isr-botao isr-botao--pilula" onclick="{{ onVoltarTodas }}" style="background: var(--color-button-secondary); color: var(--color-primary-900); font-size: 13px; padding: 9px 16px">← {{ L65 }}</button>
-          <span style="flex: 1; font-size: 18px; font-weight: 700; color: var(--color-primary-900);">{{ alunaNome }}</span>
+          <span style="flex: 1; font-size: 18px; font-weight: 600; color: var(--color-primary-900);">{{ alunaNome }}</span>
           <span style="flex: none; display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--color-tertiary-500);">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ alunaPonto }};"></span>{{ alunaEstado }}
           </span>
@@ -138,7 +147,7 @@
         <sc-for list="{{ alunaTarefas }}" as="at" hint-placeholder-count="2">
           <div style="display: flex; flex-direction: column; gap: 6px;">
             <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ at.rotulo }}</span>
-            <span style="font-size: 15px; font-weight: 700; color: var(--color-primary-900); line-height: 1.4;">{{ at.pergunta }}</span>
+            <span style="font-size: 15px; font-weight: 600; color: var(--color-primary-900); line-height: 1.4;">{{ at.pergunta }}</span>
             <div style="background: var(--color-bg-default); border-radius: 14px; padding: 13px 15px; font-size: 14px; color: {{ at.cor }}; line-height: 1.6; white-space: pre-wrap;">{{ at.resposta }}</div>
             <sc-for list="{{ at.comentarios }}" as="cm" hint-placeholder-count="1">
               <div style="background: var(--color-primary-50); border-radius: 12px; padding: 10px 13px; font-size: 13px; color: var(--color-primary-900); line-height: 1.5;">{{ cm.texto }} <span style="color: var(--color-tertiary-500);">· {{ cm.quem }}</span></div>
@@ -175,14 +184,14 @@
       <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;">
         <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start;">
           <div style="min-width: 0;">
-            <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ sl.turma }}</div>
-            <div style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25;">{{ sl.titulo }}</div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ sl.turma }}</div>
+            <div style="font-size: 18px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25;">{{ sl.titulo }}</div>
             <div style="font-size: 12px; color: var(--color-tertiary-500); margin-top: 2px;">{{ sl.meta }}</div>
           </div>
           <div style="flex: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             <sc-if value="{{ sl.temLink }}">
-              <a href="{{ sl.href }}" target="_blank" rel="noopener" style="text-decoration: none; background: var(--color-button-primary); color: var(--color-primary-900); border-radius: 999px; padding: 12px 20px; font-size: 14px; font-weight: 800;">▶ {{ L70 }}</a>
-              <a href="{{ sl.href }}" target="_blank" rel="noopener" style="text-decoration: none; background: var(--color-button-secondary); color: var(--color-primary-900); border-radius: 999px; padding: 12px 18px; font-size: 13px; font-weight: 700;">{{ L71 }}</a>
+              <a href="{{ sl.href }}" target="_blank" rel="noopener" style="text-decoration: none; background: var(--color-button-primary); color: var(--color-primary-900); border-radius: 999px; padding: 12px 20px; font-size: 14px; font-weight: 600;">▶ {{ L70 }}</a>
+              <a href="{{ sl.href }}" target="_blank" rel="noopener" style="text-decoration: none; background: var(--color-button-secondary); color: var(--color-primary-900); border-radius: 999px; padding: 12px 18px; font-size: 13px; font-weight: 600;">{{ L71 }}</a>
             </sc-if>
           </div>
         </div>
@@ -202,8 +211,8 @@
           <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;">
             <sc-for list="{{ sl.previa }}" as="mn" hint-placeholder-count="6">
               <div style="background: var(--color-bg-default); border-radius: 14px; padding: 11px 13px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px;">
-                <span style="font-size: 10.5px; font-weight: 700; color: var(--color-tertiary-500);">{{ mn.rotulo }}</span>
-                <span style="font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--color-primary-900);">{{ mn.titulo }}</span>
+                <span style="font-size: 10.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ mn.rotulo }}</span>
+                <span style="font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--color-primary-900);">{{ mn.titulo }}</span>
               </div>
             </sc-for>
           </div>
@@ -215,98 +224,27 @@
     </sc-for>
   </sc-if>
 
-  <!-- A TURMA ABERTA: o caminho de volta e as abas de dentro -->
-  <!-- No v5 a turma é a unidade do trabalho da professora: ela entra
-       na turma e trabalha ali. Antes a chamada tinha um seletor de
-       turma no meio dela, e a turma não era lugar nenhum. -->
+  <!-- A TURMA ABERTA · a mesma porta da página da turma (Modelo B) -->
+  <!-- A turma tem uma porta só: a página da turma, com Aula de hoje,
+       Alunas, Plano das aulas e Chamadas. A chamada completa de uma
+       data (o diário, a gravação, a aula extra) continua aqui no
+       painel, e por isso esta tela se apresenta como a aba Chamadas
+       daquela porta: as outras abas levam para a página da turma.
+       Visão geral, Alunas e Materiais que existiam aqui repetiam a
+       página da turma e saíram. -->
   <sc-if value="{{ turmaAberta }}">
-    <div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;">
-      <button class="isr-botao isr-botao--texto" onclick="{{ onVoltarTurmas }}" style="color: var(--color-primary-500); font-size: 12.5px; padding: 4px 0">← Minhas turmas</button>
-      <div style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">{{ turmaAbertaNome }}</div>
-      <div style="font-size: 12.5px; color: var(--color-tertiary-500);">{{ turmaAbertaSub }}</div>
-      <!-- O plano das aulas mora na página da turma. Sem esta porta, a
-           professora não chega nele: o menu dela tem um item só. -->
-      <a href="{{ turmaAbertaHref }}" style="font-size: 12.5px; font-weight: 600; color: var(--color-primary-500);">{{ L57 }}</a>
+    <div>
+      <button class="isr-botao isr-botao--pilula" onclick="{{ onVoltarTurmas }}" style="background: var(--color-neutral-0); color: var(--color-primary-900); font-size: 14px; padding: 9px 16px">← {{ L_minhasTurmas }}</button>
     </div>
-    <div class="isr-cartao" style="display: flex; gap: 6px; border-radius: 999px; padding: 6px; align-self: flex-start; flex-wrap: wrap">
+    <div>
+      <div style="font-size: 13px; font-weight: 600; color: var(--color-tertiary-500);">{{ turmaAbertaSub }}</div>
+      <div style="font-size: clamp(24px, 2.2vw, 30px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; margin-top: 2px;">{{ turmaAbertaNome }}</div>
+    </div>
+    <div style="display: flex; gap: 22px; align-items: flex-end; overflow-x: auto; border-bottom: 1px solid var(--color-tertiary-50);">
       <sc-for list="{{ tAbas }}" as="ta" hint-placeholder-count="4">
-        <button class="isr-botao isr-botao--pilula" onclick="{{ ta.onClick }}" style="padding: 9px 16px; font-size: 13px; background: {{ ta.bg }}; color: {{ ta.fg }}">{{ ta.label }}</button>
+        <a href="{{ ta.href }}" class="isr-aba-porta" style="color: {{ ta.fg }}; border-bottom: 3px solid {{ ta.linha }};">{{ ta.label }}</a>
       </sc-for>
     </div>
-  </sc-if>
-
-  <!-- VISÃO GERAL DA TURMA -->
-  <sc-if value="{{ tGeral }}">
-    <section class="isr-cartao" style="padding: 18px 22px">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-        <div style="font-size: 16px; font-weight: 600;">{{ L34 }}</div>
-        <a href="{{ tGeralTurmaHref }}" class="lk" style="font-size: 12.5px; font-weight: 600; color: var(--color-primary-500);">{{ L20 }}</a>
-      </div>
-      <sc-for list="{{ tGeralLinhas }}" as="gl" hint-placeholder-count="4">
-        <div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 11px 0; border-top: 1px solid var(--color-button-secondary);">
-          <span style="flex: none; width: 150px; font-size: 12.5px; color: var(--color-tertiary-500);">{{ gl.k }}</span>
-          <span style="flex: 1; min-width: 180px; font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ gl.v }}</span>
-        </div>
-      </sc-for>
-    </section>
-  </sc-if>
-
-  <!-- ALUNAS DA TURMA -->
-  <!-- A mesma lista que a grade do diário usa: nome, estado de hoje e
-       frequência. Sem cálculo novo, e por isso sem risco de os dois
-       discordarem. -->
-  <sc-if value="{{ tAlunas }}">
-    <section class="isr-cartao" style="padding: 18px 22px">
-      <div style="font-size: 16px; font-weight: 600;">{{ L45 }}</div>
-      <sc-if value="{{ tAlunasVazio }}">
-        <div style="padding: 18px 0 4px; font-size: 14px; color: var(--color-primary-800);">{{ L3 }}</div>
-      </sc-if>
-      <sc-for list="{{ tAlunasLista }}" as="ta2" hint-placeholder-count="5">
-        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--color-button-secondary);">
-          <div style="flex: 1; min-width: 180px;">
-            <a href="{{ ta2.perfilHref }}" class="lk" style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ ta2.nome }}</a>
-            <div style="font-size: 12px; color: {{ ta2.estadoCor }};">{{ ta2.estadoHoje }}</div>
-          </div>
-          <div style="flex: none; text-align: right;">
-            <div style="font-size: 15px; font-weight: 700; color: {{ ta2.freqCor }};">{{ ta2.freqLabel }}</div>
-            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-tertiary-300);">{{ L36 }}</div>
-          </div>
-        </div>
-      </sc-for>
-    </section>
-  </sc-if>
-
-  <!-- MATERIAIS DA TURMA -->
-  <sc-if value="{{ tMateriais }}">
-    <section class="isr-cartao" style="padding: 18px 22px">
-      <div style="font-size: 16px; font-weight: 600;">{{ L23 }}</div>
-      <sc-if value="{{ temCaderno }}">
-        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 11px 0 0;">
-          <span style="flex: 1; min-width: 200px; font-size: 13px; color: var(--color-primary-800); word-break: break-word;">{{ tCaderno }}</span>
-          <a href="{{ tCadernoHref }}" target="_blank" rel="noopener" style="flex: none; text-decoration: none; background: var(--color-button-secondary); color: var(--color-primary-900); border-radius: 999px; padding: 9px 16px; font-size: 12.5px; font-weight: 600;">{{ L24 }}</a>
-        </div>
-      </sc-if>
-      <sc-if value="{{ semCaderno }}">
-        <p style="margin: 8px 0 0; font-size: 13px; color: var(--color-tertiary-500); line-height: 1.6;">Sem caderno vinculado neste ciclo. O nome do documento se grava na página da turma.</p>
-      </sc-if>
-    </section>
-
-    <section class="isr-cartao" style="padding: 18px 22px">
-      <div style="font-size: 16px; font-weight: 600;">{{ L30 }}</div>
-      <p style="margin: 4px 0 0; font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.55;">A gravação fica visível só para as alunas desta turma. O link se grava na chamada da aula.</p>
-      <sc-if value="{{ semGravacoes }}">
-        <div style="padding: 14px 0 2px; font-size: 13.5px; color: var(--color-primary-800);">{{ L5 }}</div>
-      </sc-if>
-      <sc-for list="{{ tGravacoes }}" as="gr" hint-placeholder-count="4">
-        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 11px 0; border-top: 1px solid var(--color-button-secondary);">
-          <strong style="flex: none; width: 52px; font-size: 13px; font-weight: 600;">{{ gr.data }}</strong>
-          <span style="flex: 1; min-width: 160px; font-size: 13.5px; color: var(--color-primary-800);">{{ gr.label }}</span>
-          <sc-if value="{{ gr.temLink }}">
-            <a href="{{ gr.link }}" target="_blank" rel="noopener" class="lk" style="flex: none; font-size: 12.5px; font-weight: 600; color: var(--color-primary-500);">{{ L43 }}</a>
-          </sc-if>
-        </div>
-      </sc-for>
-    </section>
   </sc-if>
 
   <!-- PARTICULARES -->
@@ -324,7 +262,7 @@
       <!-- 1 · a escolha da aluna -->
       <div style="display: flex; gap: 6px; flex-wrap: wrap;">
         <sc-for list="{{ partPills }}" as="pp" hint-placeholder-count="3">
-          <button class="isr-botao isr-botao--pilula" onclick="{{ pp.onClick }}" style="background: {{ pp.bg }}; color: {{ pp.fg }}; font-size: 13px; font-weight: 700; padding: 9px 16px">{{ pp.label }}</button>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ pp.onClick }}" style="background: {{ pp.bg }}; color: {{ pp.fg }}; font-size: 13px; font-weight: 600; padding: 9px 16px">{{ pp.label }}</button>
         </sc-for>
       </div>
 
@@ -332,16 +270,16 @@
       <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;">
         <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap;">
           <div style="min-width: 0;">
-            <div style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em;">{{ partNome }}</div>
+            <div style="font-size: 18px; font-weight: 600; letter-spacing: -0.02em;">{{ partNome }}</div>
             <div style="font-size: 13px; color: var(--color-primary-800); margin-top: 2px;">{{ partMeta }}</div>
           </div>
-          <a href="{{ partPerfil }}" style="flex: none; text-decoration: none; font-size: 13px; font-weight: 700; color: var(--color-primary-500);">{{ L89 }} →</a>
+          <a href="{{ partPerfil }}" style="flex: none; text-decoration: none; font-size: 13px; font-weight: 600; color: var(--color-primary-500);">{{ L89 }} →</a>
         </div>
 
         <div style="background: var(--color-warning-light); border-radius: 16px; padding: 13px 16px;">
-          <div style="font-size: 12px; font-weight: 700; color: var(--color-warning-dark);">{{ L90 }}</div>
+          <div style="font-size: 12px; font-weight: 600; color: var(--color-warning-dark);">{{ L90 }}</div>
           <sc-if value="{{ partObjLendo }}">
-            <div style="font-size: 16px; font-weight: 800; line-height: 1.4; margin-top: 4px; color: {{ partObjCor }};">{{ partObjetivo }}</div>
+            <div style="font-size: 16px; font-weight: 600; line-height: 1.4; margin-top: 4px; color: {{ partObjCor }};">{{ partObjetivo }}</div>
           </sc-if>
           <sc-if value="{{ partObjEditando }}">
             <input class="isr-campo" value="{{ partObjetivo }}" onchange="{{ onPartObjetivo }}" onblur="{{ onPartObjetivoFim }}" placeholder="{{ L91 }}" style="width: 100%; box-sizing: border-box; padding: 11px 14px; font-size: 14px; margin-top: 6px; background: var(--color-neutral-0)" />
@@ -362,13 +300,13 @@
       <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
         <div style="display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap;">
           <div style="min-width: 0;">
-            <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ L99 }}</div>
-            <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px;">{{ partPrograma }}</div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ L99 }}</div>
+            <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.03em; margin-top: 2px;">{{ partPrograma }}</div>
             <sc-if value="{{ partProgramaTem }}">
               <div style="font-size: 12.5px; color: var(--color-tertiary-700); margin-top: 2px;">{{ partProgramaMeta }}</div>
             </sc-if>
           </div>
-          <button class="isr-botao isr-botao--pilula" onclick="{{ onTrocarPrograma }}" style="flex: none; background: {{ partProgramaBotaoBg }}; color: {{ partProgramaBotaoFg }}; font-size: 12.5px; font-weight: 700; padding: 9px 15px">{{ partProgramaBotao }}</button>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onTrocarPrograma }}" style="flex: none; background: {{ partProgramaBotaoBg }}; color: {{ partProgramaBotaoFg }}; font-size: 12.5px; font-weight: 600; padding: 9px 15px">{{ partProgramaBotao }}</button>
         </div>
         <div style="font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.55;">{{ partProgramaNota }}</div>
         <sc-if value="{{ partTrocando }}">
@@ -376,7 +314,7 @@
           <div style="display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto;">
             <sc-for list="{{ partProgramas }}" as="pg" hint-placeholder-count="5">
               <button class="isr-botao" onclick="{{ pg.onClick }}" style="display: block; width: 100%; text-align: left; border: 1px solid {{ pg.borda }}; background: {{ pg.bg }}; color: {{ pg.fg }}; border-radius: 16px; padding: 11px 14px">
-                <span style="display: block; font-size: 14px; font-weight: 700;">{{ pg.nome }}</span>
+                <span style="display: block; font-size: 14px; font-weight: 600;">{{ pg.nome }}</span>
                 <span style="display: block; font-size: 12px; font-weight: 600; opacity: .8; margin-top: 2px;">{{ pg.meta }}</span>
               </button>
             </sc-for>
@@ -388,19 +326,19 @@
         </sc-if>
       </section>
 
-      <div style="font-size: 12.5px; font-weight: 700; color: var(--color-tertiary-500);">{{ partSeqTitulo }}</div>
+      <div style="font-size: 12.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ partSeqTitulo }}</div>
       <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;">
         <sc-for list="{{ partSessoes }}" as="ps" hint-placeholder-count="6">
           <div style="flex: none; width: 150px; border-radius: 16px; padding: 11px 13px; background: {{ ps.bg }}; color: {{ ps.fg }}; opacity: {{ ps.op }}; display: flex; flex-direction: column; gap: 3px;">
             <span style="display: flex; justify-content: space-between; gap: 6px; align-items: baseline;">
-              <span style="font-size: 14px; font-weight: 800; letter-spacing: -0.02em;">S{{ ps.n }}</span>
-              <span style="font-size: 10.5px; font-weight: 700; opacity: .85;">{{ ps.estado }}</span>
+              <span style="font-size: 14px; font-weight: 600; letter-spacing: -0.02em;">S{{ ps.n }}</span>
+              <span style="font-size: 10.5px; font-weight: 600; opacity: .85;">{{ ps.estado }}</span>
             </span>
             <span style="font-size: 12px; font-weight: 600; line-height: 1.35; text-decoration: {{ ps.deco }};">{{ ps.titulo }}</span>
             <span style="display: flex; gap: 4px; margin-top: 4px;">
-              <button class="isr-botao" onclick="{{ ps.onEsq }}" title="{{ ps.antesTitle }}" style="width: 24px; height: 24px; border-radius: 999px; font-size: 11px; font-weight: 700; background: {{ ps.btBg }}; color: {{ ps.fg }}">←</button>
-              <button class="isr-botao" onclick="{{ ps.onDir }}" title="{{ ps.depoisTitle }}" style="width: 24px; height: 24px; border-radius: 999px; font-size: 11px; font-weight: 700; background: {{ ps.btBg }}; color: {{ ps.fg }}">→</button>
-              <button class="isr-botao" onclick="{{ ps.onPular }}" title="{{ ps.pularTitle }}" style="flex: 1; height: 24px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: {{ ps.btBg }}; color: {{ ps.fg }}">{{ ps.pularLabel }}</button>
+              <button class="isr-botao" onclick="{{ ps.onEsq }}" title="{{ ps.antesTitle }}" style="width: 24px; height: 24px; border-radius: 999px; font-size: 11px; font-weight: 600; background: {{ ps.btBg }}; color: {{ ps.fg }}">←</button>
+              <button class="isr-botao" onclick="{{ ps.onDir }}" title="{{ ps.depoisTitle }}" style="width: 24px; height: 24px; border-radius: 999px; font-size: 11px; font-weight: 600; background: {{ ps.btBg }}; color: {{ ps.fg }}">→</button>
+              <button class="isr-botao" onclick="{{ ps.onPular }}" title="{{ ps.pularTitle }}" style="flex: 1; height: 24px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: {{ ps.btBg }}; color: {{ ps.fg }}">{{ ps.pularLabel }}</button>
             </span>
           </div>
         </sc-for>
@@ -410,29 +348,29 @@
       <sc-if value="{{ partTemSessao }}">
         <div style="background: var(--color-button-secondary); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
           <div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ partSessaoEyebrow }}</div>
-            <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2;">{{ partSessaoTitulo }}</div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ partSessaoEyebrow }}</div>
+            <div style="font-size: 24px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2;">{{ partSessaoTitulo }}</div>
           </div>
           <sc-if value="{{ partTemObjetivoSessao }}">
             <div style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px;">
-              <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ L92 }}</div>
-              <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.4; margin-top: 5px;">{{ partObjetivoSessao }}</div>
+              <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ L92 }}</div>
+              <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.4; margin-top: 5px;">{{ partObjetivoSessao }}</div>
             </div>
           </sc-if>
           <div style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px;">
-            <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">Roteiro</div>
+            <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.03em;">Roteiro</div>
             <sc-if value="{{ partSemRoteiro }}">
               <div style="font-size: 13px; color: var(--color-tertiary-500); line-height: 1.55; margin-top: 7px;">{{ L93 }}</div>
             </sc-if>
             <sc-for list="{{ partEtapas }}" as="pe" hint-placeholder-count="5">
               <div style="display: flex; gap: 11px; padding: 11px 0; border-top: 1px solid var(--color-button-secondary);">
-                <span style="flex: none; width: 52px; font-size: 12.5px; font-weight: 700; color: var(--color-tertiary-500);">{{ pe.min }} min</span>
+                <span style="flex: none; width: 52px; font-size: 12.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ pe.min }} min</span>
                 <div style="flex: 1; min-width: 0;">
-                  <span class="isr-selo" style="padding: 2px 9px; font-size: 10.5px; font-weight: 700; background: {{ pe.faseCor }}; color: var(--color-primary-900);">{{ pe.fase }}</span>
+                  <span class="isr-selo" style="padding: 2px 9px; font-size: 10.5px; font-weight: 600; background: {{ pe.faseCor }}; color: var(--color-primary-900);">{{ pe.fase }}</span>
                   <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">{{ pe.titulo }}</div>
                   <sc-if value="{{ pe.semCaderno }}">
                     <div style="background: var(--color-primary-50); border-radius: 12px; padding: 9px 12px; margin-top: 7px;">
-                      <div style="font-size: 11.5px; font-weight: 700; color: var(--color-primary-800);">{{ L94 }}</div>
+                      <div style="font-size: 11.5px; font-weight: 600; color: var(--color-primary-800);">{{ L94 }}</div>
                       <div style="font-size: 13.5px; line-height: 1.5; margin-top: 2px;">{{ pe.pergunta }}</div>
                     </div>
                   </sc-if>
@@ -444,7 +382,7 @@
           <!-- as notas da professora sobre a aluna -->
           <div style="background: var(--color-neutral-0); border-radius: 20px; padding: 16px 18px;">
             <div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap;">
-              <span style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ L95 }}</span>
+              <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ L95 }}</span>
               <span style="font-size: 11.5px; color: var(--color-tertiary-500);">{{ L96 }}</span>
             </div>
             <textarea class="isr-campo" value="{{ partNotas }}" onchange="{{ onPartNotas }}" onblur="{{ onPartNotasFim }}" rows="3" placeholder="{{ L97 }}" style="width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 14px; margin-top: 7px; resize: vertical; line-height: 1.55; background: var(--color-bg-default)"></textarea>
@@ -471,8 +409,8 @@
 
     <!-- 1 · CABEÇALHO -->
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 4px;">
-      <div style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em; color: var(--color-primary-900);">{{ C1 }}</div>
-      <button onclick="{{ onClNovo }}" style="flex: none; border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); box-shadow: 0 3px 0 var(--color-primary-950); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C2 }}</button>
+      <div style="font-size: 22px; font-weight: 600; letter-spacing: -0.035em; color: var(--color-primary-900);">{{ C1 }}</div>
+      <button onclick="{{ onClNovo }}" style="flex: none; border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); box-shadow: 0 3px 0 var(--color-primary-950); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C2 }}</button>
     </div>
 
     <sc-if value="{{ clVazio }}">
@@ -486,13 +424,13 @@
       <sc-for list="{{ clCartoes }}" as="cc" hint-placeholder-count="3">
         <button onclick="{{ cc.pick }}" style="text-align: left; cursor: pointer; font-family: inherit; background: var(--color-neutral-0); border: {{ cc.borda }}; border-radius: 20px; padding: 16px 17px; display: block;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <span style="flex: none; background: {{ cc.statusBg }}; color: {{ cc.statusFg }}; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;">{{ cc.status }}</span>
-            <span style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ cc.meta }}</span>
+            <span style="flex: none; background: {{ cc.statusBg }}; color: {{ cc.statusFg }}; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;">{{ cc.status }}</span>
+            <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ cc.meta }}</span>
           </div>
-          <div style="margin-top: 10px; font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--color-primary-900);">{{ cc.nome }}</div>
+          <div style="margin-top: 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.03em; color: var(--color-primary-900);">{{ cc.nome }}</div>
           <div style="margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--color-text-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ cc.descricao }}</div>
           <div style="margin-top: 10px; font-size: 12.5px; color: var(--color-primary-800);">{{ cc.quando }}</div>
-          <div style="margin-top: 11px; font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ cc.inscritas }}</div>
+          <div style="margin-top: 11px; font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ cc.inscritas }}</div>
           <div style="margin-top: 5px; height: 8px; border-radius: 999px; background: var(--color-bg-cell); overflow: hidden;">
             <div style="height: 8px; width: {{ cc.barra }}; background: var(--color-secondary-500);"></div>
           </div>
@@ -508,11 +446,11 @@
          não é trabalho desta tela, e a aba não manda para fora. -->
     <sc-if value="{{ clTemDosOutros }}">
       <section class="isr-cartao" style="padding: 16px 18px; margin-top: 4px;">
-        <div style="font-size: 11.5px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 8px;">{{ clDosOutrosTitulo }}</div>
+        <div style="font-size: 11.5px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 8px;">{{ clDosOutrosTitulo }}</div>
         <sc-for list="{{ clDosOutros }}" as="co" hint-placeholder-count="3">
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0;">
-            <span style="flex: none; background: {{ co.statusBg }}; color: {{ co.statusFg }}; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;">{{ co.status }}</span>
-            <span style="flex: 1; min-width: 140px; font-size: 13.5px; font-weight: 700; color: var(--color-primary-900);">{{ co.nome }}</span>
+            <span style="flex: none; background: {{ co.statusBg }}; color: {{ co.statusFg }}; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;">{{ co.status }}</span>
+            <span style="flex: 1; min-width: 140px; font-size: 13.5px; font-weight: 600; color: var(--color-primary-900);">{{ co.nome }}</span>
             <span style="flex: none; font-size: 12.5px; color: var(--color-tertiary-500);">{{ co.quem }}</span>
           </div>
         </sc-for>
@@ -525,14 +463,14 @@
         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
           <div style="min-width: 0;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.035em; color: var(--color-primary-900);">{{ clSelNome }}</span>
-              <span style="flex: none; background: {{ clSelStatusBg }}; color: {{ clSelStatusFg }}; border-radius: 999px; padding: 3px 11px; font-size: 11px; font-weight: 700;">{{ clSelStatus }}</span>
+              <span style="font-size: 22px; font-weight: 600; letter-spacing: -0.035em; color: var(--color-primary-900);">{{ clSelNome }}</span>
+              <span style="flex: none; background: {{ clSelStatusBg }}; color: {{ clSelStatusFg }}; border-radius: 999px; padding: 3px 11px; font-size: 11px; font-weight: 600;">{{ clSelStatus }}</span>
             </div>
             <div style="margin-top: 5px; font-size: 13px; color: var(--color-tertiary-500);">{{ clSelQuandoOnde }}</div>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <sc-for list="{{ clAcoes }}" as="ac" hint-placeholder-count="2">
-              <button onclick="{{ ac.pick }}" style="flex: none; border: {{ ac.borda }}; background: {{ ac.bg }}; color: {{ ac.fg }}; box-shadow: {{ ac.sombra }}; border-radius: 999px; padding: 10px 15px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ ac.label }}</button>
+              <button onclick="{{ ac.pick }}" style="flex: none; border: {{ ac.borda }}; background: {{ ac.bg }}; color: {{ ac.fg }}; box-shadow: {{ ac.sombra }}; border-radius: 999px; padding: 10px 15px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ ac.label }}</button>
             </sc-for>
           </div>
         </div>
@@ -544,7 +482,7 @@
         <!-- abas sublinhadas -->
         <div style="display: flex; gap: 22px; margin-top: 18px; border-bottom: 1px solid var(--color-divider);">
           <sc-for list="{{ clAbas }}" as="ab" hint-placeholder-count="4">
-            <button onclick="{{ ab.pick }}" style="border: 0; background: none; font-family: inherit; cursor: pointer; padding: 0 0 10px; font-size: 14px; font-weight: 700; color: {{ ab.cor }}; border-bottom: 3px solid {{ ab.linha }}; margin-bottom: -1px;">{{ ab.label }}</button>
+            <button onclick="{{ ab.pick }}" style="border: 0; background: none; font-family: inherit; cursor: pointer; padding: 0 0 10px; font-size: 14px; font-weight: 600; color: {{ ab.cor }}; border-bottom: 3px solid {{ ab.linha }}; margin-bottom: -1px;">{{ ab.label }}</button>
           </sc-for>
         </div>
 
@@ -553,18 +491,18 @@
           <div style="margin-top: 18px;">
             <sc-for list="{{ clFatos }}" as="ft" hint-placeholder-count="6">
               <div style="display: flex; gap: 14px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--color-divider);">
-                <div style="flex: none; width: 110px; font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ ft.rotulo }}</div>
+                <div style="flex: none; width: 110px; font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ ft.rotulo }}</div>
                 <div style="flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.55; color: {{ ft.cor }};">{{ ft.valor }}</div>
               </div>
             </sc-for>
             <sc-if value="{{ clFalta }}">
               <div style="margin-top: 14px; background: var(--color-warning-light); border-radius: 16px; padding: 14px 16px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-warning-dark);">{{ C4 }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-warning-dark);">{{ C4 }}</div>
                 <div style="margin-top: 4px; font-size: 13.5px; line-height: 1.55; color: var(--color-primary-900);">{{ clFaltaTexto }}</div>
               </div>
             </sc-if>
             <div style="margin-top: 16px;">
-              <button onclick="{{ onClEditar }}" style="border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 10px 17px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C5 }}</button>
+              <button onclick="{{ onClEditar }}" style="border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 10px 17px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C5 }}</button>
             </div>
           </div>
         </sc-if>
@@ -575,48 +513,48 @@
             <div style="flex: 1 1 380px; min-width: 0;">
               <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                 <label style="flex: 2 1 220px; min-width: 0;">
-                  <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C6 }}</div>
+                  <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C6 }}</div>
                   <input value="{{ clFnome }}" onchange="{{ onClFnome }}" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--color-primary-900);">
                 </label>
                 <label style="flex: 1 1 110px; min-width: 0;">
-                  <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C7 }}</div>
+                  <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C7 }}</div>
                   <input value="{{ clFvagas }}" onchange="{{ onClFvagas }}" inputmode="numeric" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--color-primary-900);">
                 </label>
               </div>
 
               <div style="margin-top: 14px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C8 }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C8 }}</div>
                 <textarea value="{{ clFdesc }}" onchange="{{ onClFdesc }}" rows="3" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; line-height: 1.55; color: var(--color-primary-900);"></textarea>
                 <div style="margin-top: 4px; font-size: 12px; color: var(--color-tertiary-500);">{{ C9 }}</div>
               </div>
 
               <div style="margin-top: 14px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ C10 }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ C10 }}</div>
                 <div style="display: flex; gap: 7px; flex-wrap: wrap;">
                   <sc-for list="{{ clNiveis }}" as="nv" hint-placeholder-count="5">
-                    <button onclick="{{ nv.pick }}" style="flex: none; border: 1px solid var(--color-border); background: {{ nv.bg }}; color: {{ nv.fg }}; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ nv.label }}</button>
+                    <button onclick="{{ nv.pick }}" style="flex: none; border: 1px solid var(--color-border); background: {{ nv.bg }}; color: {{ nv.fg }}; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ nv.label }}</button>
                   </sc-for>
                 </div>
               </div>
 
               <div style="margin-top: 14px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ C11 }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ C11 }}</div>
                 <div style="display: flex; gap: 7px; flex-wrap: wrap;">
                   <sc-for list="{{ clFormatos }}" as="fo" hint-placeholder-count="2">
-                    <button onclick="{{ fo.pick }}" style="flex: none; border: 1px solid var(--color-border); background: {{ fo.bg }}; color: {{ fo.fg }}; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ fo.label }}</button>
+                    <button onclick="{{ fo.pick }}" style="flex: none; border: 1px solid var(--color-border); background: {{ fo.bg }}; color: {{ fo.fg }}; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ fo.label }}</button>
                   </sc-for>
                 </div>
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px;">
                   <label style="flex: 1 1 200px; min-width: 0;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ clOndeRotulo }}</div>
+                    <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ clOndeRotulo }}</div>
                     <input value="{{ clFonde }}" onchange="{{ onClFonde }}" placeholder="{{ clOndePlaceholder }}" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--color-primary-900);">
                   </label>
                   <label style="flex: 1 1 120px; min-width: 0;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C12 }}</div>
+                    <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C12 }}</div>
                     <input value="{{ clFdia }}" onchange="{{ onClFdia }}" placeholder="{{ phDia }}" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--color-primary-900);">
                   </label>
                   <label style="flex: 1 1 100px; min-width: 0;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C13 }}</div>
+                    <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C13 }}</div>
                     <input value="{{ clFhora }}" onchange="{{ onClFhora }}" placeholder="19:00" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--color-primary-900);">
                   </label>
                   <!-- O FUSO DE QUEM CONDUZ -->
@@ -625,7 +563,7 @@
                        relógio de quem conduz; é este campo que diz qual
                        relógio é, e cada aluna vê no dela. -->
                   <label style="flex: 1 1 190px; min-width: 0;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C18 }}</div>
+                    <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C18 }}</div>
                     <select value="{{ clFfuso }}" onchange="{{ onClFfuso }}" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--color-primary-900);">
                       <sc-for list="{{ clFusos }}" as="fz" hint-placeholder-count="6">
                         <option value="{{ fz.id }}">{{ fz.label }}</option>
@@ -637,22 +575,22 @@
               </div>
 
               <div style="margin-top: 14px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ C14 }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ C14 }}</div>
                 <sc-for list="{{ clFencontros }}" as="en" hint-placeholder-count="4">
                   <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px;">
-                    <span style="flex: none; width: 26px; font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ en.n }}</span>
+                    <span style="flex: none; width: 26px; font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ en.n }}</span>
                     <input type="date" value="{{ en.data }}" onchange="{{ en.onData }}" style="flex: 1 1 150px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
                     <input type="time" value="{{ en.hora }}" onchange="{{ en.onHora }}" style="flex: 0 1 110px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
                     <input value="{{ en.tema }}" onchange="{{ en.onTema }}" placeholder="{{ phTema }}" style="flex: 2 1 160px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
                     <sc-if value="{{ en.temAntigo }}">
-                      <span style="flex: none; font-size: 12.5px; font-weight: 700; color: {{ en.antigoCor }};">{{ en.antigo }}</span>
+                      <span style="flex: none; font-size: 12.5px; font-weight: 600; color: {{ en.antigoCor }};">{{ en.antigo }}</span>
                     </sc-if>
                   </div>
                 </sc-for>
               </div>
 
               <div style="margin-top: 14px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C15 }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 5px;">{{ C15 }}</div>
                 <textarea value="{{ clFbio }}" onchange="{{ onClFbio }}" rows="3" style="width: 100%; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; line-height: 1.55; color: var(--color-primary-900);"></textarea>
               </div>
 
@@ -661,27 +599,27 @@
               </sc-if>
 
               <div style="display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px;">
-                <button onclick="{{ onClSalvar }}" style="border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); box-shadow: 0 3px 0 var(--color-primary-950); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C16 }}</button>
-                <button onclick="{{ onClCancelar }}" style="border: 0; background: none; color: var(--color-primary-500); border-radius: 999px; padding: 11px 6px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C17 }}</button>
+                <button onclick="{{ onClSalvar }}" style="border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); box-shadow: 0 3px 0 var(--color-primary-950); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C16 }}</button>
+                <button onclick="{{ onClCancelar }}" style="border: 0; background: none; color: var(--color-primary-500); border-radius: 999px; padding: 11px 6px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C17 }}</button>
               </div>
             </div>
 
             <!-- a prévia: o mesmo cartão que a aluna vê, em inglês -->
             <div style="flex: 0 1 280px; min-width: 240px;">
-              <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 7px;">{{ C18 }}</div>
+              <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 7px;">{{ C18 }}</div>
               <div style="background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 20px; padding: 16px 17px;">
                 <div style="display: flex; align-items: center; gap: 7px;">
                   <sc-if value="{{ clPrevNovo }}">
-                    <span style="flex: none; background: var(--color-button-primary); color: var(--color-primary-900); border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 800;">New</span>
+                    <span style="flex: none; background: var(--color-button-primary); color: var(--color-primary-900); border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 600;">New</span>
                   </sc-if>
-                  <span style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ clPrevMeta }}</span>
+                  <span style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ clPrevMeta }}</span>
                 </div>
-                <div style="margin-top: 9px; font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--color-primary-900);">{{ clPrevNome }}</div>
+                <div style="margin-top: 9px; font-size: 17px; font-weight: 600; letter-spacing: -0.03em; color: var(--color-primary-900);">{{ clPrevNome }}</div>
                 <div style="margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--color-text-body);">{{ clPrevDesc }}</div>
                 <div style="margin-top: 10px; font-size: 12.5px; color: var(--color-primary-800);">{{ clPrevQuando }}</div>
                 <div style="margin-top: 3px; font-size: 12.5px; color: var(--color-primary-800);">{{ clPrevOnde }}</div>
                 <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border); font-size: 12.5px; line-height: 1.5; color: var(--color-text-body);">{{ clPrevBio }}</div>
-                <div style="margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ clPrevVagas }}</div>
+                <div style="margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ clPrevVagas }}</div>
               </div>
             </div>
           </div>
@@ -698,20 +636,20 @@
                 <a href="{{ in.href }}" class="lk" style="font-size: 14px; font-weight: 600; color: var(--color-primary-900); text-decoration: none; min-width: 0;">{{ in.nome }}</a>
                 <div style="display: flex; gap: 10px; align-items: center; flex: none;">
                   <sc-if value="{{ in.temAlerta }}">
-                    <span style="font-size: 12px; font-weight: 700; color: var(--color-error-dark);">{{ in.alerta }}</span>
+                    <span style="font-size: 12px; font-weight: 600; color: var(--color-error-dark);">{{ in.alerta }}</span>
                   </sc-if>
-                  <button onclick="{{ in.onTirar }}" style="border: 0; background: none; color: var(--color-primary-500); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; padding: 4px;">{{ C20 }}</button>
+                  <button onclick="{{ in.onTirar }}" style="border: 0; background: none; color: var(--color-primary-500); font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; padding: 4px;">{{ C20 }}</button>
                 </div>
               </div>
             </sc-for>
-            <div style="margin-top: 14px; font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ C21 }}</div>
+            <div style="margin-top: 14px; font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ C21 }}</div>
             <sc-if value="{{ clSemEspera }}">
               <p style="margin: 5px 0 0; font-size: 13.5px; color: var(--color-tertiary-500);">{{ C22 }}</p>
             </sc-if>
             <sc-for list="{{ clEspera }}" as="es" hint-placeholder-count="2">
               <div style="display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--color-divider);">
                 <span style="font-size: 13.5px; color: var(--color-primary-900);">{{ es.nome }}</span>
-                <button onclick="{{ es.onEntrar }}" style="flex: none; border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C23 }}</button>
+                <button onclick="{{ es.onEntrar }}" style="flex: none; border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C23 }}</button>
               </div>
             </sc-for>
             <div style="margin-top: 14px; background: var(--color-primary-50); border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.55; color: var(--color-primary-900);">{{ C24 }}</div>
@@ -732,19 +670,19 @@
             <sc-if value="{{ clFaltamDatas }}">
               <div style="background: var(--color-warning-light); border-radius: 16px; padding: 13px 15px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
                 <div style="flex: 1 1 220px; min-width: 0; font-size: 13px; line-height: 1.55; color: var(--color-warning-dark);">{{ clFaltamDatasTexto }}</div>
-                <button onclick="{{ onClMarcarDatas }}" style="flex: none; border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 9px 16px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ clMarcarDatasBotao }}</button>
+                <button onclick="{{ onClMarcarDatas }}" style="flex: none; border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 9px 16px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ clMarcarDatasBotao }}</button>
               </div>
             </sc-if>
             <sc-for list="{{ clEncontros }}" as="en" hint-placeholder-count="4">
               <div style="display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid var(--color-divider);">
                 <div style="min-width: 0;">
-                  <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ en.titulo }}</div>
+                  <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ en.titulo }}</div>
                   <div style="margin-top: 2px; font-size: 12.5px; color: var(--color-tertiary-500);">{{ en.sub }}</div>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center; flex: none;">
-                  <span style="font-size: 12px; font-weight: 700; color: {{ en.estadoCor }};">{{ en.estado }}</span>
+                  <span style="font-size: 12px; font-weight: 600; color: {{ en.estadoCor }};">{{ en.estado }}</span>
                   <sc-if value="{{ en.podeChamada }}">
-                    <button onclick="{{ en.onChamada }}" style="border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ en.botao }}</button>
+                    <button onclick="{{ en.onChamada }}" style="border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ en.botao }}</button>
                   </sc-if>
                 </div>
               </div>
@@ -752,7 +690,7 @@
 
             <sc-if value="{{ clChamadaAberta }}">
               <div style="margin-top: 16px; background: var(--color-button-secondary); border-radius: 20px; padding: 18px 20px;">
-                <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ clChamadaTitulo }}</div>
+                <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ clChamadaTitulo }}</div>
                 <sc-if value="{{ clChamadaSemGente }}">
                   <p style="margin: 8px 0 0; font-size: 13.5px; color: var(--color-tertiary-500);">{{ C19 }}</p>
                 </sc-if>
@@ -760,14 +698,14 @@
                   <div style="display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--color-border);">
                     <span style="font-size: 13.5px; color: var(--color-primary-900); min-width: 0;">{{ ch.nome }}</span>
                     <div style="display: flex; gap: 6px; flex: none;">
-                      <button onclick="{{ ch.onP }}" style="border: 1px solid var(--color-border); background: {{ ch.pBg }}; color: {{ ch.pFg }}; border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C26 }}</button>
-                      <button onclick="{{ ch.onF }}" style="border: 1px solid var(--color-border); background: {{ ch.fBg }}; color: {{ ch.fFg }}; border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C27 }}</button>
+                      <button onclick="{{ ch.onP }}" style="border: 1px solid var(--color-border); background: {{ ch.pBg }}; color: {{ ch.pFg }}; border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C26 }}</button>
+                      <button onclick="{{ ch.onF }}" style="border: 1px solid var(--color-border); background: {{ ch.fBg }}; color: {{ ch.fFg }}; border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C27 }}</button>
                     </div>
                   </div>
                 </sc-for>
                 <div style="display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px;">
-                  <button onclick="{{ onClSalvarChamada }}" style="border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); box-shadow: 0 3px 0 var(--color-primary-950); border-radius: 999px; padding: 10px 17px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C28 }}</button>
-                  <button onclick="{{ onClFecharChamada }}" style="border: 0; background: none; color: var(--color-primary-500); border-radius: 999px; padding: 10px 6px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C17 }}</button>
+                  <button onclick="{{ onClSalvarChamada }}" style="border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); box-shadow: 0 3px 0 var(--color-primary-950); border-radius: 999px; padding: 10px 17px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C28 }}</button>
+                  <button onclick="{{ onClFecharChamada }}" style="border: 0; background: none; color: var(--color-primary-500); border-radius: 999px; padding: 10px 6px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C17 }}</button>
                 </div>
               </div>
             </sc-if>
@@ -783,7 +721,7 @@
             <div style="display: flex; gap: 9px; flex-wrap: wrap; align-items: flex-start;">
               <input value="{{ clFoTitulo }}" onchange="{{ onClFoTitulo }}" placeholder="{{ phFoTitulo }}" style="flex: 2 1 220px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
               <input value="{{ clFoCorpo }}" onchange="{{ onClFoCorpo }}" placeholder="{{ phFoCorpo }}" style="flex: 3 1 260px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
-              <button onclick="{{ onClFoPublicar }}" style="flex: none; border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 10px 16px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C36 }}</button>
+              <button onclick="{{ onClFoPublicar }}" style="flex: none; border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 10px 16px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C36 }}</button>
             </div>
             <div style="margin-top: 6px; font-size: 12px; color: var(--color-tertiary-500);">{{ C37 }}</div>
 
@@ -793,22 +731,22 @@
             <sc-for list="{{ clForum }}" as="fo" hint-placeholder-count="2">
               <div style="margin-top: 14px; background: var(--color-bg-cell); border-radius: 18px; padding: 14px 16px;">
                 <div style="display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; align-items: baseline;">
-                  <div style="font-size: 12.5px; font-weight: 700; color: var(--color-tertiary-500);">{{ fo.quem }} · {{ fo.quando }}</div>
-                  <button onclick="{{ fo.onApagar }}" style="flex: none; border: 0; background: none; color: var(--color-primary-500); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; padding: 2px 4px;">{{ C32 }}</button>
+                  <div style="font-size: 12.5px; font-weight: 600; color: var(--color-tertiary-500);">{{ fo.quem }} · {{ fo.quando }}</div>
+                  <button onclick="{{ fo.onApagar }}" style="flex: none; border: 0; background: none; color: var(--color-primary-500); font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; padding: 2px 4px;">{{ C32 }}</button>
                 </div>
-                <div style="margin-top: 3px; font-size: 15px; font-weight: 700; color: var(--color-primary-900);">{{ fo.titulo }}</div>
+                <div style="margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--color-primary-900);">{{ fo.titulo }}</div>
                 <sc-if value="{{ fo.temCorpo }}">
                   <div style="margin-top: 3px; font-size: 13.5px; line-height: 1.55; color: var(--color-primary-800); white-space: pre-wrap;">{{ fo.corpo }}</div>
                 </sc-if>
                 <sc-for list="{{ fo.respostas }}" as="re" hint-placeholder-count="2">
                   <div style="margin-top: 9px; background: var(--color-neutral-0); border-radius: 14px; padding: 10px 13px;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ re.quem }} · {{ re.quando }} <span onclick="{{ re.onApagar }}" style="color: var(--color-primary-500); cursor: pointer;">{{ C32 }}</span></div>
+                    <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ re.quem }} · {{ re.quando }} <span onclick="{{ re.onApagar }}" style="color: var(--color-primary-500); cursor: pointer;">{{ C32 }}</span></div>
                     <div style="margin-top: 2px; font-size: 13.5px; line-height: 1.55; color: var(--color-primary-900); white-space: pre-wrap;">{{ re.texto }}</div>
                   </div>
                 </sc-for>
                 <div style="display: flex; gap: 9px; flex-wrap: wrap; margin-top: 10px;">
                   <input value="{{ fo.rascunho }}" onchange="{{ fo.onRascunho }}" placeholder="{{ phFoResposta }}" style="flex: 1 1 220px; min-width: 0; box-sizing: border-box; background: var(--color-neutral-0); border: 1px solid var(--color-border); border-radius: 999px; padding: 9px 14px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
-                  <button onclick="{{ fo.onResponder }}" style="flex: none; border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 9px 15px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C39 }}</button>
+                  <button onclick="{{ fo.onResponder }}" style="flex: none; border: 0; background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 9px 15px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C39 }}</button>
                 </div>
               </div>
             </sc-for>
@@ -818,7 +756,7 @@
         <!-- ABA MATERIAL -->
         <sc-if value="{{ clAbaMaterial }}">
           <div style="margin-top: 18px;">
-            <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500);">{{ C29 }}</div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500);">{{ C29 }}</div>
             <sc-if value="{{ clSemMateriais }}">
               <p style="margin: 6px 0 0; font-size: 13.5px; color: var(--color-tertiary-500);">{{ C30 }}</p>
             </sc-if>
@@ -828,13 +766,13 @@
                   <div style="font-size: 14px; color: var(--color-primary-900);">{{ ma.titulo }}</div>
                   <a href="{{ ma.link }}" target="_blank" rel="noopener" class="lk" style="font-size: 12.5px; font-weight: 600; color: var(--color-primary-500);">{{ C31 }}</a>
                 </div>
-                <button onclick="{{ ma.onRemover }}" style="flex: none; border: 0; background: none; color: var(--color-primary-500); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; padding: 4px;">{{ C32 }}</button>
+                <button onclick="{{ ma.onRemover }}" style="flex: none; border: 0; background: none; color: var(--color-primary-500); font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; padding: 4px;">{{ C32 }}</button>
               </div>
             </sc-for>
             <div style="display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px;">
               <input value="{{ clMatTitulo }}" onchange="{{ onClMatTitulo }}" placeholder="{{ phMatTitulo }}" style="flex: 2 1 200px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
               <input value="{{ clMatLink }}" onchange="{{ onClMatLink }}" placeholder="{{ phMatLink }}" style="flex: 2 1 200px; min-width: 0; box-sizing: border-box; background: var(--color-bg-cell); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: var(--color-primary-900);">
-              <button onclick="{{ onClMatAdd }}" style="flex: none; border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 10px 16px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;">{{ C33 }}</button>
+              <button onclick="{{ onClMatAdd }}" style="flex: none; border: 1.5px solid var(--color-primary-900); background: none; color: var(--color-primary-900); border-radius: 999px; padding: 10px 16px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ C33 }}</button>
             </div>
             <div style="margin-top: 6px; font-size: 12px; color: var(--color-tertiary-500);">{{ C34 }}</div>
           </div>
@@ -861,179 +799,139 @@
          inteira ficava uma régua acima do desenho. -->
     <section style="background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
       <div>
-        <div style="font-size: 12px; font-weight: 700; color: var(--color-button-primary);">{{ heroQuando }}</div>
-        <div style="font-size: 28px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.15; margin-top: 6px;">{{ heroTitulo }}</div>
+        <div style="font-size: 12px; font-weight: 600; color: var(--color-button-primary);">{{ heroQuando }}</div>
+        <div style="font-size: 28px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.15; margin-top: 6px;">{{ heroTitulo }}</div>
         <sc-if value="{{ temHeroPills }}">
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
             <sc-for list="{{ heroPills }}" as="hp" hint-placeholder-count="2">
-              <span class="isr-selo" style="padding: 6px 12px; font-size: 12px; font-weight: 800; background: {{ hp.bg }}; color: var(--color-primary-900)">{{ hp.label }}</span>
+              <span class="isr-selo" style="padding: 6px 12px; font-size: 12px; font-weight: 600; background: {{ hp.bg }}; color: var(--color-primary-900)">{{ hp.label }}</span>
             </sc-for>
           </div>
         </sc-if>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <sc-if value="{{ temHeroPrincipal }}">
-          <button class="isr-botao isr-botao--pilula" onclick="{{ onHeroPrincipal }}" style="background: var(--color-button-primary); color: var(--color-primary-900); padding: 13px 22px; font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 #d9675a">{{ heroPrincipal }}</button>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ onHeroPrincipal }}" style="background: var(--color-button-primary); color: var(--color-primary-900); padding: 13px 22px; font-size: 15px; font-weight: 600; box-shadow: 0 3px 0 #d9675a">{{ heroPrincipal }}</button>
         </sc-if>
         <sc-for list="{{ heroAcoes }}" as="ha" hint-placeholder-count="2">
-          <button class="isr-botao isr-botao--pilula" onclick="{{ ha.onClick }}" style="padding: 12px 18px; font-size: 14px; font-weight: 800; background: rgba(255,255,255,0.12); color: var(--color-neutral-0)">{{ ha.label }}</button>
+          <button class="isr-botao isr-botao--pilula" onclick="{{ ha.onClick }}" style="padding: 12px 18px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,0.12); color: var(--color-neutral-0)">{{ ha.label }}</button>
         </sc-for>
       </div>
     </section>
 
-    <!-- 2 · O AGORA: a agenda de hoje e a fila -->
-    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch;">
-      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;">
-        <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">{{ agendaTitulo }}</div>
+    <!-- 3 · AGENDA DE HOJE E A FAZER, lado a lado -->
+    <!-- Duas colunas iguais no computador, uma só no celular. "A fazer"
+         junta o que estava espalhado: o registro que falta, as aulas
+         sem chamada, o pedido de uma colega e a fila pedagógica. -->
+    <div class="isr-g2">
+      <section class="isr-cartao" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+        <h2 style="margin: 0 0 4px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">{{ agendaTitulo }}</h2>
         <sc-if value="{{ agendaVazia }}">
           <div style="font-size: 14px; color: var(--color-primary-800);">{{ L74 }}</div>
         </sc-if>
-        <div style="display: flex; flex-direction: column;">
-          <sc-for list="{{ agendaHoje }}" as="ag" hint-placeholder-count="3">
-            <div class="isr-ponto-linha" style="padding: 10px 0; border-bottom: 1px solid var(--color-button-secondary);">
-              <button class="isr-botao" onclick="{{ ag.onClick }}" style="display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; background: transparent; border-radius: 0; padding: 0;">
-                <span style="flex: none; min-width: 48px; font-size: 14px; font-weight: 800; color: var(--color-primary-900);">{{ ag.hora }}</span>
-                <span style="flex: 1; min-width: 0; font-size: 14px; color: var(--color-primary-900);">{{ ag.texto }}</span>
-                <span class="isr-selo" style="flex: none; padding: 5px 10px; font-size: 11px; font-weight: 800; background: {{ ag.bg }}; color: {{ ag.fg }}">{{ ag.estado }}</span>
-              </button>
-              <!-- O PONTO: a aula dada se registra num toque. Sem ponto
-                   nenhum, ela conta sozinha na folha. -->
-              <sc-if value="{{ ag.pontoFeito }}">
-                <div style="display: flex; align-items: center; gap: 10px; margin: 8px 0 0 60px;">
-                  <span class="isr-ponto-selo isr-selo" style="padding: 5px 10px; font-size: 11px; font-weight: 800; background: {{ ag.pontoSeloBg }}; color: {{ ag.pontoSeloFg }}">✓ {{ ag.pontoSelo }}</span>
-                  <span onclick="{{ ag.onDesfazer }}" style="font-size: 11px; font-weight: 600; color: var(--color-tertiary-300); cursor: pointer">desfazer</span>
-                </div>
-              </sc-if>
-              <sc-if value="{{ ag.pontoAberto }}">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 60px;">
-                  <span style="font-size: 12px; font-weight: 800; color: var(--color-primary-900);">Registro da aula</span>
-                  <button class="isr-botao isr-botao--pilula isr-botao--escuro isr-ponto-feito" onclick="{{ ag.onFeito }}" style="font-size: 12px; font-weight: 800; padding: 7px 16px">FEITO</button>
-                  <select class="isr-campo isr-ponto-situacao" aria-label="Outra situação" onchange="{{ ag.onSituacao }}" style="padding: 6px 9px; font-size: 12px; border-radius: 999px">
-                    <sc-for list="{{ ag.situacoes }}" as="si" hint-placeholder-count="4">
-                      <option value="{{ si.id }}" selected="{{ si.sel }}">{{ si.label }}</option>
+        <sc-for list="{{ agendaHoje }}" as="ag" hint-placeholder-count="3">
+          <div style="border-bottom: 1px solid var(--color-button-secondary); padding-bottom: 8px;">
+            <button class="isr-botao" onclick="{{ ag.onClick }}" style="display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; background: transparent; border-radius: 0; padding: 11px 0 4px;">
+              <span style="flex: none; min-width: 48px; font-size: 15px; font-weight: 600; color: var(--color-primary-900);">{{ ag.hora }}</span>
+              <span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 400; color: var(--color-primary-900);">{{ ag.texto }}</span>
+              <span class="isr-selo" style="flex: none; padding: 5px 11px; font-size: 12px; background: {{ ag.bg }}; color: {{ ag.fg }}">{{ ag.estado }}</span>
+            </button>
+            <!-- A aula marcada conta sozinha. Só o que fugiu do normal se
+                 anota aqui, discreto, embaixo da aula. -->
+            <sc-if value="{{ ag.temExcecaoAcao }}">
+              <div class="isr-excecao" style="padding-left: 62px; display: flex; flex-direction: column; gap: 8px;">
+                <sc-if value="{{ ag.mostraAbrir }}">
+                  <button class="isr-botao isr-botao--texto isr-excecao-abrir" onclick="{{ ag.onAbrirExcecao }}" style="align-self: flex-start; font-size: 13px; font-weight: 500; color: var(--color-tertiary-500); padding: 2px 0; background: transparent;">{{ ag.abrirLabel }}</button>
+                </sc-if>
+                <sc-if value="{{ ag.temExcecao }}">
+                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span class="isr-selo isr-excecao-selo" style="padding: 4px 10px; font-size: 12px; font-weight: 500; background: var(--color-button-secondary); color: var(--color-primary-800);">{{ ag.excecaoTexto }}</span>
+                    <button class="isr-botao isr-botao--texto isr-excecao-desfazer" onclick="{{ ag.onDesfazerExcecao }}" style="font-size: 13px; font-weight: 500; color: var(--color-primary-500); padding: 2px 0; background: transparent;">{{ ag.desfazerLabel }}</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ ag.excecaoAberta }}">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <sc-for list="{{ ag.opcoesExcecao }}" as="op" hint-placeholder-count="3">
+                      <button class="isr-botao isr-botao--pilula isr-excecao-op" data-tipo="{{ op.id }}" aria-pressed="{{ op.sel }}" onclick="{{ op.onClick }}" style="font-size: 13px; font-weight: 500; padding: 7px 12px; background: {{ op.bg }}; color: var(--color-primary-900); box-shadow: inset 0 0 0 1px var(--color-tertiary-200);">{{ op.label }}</button>
                     </sc-for>
-                  </select>
-                </div>
-                <sc-if value="{{ ag.outraAberta }}">
+                    <button class="isr-botao isr-botao--texto" onclick="{{ ag.onFecharExcecao }}" style="font-size: 13px; font-weight: 500; color: var(--color-tertiary-500); padding: 2px 4px; background: transparent;">{{ ag.fecharLabel }}</button>
+                  </div>
                   <sc-if value="{{ ag.pedeData }}">
-                    <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0 0 60px;">
-                      <span style="font-size: 12px; color: var(--color-primary-800);">Nova data:</span>
-                      <input class="isr-campo isr-ponto-data" type="date" onchange="{{ ag.onNovaData }}" style="padding: 5px 8px; font-size: 12px; border-radius: 7px" />
-                    </div>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-primary-800); flex-wrap: wrap;">{{ ag.novaDataLabel }}
+                      <input class="isr-campo isr-excecao-data" type="date" onchange="{{ ag.onNovaData }}" style="padding: 8px 10px; font-size: 14px" />
+                    </label>
                   </sc-if>
                   <sc-if value="{{ ag.pedeSubstituta }}">
-                    <div style="margin: 8px 0 0 60px;">
-                      <select class="isr-campo isr-ponto-substituta" onchange="{{ ag.onSubstituta }}" style="padding: 6px 9px; font-size: 12px; border-radius: 7px">
-                        <sc-for list="{{ ag.substitutas }}" as="sb" hint-placeholder-count="3">
-                          <option value="{{ sb.id }}">{{ sb.label }}</option>
-                        </sc-for>
-                      </select>
-                    </div>
+                    <select class="isr-campo isr-excecao-substituta" aria-label="{{ ag.quemLabel }}" onchange="{{ ag.onSubstituta }}" style="padding: 8px 10px; font-size: 14px; width: 100%; max-width: 320px;">
+                      <sc-for list="{{ ag.substitutas }}" as="sb" hint-placeholder-count="3">
+                        <option value="{{ sb.id }}">{{ sb.label }}</option>
+                      </sc-for>
+                    </select>
                   </sc-if>
-                  <sc-if value="{{ ag.temPontoErro }}">
-                    <p style="margin: 6px 0 0 60px; font-size: 11.5px; color: var(--color-error-dark);">{{ ag.pontoErro }}</p>
+                  <sc-if value="{{ ag.temExcecaoErro }}">
+                    <p style="margin: 0; font-size: 13px; font-weight: 600; color: var(--color-error-dark);">{{ ag.excecaoErro }}</p>
                   </sc-if>
                 </sc-if>
-              </sc-if>
-            </div>
-          </sc-for>
-        </div>
-      </section>
-
-      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;">
-        <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">{{ filaTitulo }} · {{ filaCount }}</div>
-        <sc-if value="{{ filaVazia }}">
-          <div style="font-size: 14px; color: var(--color-primary-800);">{{ L7 }}</div>
-        </sc-if>
-        <sc-for list="{{ fila }}" as="fi" hint-placeholder-count="3">
-          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--color-button-secondary);">
-            <span style="flex: none; font-size: 15px; color: var(--color-tertiary-500);">{{ fi.icone }}</span>
-            <div style="flex: 1; min-width: 150px;">
-              <a href="{{ fi.href }}" style="font-size: 14px; font-weight: 700; color: var(--color-primary-500); text-decoration: underline; text-underline-offset: 3px;">{{ fi.nome }}</a>
-              <div style="font-size: 13px; color: var(--color-primary-800); line-height: 1.45; margin-top: 3px;">{{ fi.motivo }}</div>
-            </div>
-            <a href="{{ fi.href }}" style="flex: none; text-decoration: none; background: var(--color-primary-900); color: var(--color-neutral-0); border-radius: 999px; padding: 10px 17px; font-size: 13px; font-weight: 700;">{{ fi.acao }}</a>
-          </div>
-        </sc-for>
-      </section>
-    </div>
-
-    <!-- 3 · SEU MÊS -->
-    <div style="font-size: 13px; font-weight: 700; color: var(--color-tertiary-700); margin-top: 8px;">{{ L75 }}</div>
-    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch;">
-      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px;">
-        <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">{{ entregasTitulo }}</div>
-        <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px;">
-          <sc-for list="{{ entregas }}" as="en" hint-placeholder-count="4">
-            <sc-if value="{{ en.temPorta }}">
-              <button class="isr-botao" onclick="{{ en.onClick }}" title="{{ en.titulo }}" style="flex: 1 1 110px; min-width: 0; text-align: left; background: transparent; padding: 0">
-                <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: {{ en.cor }};">{{ en.v }}</div>
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-700); text-decoration: underline;">{{ en.k }}</div>
-              </button>
-            </sc-if>
-            <sc-if value="{{ en.semPorta }}">
-              <div style="flex: 1 1 110px; min-width: 0;">
-                <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: {{ en.cor }};">{{ en.v }}</div>
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-700);">{{ en.k }}</div>
               </div>
             </sc-if>
-          </sc-for>
-        </div>
-      </section>
-
-      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap;">
-          <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">{{ projTitulo }}</div>
-          <div style="font-size: 15px; font-weight: 800;">{{ projValor }}</div>
-        </div>
-        <sc-if value="{{ projTem }}">
-          <div style="height: 10px; border-radius: 999px; background: var(--color-button-secondary); overflow: hidden;">
-            <div style="height: 100%; width: {{ projPct }}; background: var(--color-secondary-500);"></div>
           </div>
-        </sc-if>
-        <div style="font-size: 13px; color: var(--color-primary-800); line-height: 1.55;">{{ projFaltam }}</div>
+        </sc-for>
       </section>
 
-      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px;">
-        <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 4px;">{{ L76 }}</div>
-        <sc-if value="{{ semTurmasMes }}">
-          <div style="font-size: 14px; color: var(--color-primary-800);">{{ L6 }}</div>
-        </sc-if>
-        <sc-for list="{{ turmasDoMes }}" as="tm" hint-placeholder-count="3">
-          <button class="isr-botao" onclick="{{ tm.onClick }}" style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left; background: transparent; border-radius: 0; padding: 9px 0; border-bottom: 1px solid var(--color-button-secondary);">
-            <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ tm.nome }}</span>
-            <span style="flex: none; font-size: 13px; font-weight: 700; color: var(--color-primary-500);">{{ tm.vagas }} →</span>
+      <section class="isr-cartao" style="padding: 20px 22px; display: flex; flex-direction: column; min-width: 0;">
+        <h2 style="margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">{{ afazerTitulo }}</h2>
+        <sc-for list="{{ afazer }}" as="af" hint-placeholder-count="3">
+          <button class="isr-botao isr-afazer" onclick="{{ af.onClick }}">
+            <span style="font-size: 15px; font-weight: 600; color: var(--color-primary-900);">{{ af.t }}</span>
+            <span style="font-size: 13px; font-weight: 400; color: var(--color-tertiary-500); line-height: 1.45;">{{ af.s }}</span>
           </button>
         </sc-for>
+        <sc-if value="{{ afazerVazio }}">
+          <span style="font-size: 15px; padding-top: 4px; color: var(--color-primary-800);">{{ afazerVazioTexto }}</span>
+        </sc-if>
       </section>
     </div>
 
-    <!-- 4 · SUBSTITUIÇÕES -->
-    <div style="font-size: 13px; font-weight: 700; color: var(--color-tertiary-500); margin-top: 8px;">{{ L77 }}</div>
-    <section style="background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;">
+    <!-- 4 · PRÓXIMAS AULAS -->
+    <div style="font-size: 13px; font-weight: 600; color: var(--color-tertiary-500); margin-top: 4px;">{{ proximasRotulo }}</div>
+    <section class="isr-cartao" style="padding: 10px 22px; display: flex; flex-direction: column;">
+      <sc-if value="{{ proximasVazia }}">
+        <div style="padding: 10px 0; font-size: 14px; color: var(--color-primary-800);">{{ proximasVaziaTexto }}</div>
+      </sc-if>
+      <sc-for list="{{ proximas }}" as="px" hint-placeholder-count="4">
+        <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; padding: 10px 0; border-top: {{ px.borda }};">
+          <span style="font-size: 15px; font-weight: 600; color: var(--color-primary-900);">{{ px.quando }}</span>
+          <span style="font-size: 14px; color: var(--color-tertiary-500); text-align: right;">{{ px.texto }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <!-- 5 · SUBSTITUIÇÕES -->
+    <div style="font-size: 13px; font-weight: 600; color: var(--color-tertiary-500); margin-top: 4px;">{{ L77 }}</div>
+    <section id="isr-substituicoes" style="background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;">
       <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;">
-        <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.03em;">{{ L78 }}</div>
+        <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.03em;">{{ L78 }}</div>
         <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onAbrirSub }}" style="font-size: 13px; padding: 11px 18px">{{ subBotao }}</button>
       </div>
 
       <sc-if value="{{ subAberto }}">
         <div style="background: var(--color-bg-default); border-radius: 18px; padding: 15px 17px; display: flex; flex-direction: column; gap: 12px;">
           <div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ L79 }}</div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ L79 }}</div>
             <sc-if value="{{ subSemAulas }}">
               <div style="font-size: 13px; color: var(--color-primary-800);">{{ L80 }}</div>
             </sc-if>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <sc-for list="{{ subAulas }}" as="sa" hint-placeholder-count="3">
-                <button class="isr-botao isr-botao--pilula" onclick="{{ sa.onClick }}" style="background: {{ sa.bg }}; color: {{ sa.fg }}; font-size: 12.5px; font-weight: 700; padding: 9px 15px">{{ sa.label }}</button>
+                <button class="isr-botao isr-botao--pilula" onclick="{{ sa.onClick }}" style="background: {{ sa.bg }}; color: {{ sa.fg }}; font-size: 12.5px; font-weight: 600; padding: 9px 15px">{{ sa.label }}</button>
               </sc-for>
             </div>
           </div>
           <div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ L81 }}</div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-500); margin-bottom: 6px;">{{ L81 }}</div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <sc-for list="{{ subMotivos }}" as="sm" hint-placeholder-count="5">
-                <button class="isr-botao isr-botao--pilula" onclick="{{ sm.onClick }}" style="background: {{ sm.bg }}; color: {{ sm.fg }}; font-size: 12.5px; font-weight: 700; padding: 9px 15px">{{ sm.label }}</button>
+                <button class="isr-botao isr-botao--pilula" onclick="{{ sm.onClick }}" style="background: {{ sm.bg }}; color: {{ sm.fg }}; font-size: 12.5px; font-weight: 600; padding: 9px 15px">{{ sm.label }}</button>
               </sc-for>
             </div>
           </div>
@@ -1042,7 +940,7 @@
             <div style="background: var(--color-error-light); color: var(--color-error-dark); border-radius: 14px; padding: 11px 14px; font-size: 12.5px; line-height: 1.5;">{{ L83 }}</div>
           </sc-if>
           <sc-if value="{{ subErro }}">
-            <div style="font-size: 12.5px; font-weight: 700; color: var(--color-error-dark);">{{ subErroTexto }}</div>
+            <div style="font-size: 12.5px; font-weight: 600; color: var(--color-error-dark);">{{ subErroTexto }}</div>
           </sc-if>
           <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ onPedirSub }}" style="align-self: flex-start; font-size: 13px; padding: 12px 20px">{{ L84 }}</button>
         </div>
@@ -1054,26 +952,78 @@
       <sc-for list="{{ subPedidos }}" as="sp" hint-placeholder-count="2">
         <div style="display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--color-button-secondary);">
           <div style="flex: 1; min-width: 180px;">
-            <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ sp.quando }}</div>
+            <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ sp.quando }}</div>
             <div style="font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.5; margin-top: 2px;">{{ sp.motivo }}</div>
           </div>
-          <span class="isr-selo" style="flex: none; padding: 6px 13px; font-size: 12px; font-weight: 800; background: {{ sp.bg }}; color: {{ sp.fg }}">{{ sp.estado }}</span>
+          <span class="isr-selo" style="flex: none; padding: 6px 13px; font-size: 12px; font-weight: 600; background: {{ sp.bg }}; color: {{ sp.fg }}">{{ sp.estado }}</span>
         </div>
       </sc-for>
       <!-- Os pedidos das colegas: quem pode cobrir aceita daqui. -->
       <sc-if value="{{ temSubColegas }}">
-        <div style="font-size: 14px; font-weight: 800; color: var(--color-primary-900); padding-top: 12px;">{{ subColegasTitulo }}</div>
+        <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900); padding-top: 12px;">{{ subColegasTitulo }}</div>
         <sc-for list="{{ subColegas }}" as="sc" hint-placeholder-count="1">
           <div class="isr-sub-colega" style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--color-button-secondary);">
             <div style="flex: 1; min-width: 180px;">
-              <div style="font-size: 14px; font-weight: 700; color: var(--color-primary-900);">{{ sc.quando }}</div>
+              <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ sc.quando }}</div>
               <div style="font-size: 12.5px; color: var(--color-tertiary-500); line-height: 1.5; margin-top: 2px;">{{ sc.quem }}</div>
             </div>
-            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ sc.onAceitar }}" style="flex: none; font-size: 13px; font-weight: 800; padding: 8px 16px">{{ sc.aceitar }}</button>
+            <button class="isr-botao isr-botao--pilula isr-botao--escuro" onclick="{{ sc.onAceitar }}" style="flex: none; font-size: 13px; font-weight: 600; padding: 8px 16px">{{ sc.aceitar }}</button>
           </div>
         </sc-for>
       </sc-if>
     </section>
+
+    <!-- 6 · SEU MÊS · fica embaixo: o protótipo não tem este bloco, e os
+         números do mês (entregas, projeto, turmas) continuam à mão. -->
+    <div style="font-size: 13px; font-weight: 600; color: var(--color-tertiary-700); margin-top: 8px;">{{ L75 }}</div>
+    <div class="isr-g3">
+      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px;">
+        <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.03em;">{{ entregasTitulo }}</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px;">
+          <sc-for list="{{ entregas }}" as="en" hint-placeholder-count="4">
+            <sc-if value="{{ en.temPorta }}">
+              <button class="isr-botao" onclick="{{ en.onClick }}" title="{{ en.titulo }}" style="flex: 1 1 110px; min-width: 0; text-align: left; background: transparent; padding: 0">
+                <div style="font-size: 24px; font-weight: 600; letter-spacing: -0.03em; color: {{ en.cor }};">{{ en.v }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-700); text-decoration: underline;">{{ en.k }}</div>
+              </button>
+            </sc-if>
+            <sc-if value="{{ en.semPorta }}">
+              <div style="flex: 1 1 110px; min-width: 0;">
+                <div style="font-size: 24px; font-weight: 600; letter-spacing: -0.03em; color: {{ en.cor }};">{{ en.v }}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--color-tertiary-700);">{{ en.k }}</div>
+              </div>
+            </sc-if>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap;">
+          <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.03em;">{{ projTitulo }}</div>
+          <div style="font-size: 15px; font-weight: 600;">{{ projValor }}</div>
+        </div>
+        <sc-if value="{{ projTem }}">
+          <div style="height: 10px; border-radius: 999px; background: var(--color-button-secondary); overflow: hidden;">
+            <div style="height: 100%; width: {{ projPct }}; background: var(--color-secondary-500);"></div>
+          </div>
+        </sc-if>
+        <div style="font-size: 13px; color: var(--color-primary-800); line-height: 1.55;">{{ projFaltam }}</div>
+      </section>
+
+      <section style="flex: 1 1 320px; min-width: 0; background: var(--color-neutral-0); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px;">
+        <div style="font-size: 16px; font-weight: 600; letter-spacing: -0.03em; margin-bottom: 4px;">{{ L76 }}</div>
+        <sc-if value="{{ semTurmasMes }}">
+          <div style="font-size: 14px; color: var(--color-primary-800);">{{ L6 }}</div>
+        </sc-if>
+        <sc-for list="{{ turmasDoMes }}" as="tm" hint-placeholder-count="3">
+          <button class="isr-botao" onclick="{{ tm.onClick }}" style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left; background: transparent; border-radius: 0; padding: 9px 0; border-bottom: 1px solid var(--color-button-secondary);">
+            <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--color-primary-900);">{{ tm.nome }}</span>
+            <span style="flex: none; font-size: 13px; font-weight: 600; color: var(--color-primary-500);">{{ tm.vagas }} →</span>
+          </button>
+        </sc-for>
+      </section>
+    </div>
+
 
     <!-- AULAS SEM CHAMADA -->
     <!-- A pilha de chamadas deixou de ser um cartão amarelo com a
@@ -1169,10 +1119,10 @@
   <sc-if value="{{ temBarraDaAula }}">
     <div style="background: var(--color-primary-900); border-radius: 22px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
       <sc-if value="{{ podeComecarAula }}">
-        <button onclick="{{ onComecarAula }}" style="flex: none; border: 0; background: var(--color-button-primary); color: var(--color-primary-900); box-shadow: 0 4px 0 var(--color-error); border-radius: 999px; padding: 13px 22px; font-size: 14.5px; font-weight: 800; font-family: inherit; cursor: pointer;">{{ comecarAulaLabel }}</button>
+        <button onclick="{{ onComecarAula }}" style="flex: none; border: 0; background: var(--color-button-primary); color: var(--color-primary-900); box-shadow: 0 4px 0 var(--color-error); border-radius: 999px; padding: 13px 22px; font-size: 14.5px; font-weight: 600; font-family: inherit; cursor: pointer;">{{ comecarAulaLabel }}</button>
       </sc-if>
       <sc-if value="{{ temSlidesDaAula }}">
-        <a href="{{ slidesDaAula }}" target="_blank" rel="noopener" style="flex: none; text-decoration: none; background: rgba(255,255,255,0.14); color: var(--color-neutral-0); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 700;">{{ slidesLabel }}</a>
+        <a href="{{ slidesDaAula }}" target="_blank" rel="noopener" style="flex: none; text-decoration: none; background: rgba(255,255,255,0.14); color: var(--color-neutral-0); border-radius: 999px; padding: 11px 18px; font-size: 13px; font-weight: 600;">{{ slidesLabel }}</a>
       </sc-if>
     </div>
   </sc-if>
@@ -1190,7 +1140,7 @@
     <sc-for list="{{ dias }}" as="di" hint-placeholder-count="7">
       <button class="isr-botao" onclick="{{ di.onClick }}" style="flex: none; width: 88px; border-radius: 18px; padding: 12px 8px; background: {{ di.bg }}; color: {{ di.fg }}; display: flex; flex-direction: column; gap: 1px; align-items: center;">
         <span style="font-size: 12px; font-weight: 600; opacity: 0.8;">{{ di.dia }}</span>
-        <span style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;">{{ di.num }}</span>
+        <span style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;">{{ di.num }}</span>
         <span style="font-size: 11.5px; opacity: 0.8;">{{ di.quantas }}</span>
       </button>
     </sc-for>
@@ -1202,7 +1152,7 @@
     <sc-for list="{{ aulasDoDia }}" as="ad" hint-placeholder-count="3">
       <button class="isr-botao" onclick="{{ ad.onClick }}" style="text-align: left; border-radius: 20px; padding: 15px 17px; background: {{ ad.bg }}; color: {{ ad.fg }}; display: flex; flex-direction: column; gap: 5px; align-items: flex-start;">
         <span style="font-size: 12px; font-weight: 600; opacity: 0.8;">{{ ad.quando }}</span>
-        <span style="font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3;">{{ ad.nome }}</span>
+        <span style="font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3;">{{ ad.nome }}</span>
         <span style="font-size: 12px; font-weight: 600; color: {{ ad.statusCor }};">{{ ad.status }}</span>
       </button>
     </sc-for>
@@ -1466,22 +1416,33 @@
       <div style="font-size: 14px; color: var(--color-primary-800);">{{ L6 }}</div>
     </section>
   </sc-if>
-  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;">
+  <div class="isr-g3">
     <sc-for list="{{ turmasProf }}" as="u" hint-placeholder-count="3">
       <a href="{{ u.turmaHref }}" style="display: block; text-decoration: none; background: var(--color-neutral-0); border-radius: 24px; overflow: hidden;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 18px; font-size: 12px; font-weight: 800; background: {{ u.faixaBg }}; color: var(--color-primary-900);">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 18px; font-size: 12px; font-weight: 600; background: {{ u.faixaBg }}; color: var(--color-primary-900);">
           <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ u.faixa }}</span>
           <span style="flex: none; opacity: 0.8;">{{ u.projeto }}</span>
         </div>
         <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--color-primary-900);">{{ u.nome }}</div>
+          <div style="font-size: 18px; font-weight: 600; letter-spacing: -0.035em; color: var(--color-primary-900);">{{ u.nome }}</div>
           <div style="font-size: 13px; color: var(--color-primary-800);">{{ u.sub }}</div>
           <div style="background: var(--color-bg-default); border-radius: 14px; padding: 10px 12px; font-size: 13px; color: var(--color-primary-900); line-height: 1.45;">
-            <span style="color: var(--color-tertiary-500); font-weight: 600;">{{ u.semanaRotulo }}</span><span style="font-weight: 700;">{{ u.semana }}</span>
+            <span style="color: var(--color-tertiary-500); font-weight: 600;">{{ u.semanaRotulo }}</span><span style="font-weight: 600;">{{ u.semana }}</span>
           </div>
-          <div style="font-size: 13px; font-weight: 800; color: var(--color-primary-500);">{{ L58 }}</div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--color-primary-500);">{{ L58 }}</div>
         </div>
       </a>
+    </sc-for>
+    <!-- o clube entra na mesma grade, com a faixa verde do protótipo -->
+    <sc-for list="{{ clCartoes }}" as="cc" hint-placeholder-count="1">
+      <button class="isr-botao" onclick="{{ cc.abrirDaTurma }}" style="display: block; text-align: left; background: var(--color-neutral-0); border-radius: 24px; overflow: hidden; padding: 0; color: var(--color-primary-900);">
+        <span style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 18px; font-size: 12px; font-weight: 600; background: var(--color-secondary-100);"><span>{{ L_clube }}</span><span style="opacity: 0.8;">{{ cc.status }}</span></span>
+        <span style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 18px; font-weight: 600; letter-spacing: -0.02em;">{{ cc.nome }}</span>
+          <span style="font-size: 13px; color: var(--color-primary-800);">{{ cc.quando }} · {{ cc.inscritas }}</span>
+          <span style="font-size: 13px; font-weight: 600; color: var(--color-primary-500);">{{ L_abrirClube }}</span>
+        </span>
+      </button>
     </sc-for>
   </div>
 
@@ -1826,6 +1787,69 @@ class Component extends DCLogic {
     return (C.turmasLista() || [])
       .filter(x => (x.nivel + " · " + x.turma) === label)[0] || null;
   }
+  // ── EXCEÇÃO DA AULA ──
+  // A aula marcada conta sozinha na folha. Quando algo saiu do previsto,
+  // a professora (ou a operação) anota aqui, discreto, embaixo da aula:
+  // cancelada, remarcada ou dada por outra professora. A chamada não
+  // tem nada a ver com isto.
+  excecaoVals(label, data, dono, pode) {
+    const C = window.ISRCRM;
+    const Tr = (en, pt) => this.T(en, pt);
+    if (!pode || !C || !C.excecaoDaAula || !label || !data) {
+      return { temExcecaoAcao: false, mostraAbrir: false, temExcecao: false, excecaoAberta: false,
+        opcoesExcecao: [], substitutas: [], pedeData: false, pedeSubstituta: false, temExcecaoErro: false };
+    }
+    const chave = label + "|" + data;
+    const ex = C.excecaoDaAula(label, data);
+    const aberto = !ex && this.state.excAberto === chave;
+    const modo = aberto ? (this.state.excModo || "") : "";
+    const quem = ((C.gestaoUser && C.gestaoUser()) || {}).nome || "";
+    const marcar = (tipo, extra) => {
+      const r = C.marcarExcecaoDaAula(label, data, tipo, Object.assign({ por: quem }, extra || {}));
+      this.setState({ excAberto: r.ok ? null : chave, excModo: r.ok ? "" : modo, excErro: r.ok ? "" : r.erro });
+      this.bump();
+    };
+    const OPC = [
+      ["cancelada", Tr("Cancel class", "Cancelar aula")],
+      ["remarcada", Tr("Move to another day", "Remarcar para outro dia")],
+      ["substituicao", Tr("Another teacher taught it", "Outra professora deu a aula")],
+      ["cancelada_aluna", Tr("Student cancelled last minute", "Aluna cancelou em cima da hora")]
+    ];
+    return {
+      temExcecaoAcao: true,
+      mostraAbrir: !ex && !aberto,
+      abrirLabel: Tr("Cancel, reschedule or cover", "Cancelar, remarcar ou substituir"),
+      onAbrirExcecao: () => this.setState({ excAberto: chave, excModo: "", excErro: "" }),
+      temExcecao: !!ex,
+      excecaoTexto: ex ? (this.idioma && this.idioma() === "en"
+        ? (ex.tipo === "cancelada" ? "Cancelled" : ex.tipo === "cancelada_aluna" ? "Student cancelled last minute" : ex.tipo === "remarcada" ? "Moved to " + C.ddmm(ex.novaData || "")
+          : "Taught by " + (ex.substituta || "")) : ex.texto) : "",
+      desfazerLabel: Tr("Undo", "Desfazer"),
+      onDesfazerExcecao: () => { C.desfazerExcecaoDaAula(label, data, quem); this.bump(); },
+      excecaoAberta: aberto,
+      fecharLabel: Tr("Close", "Fechar"),
+      onFecharExcecao: () => this.setState({ excAberto: null, excModo: "", excErro: "" }),
+      opcoesExcecao: OPC.map(([id, lb]) => ({ id, label: lb, sel: modo === id ? "true" : "false",
+        bg: modo === id ? "var(--color-button-secondary)" : "var(--color-neutral-0)",
+        onClick: () => {
+          if (id === "cancelada" || id === "cancelada_aluna") { marcar(id); return; }
+          this.setState({ excAberto: chave, excModo: id, excErro: "" });
+        } })),
+      pedeData: modo === "remarcada",
+      novaDataLabel: Tr("New date:", "Nova data:"),
+      onNovaData: (e) => marcar("remarcada", { novaData: e && e.target ? e.target.value : "" }),
+      pedeSubstituta: modo === "substituicao",
+      quemLabel: Tr("Who taught the class", "Quem deu a aula"),
+      substitutas: [{ id: "", label: Tr("Who taught?", "Quem deu a aula?") }].concat(
+        (C.equipeDocente ? C.equipeDocente() : []).filter(n => n !== dono).map(n => ({ id: n, label: n }))),
+      onSubstituta: (e) => {
+        const v = e && e.target ? e.target.value : "";
+        if (v) marcar("substituicao", { substituta: v });
+      },
+      temExcecaoErro: aberto && !!this.state.excErro,
+      excecaoErro: aberto ? (this.state.excErro || "") : ""
+    };
+  }
   aulaPorExtenso(label, dataIso) {
     const C = window.ISRCRM;
     const u = this.turmaDoRotulo(label);
@@ -2010,10 +2034,9 @@ class Component extends DCLogic {
       gravacaoEhPasta: false, gravacaoAvisoPasta: "",
       onVoltarTurmas: () => {}, turmaAbertaNome: "", turmaAbertaSub: "", tAbas: [],
       tituloPainel: "Painel do professor", turmaAbertaHref: "#",
-      tGeral: false, tAlunas: false, tChamadas: false, tMateriais: false,
-      tGeralLinhas: [], tGeralTurmaHref: "#", tAlunasLista: [], tAlunasVazio: true,
+      tChamadas: false, L_minhasTurmas: "",
       tCaderno: "", tCadernoHref: "#", temCaderno: false, tGravacoes: [], semGravacoes: true,
-      clubes: [], semClubes: true,
+      clubes: [], semClubes: true, clCartoes: [], L_clube: "", L_abrirClube: "",
       temCadernoDoDia: false, cadernoDoDiaHref: "#",
       eyebrow: "painel do professor", heroQuando: "", heroTitulo: "",
       temHeroPrincipal: false, heroPrincipal: "", onHeroPrincipal: () => {},
@@ -2027,6 +2050,8 @@ class Component extends DCLogic {
       heroAcoes: [], entregas: [], entregasTitulo: "",
       temHeroPills: false, heroPills: [], verSemChamada: false, onFecharSemChamada: () => {},
       fila: [], filaVazia: true, filaCount: "0",
+      registros: [], afazer: [], afazerVazio: true, afazerTitulo: "", afazerVazioTexto: "",
+      proximas: [], proximasVazia: true, proximasRotulo: "", proximasVaziaTexto: "",
       ...this.textos(),
       ptBg: "", ptFg: "", enBg: "", enFg: "", onPT: () => {}, onEN: () => {},
       temSemChamada: false, semChamadaResumo: "", semChamadaTexto: "", semChamada: [],
@@ -2129,9 +2154,10 @@ class Component extends DCLogic {
           : ev ? CRM.aulaExtraLabel(ev) : (daTurma ? daTurma.label : "");
         return {
           dia: dl.label, diaCor: dl.cor, hora: it.hora || "—", data: it.data,
-          // o ponto vale para aula de turma: particular e aula extra
-          // continuam sendo contadas como antes
+          // turma e particular contam pela agenda (e aceitam exceção);
+          // aula extra segue a conta dela
           ehTurma: !!daTurma && !ev && !alunaPart,
+          ehParticular: !!alunaPart,
           temChamada: !!(rotulo && CRM.getChamada(rotulo, it.data)),
           // para o resumo do dia: o nome curto, o projeto e o tamanho
           nivel: daTurma ? daTurma.nivel
@@ -2390,9 +2416,6 @@ class Component extends DCLogic {
     // "Minhas turmas" mostra a lista e a professora escolhe.
     const turmaAberta = this.state.aba === null && veioParaChamada
       ? true : !!this.state.turmaAberta;
-    const T_ABAS = [["geral", "Visão geral"], ["alunas", "Alunas"],
-                    ["chamadas", "Chamadas"], ["materiais", "Materiais"]];
-    const tTab = this.state.tTab || this.subParam() || "chamadas";
 
     // ── o resumo do dia ──
     const hojeAgora = this.hojeIso();
@@ -2838,7 +2861,7 @@ class Component extends DCLogic {
       };
     })();
 
-    return {
+    const V = {
       ...vivoVals,
       // Durante a aula o resumo do dia, as turmas e os clubes saem da
       // tela: a aula é uma coisa só.
@@ -2909,46 +2932,28 @@ class Component extends DCLogic {
         : Tr("Teacher panel · viewing as ", "Painel do professor · visualizando como ") + teacher,
       turmaAbertaHref: turmaAbertaU
         ? "ISR%20-%20Turma%20v3.dc.html?id=" + turmaAbertaU.id + "&sub=plano" : "#",
-      turmaAbertaNome: turmaAbertaU ? turmaAbertaU.nivel : (turmaSel || ""),
+      // o mesmo título da página da turma: "SEX 09:00 · Speaking", e em
+      // cima o nível, o horário e quantas alunas
+      turmaAbertaNome: turmaAbertaU
+        ? (this.turmaCurta(turmaAbertaU.turma) + " · " + this.nivelSemCodigo(turmaAbertaU.nivel))
+        : (turmaSel || ""),
       turmaAbertaSub: turmaAbertaU
-        ? turmaAbertaU.turma + " · " + turmaAbertaU.ocupadas + "/" + turmaAbertaU.capacidade + " alunas"
-        : "",
-      tAbas: T_ABAS.map(([id, label]) => ({ label,
-        bg: tTab === id ? "var(--color-primary-900)" : "transparent",
-        fg: tTab === id ? "var(--color-neutral-0)" : "var(--color-primary-900)",
-        onClick: () => this.irParaSub(id) })),
+        ? [turmaAbertaU.nivel, turmaAbertaU.teacher ? "Prof. " + turmaAbertaU.teacher : "",
+           turmaAbertaU.ocupadas + "/" + turmaAbertaU.capacidade + Tr(" students", " alunas")].filter(Boolean).join(" · ")
+        : Tr("attendance", "chamada"),
+      L_minhasTurmas: Tr("My classes", "Minhas turmas"),
+      // As quatro abas da porta da turma. Só Chamadas mora aqui; as
+      // outras abrem a página da turma na aba certa.
+      tAbas: (turmaAbertaU
+        ? [["aula", Tr("Today's class", "Aula de hoje")], ["alunas", Tr("Students", "Alunas")],
+           ["plano", Tr("Lesson plans", "Plano das aulas")], ["chamadas", Tr("Attendance", "Chamadas")]]
+        : [["chamadas", Tr("Attendance", "Chamadas")]]).map(([id, label]) => ({ label,
+          href: id === "chamadas" ? "#" : ("ISR%20-%20Turma%20v3.dc.html?id=" + turmaAbertaU.id + "&sub=" + id),
+          fg: id === "chamadas" ? "var(--color-primary-900)" : "var(--color-tertiary-500)",
+          linha: id === "chamadas" ? "var(--color-button-primary)" : "transparent" })),
       // As abas de dentro só existem dentro: sem exigir a turma aberta,
-      // a chamada aparecia na aba Hoje, porque "chamadas" é o tTab
-      // inicial.
-      tGeral: !vivoOn && aba === "turmas" && turmaAberta && tTab === "geral",
-      tAlunas: !vivoOn && aba === "turmas" && turmaAberta && tTab === "alunas",
-      tChamadas: !vivoOn && aba === "turmas" && turmaAberta && tTab === "chamadas",
-      tMateriais: !vivoOn && aba === "turmas" && turmaAberta && tTab === "materiais",
-
-      // ── Visão geral da turma ──
-      tGeralLinhas: turmaAbertaU ? [
-        { k: "projeto do ciclo", v: turmaAbertaU.projeto || "—" },
-        { k: "ocupação", v: turmaAbertaU.ocupadas + " de " + turmaAbertaU.capacidade
-            + (turmaAbertaU.vagas > 0 ? " · " + turmaAbertaU.vagas + (turmaAbertaU.vagas === 1 ? " vaga aberta" : " vagas abertas") : " · turma cheia") },
-        { k: "professora", v: turmaAbertaU.teacher || "—" },
-        { k: "próxima aula", v: proximaDaAberta ? proximaDaAberta.quando : "sem aula marcada" }
-      ] : [],
-      tGeralTurmaHref: turmaAbertaU ? "ISR%20-%20Turma%20v3.dc.html?id=" + turmaAbertaU.id : "#",
-
-      // ── Alunas da turma ──
-      // A mesma lista que a grade do diário usa: nome, estado de hoje e
-      // frequência. Sem cálculo novo, e por isso sem risco de os dois
-      // discordarem.
-      tAlunasLista: linhasDiario,
-      tAlunasVazio: linhasDiario.length === 0,
-
-      // ── Materiais da turma ──
-      tCaderno: turmaAbertaU ? (turmaAbertaU.notebook || "") : "",
-      tCadernoHref: cadernoHref,
-      temCaderno: !!(turmaAbertaU && turmaAbertaU.notebook),
-      semCaderno: !(turmaAbertaU && turmaAbertaU.notebook),
-      tGravacoes: gravacoesDaTurma,
-      semGravacoes: gravacoesDaTurma.length === 0,
+      // a chamada aparecia na aba Hoje.
+      tChamadas: !vivoOn && aba === "turmas" && turmaAberta,
 
       // ── CLUBES (arquivo 12) ──
       clVazio: clubesNoNome.length === 0,
@@ -3001,9 +3006,13 @@ class Component extends DCLogic {
           barra: pct + "%",
           borda: c.id === clSelId
             ? "2px solid var(--color-primary-900)" : "1px solid var(--color-border)",
-          pick: () => clAbrir(c.id)
+          pick: () => clAbrir(c.id),
+          // do cartão em Minhas turmas: vai para a aba Clubes já com ele aberto
+          abrirDaTurma: () => { this.irParaAba("clubes"); clAbrir(c.id); }
         };
       }),
+      L_clube: Tr("club", "clube"),
+      L_abrirClube: Tr("Open club →", "Abrir clube →"),
 
       clSelAberto: !!clSel,
       clSelNome: clSel ? clNome(clSel) : "",
@@ -3541,7 +3550,7 @@ class Component extends DCLogic {
               + this.aulaComHora(aulaDoDia.label, aulaDoDia.data, aulaDoDia.hora),
             heroTitulo: sessaoDe(aulaDoDia) || aulaDoDia.nivel,
             // Sem "Começar aula" (dez/2026, pedido da Gabi): o herói
-            // leva ao plano e à chamada, e a aula se registra no FEITO.
+            // leva ao plano e à chamada; a aula marcada conta sozinha.
             temHeroPrincipal: true,
             heroPrincipal: Tr("See the plan", "Ver plano"),
             onHeroPrincipal: irParaOPlano,
@@ -3707,85 +3716,52 @@ class Component extends DCLogic {
           ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
           : ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
         const itens = aulas.filter(a => a.dia === "Hoje");
-        return {
-          agendaTitulo: Tr("Today · ", "Agenda de hoje · ") + DIAS_C[hd.getDay()]
-            + " " + hd.getDate() + " " + MES_C[hd.getMonth()],
-          agendaVazia: itens.length === 0,
-          agendaHoje: itens.map(a => {
-            // A chamada não é mais o que diz que a aula foi dada: é o
-            // ponto. A chamada virou anotação — o selo diz se ela
-            // existe, sem alarme, e não trava nada.
+        const linhasHoje = itens.map(a => {
+            // A aula marcada conta sozinha na folha. A chamada é anotação
+            // da aula — o selo diz se ela existe, sem alarme, e não trava
+            // nada nem muda a folha.
             const feita = a.temChamada;
-            // ── O PONTO ──
-            // Quando chega a hora, a aula ganha FEITO. Antes da hora,
-            // bater ponto de aula que não aconteceu não faz sentido.
-            const agora = new Date();
-            const hm = String(a.hora || "").match(/(\d{1,2})(?:[:h](\d{2}))?/);
-            const chegou = !hm || (agora.getHours() * 60 + agora.getMinutes())
-              >= (parseInt(hm[1], 10) * 60 + parseInt(hm[2] || "0", 10));
-            const pt = a.ehTurma && CRM.getPonto ? CRM.getPonto(a.label, a.data) : null;
-            const chave = a.label + "|" + a.data;
-            const aberto = this.state.pontoAberto === chave;
-            const modo = aberto ? (this.state.pontoModo || "") : "";
-            const quem = (user && user.nome) || teacher || "";
-            const bater = (status, extra) => {
-              const r = CRM.baterPonto(a.label, a.data, status,
-                Object.assign({ por: quem }, extra || {}));
-              this.setState({ pontoAberto: r.ok ? null : chave, pontoModo: r.ok ? "" : modo,
-                pontoErro: r.ok ? "" : r.erro });
-              this.bump();
-            };
-            const SIT = CRM.PONTO_SITUACOES || {};
-            const seloPonto = pt ? (SIT[pt.status] || {}).label + (pt.status === "remarcada" && pt.novaData
-                ? " · " + pt.novaData.slice(8, 10) + "/" + pt.novaData.slice(5, 7)
-                : pt.status === "substituicao" && pt.substituta ? " · " + pt.substituta : "") : "";
-            return {
+            return Object.assign({
               hora: a.hora === "—" ? "—" : a.hora,
               texto: this.aulaPorExtenso(a.label, a.data) || a.titulo || a.label || a.nivel,
+              // a linha da agenda abre a CHAMADA, e o selo é só dela
               estado: feita ? Tr("notes saved", "chamada salva")
                 : Tr("attendance (optional)", "chamada"),
               bg: feita ? "var(--color-secondary-100)" : "var(--color-button-secondary)",
               fg: feita ? "var(--color-success-dark)" : "var(--color-primary-800)",
               onClick: a.onChamada,
-              pontoMostra: !!a.ehTurma && chegou,
-              pontoFeito: !!pt,
-              pontoAberto: !!a.ehTurma && chegou && !pt,
-              pontoSelo: seloPonto,
-              pontoSeloBg: pt && pt.status === "feito" ? "var(--color-secondary-100)" : "var(--color-warning-light)",
-              pontoSeloFg: pt && pt.status === "feito" ? "var(--color-success-dark)" : "var(--color-warning-dark)",
-              onFeito: () => bater("feito"),
-              onDesfazer: () => { CRM.desfazerPonto(a.label, a.data, quem); this.bump(); },
-              onOutra: () => this.setState({ pontoAberto: aberto ? null : chave, pontoModo: "", pontoErro: "" }),
-              outraAberta: aberto,
-              // FALTA e CANCELADA são da aluna (vão na chamada), não da
-              // turma: no registro da turma ficam só as três situações
-              // que valem para a aula inteira.
-              situacoes: [{ id: "", label: Tr("Other situation", "Outra situação"), sel: !modo }].concat(
-                ["cancelada_escola", "remarcada", "substituicao"].map(id => ({
-                  id, label: (SIT[id] || {}).label || id, sel: modo === id }))),
-              onSituacao: (e) => {
-                const id = e && e.target ? e.target.value : "";
-                if (!id) { this.setState({ pontoAberto: null, pontoModo: "", pontoErro: "" }); return; }
-                if (id === "remarcada" || id === "substituicao") {
-                  this.setState({ pontoAberto: chave, pontoModo: id, pontoErro: "" });
-                  return;
-                }
-                bater(id);
-              },
-              pedeData: modo === "remarcada",
-              pedeSubstituta: modo === "substituicao",
-              onNovaData: (e) => bater("remarcada", { novaData: e && e.target ? e.target.value : "" }),
-              substitutas: [{ id: "", label: Tr("Who taught?", "Quem deu a aula?") }].concat(
-                (CRM.equipeDocente ? CRM.equipeDocente() : [])
-                  .filter(n => n !== teacher).map(n => ({ id: n, label: n }))),
-              onSubstituta: (e) => {
-                const v = e && e.target ? e.target.value : "";
-                if (v) bater("substituicao", { substituta: v });
-              },
-              pontoErro: aberto ? (this.state.pontoErro || "") : "",
-              temPontoErro: aberto && !!this.state.pontoErro
-            };
-          })
+              ehTurma: !!a.ehTurma,
+              label: a.label
+            }, this.excecaoVals(a.label, a.data, teacher, !!a.label && (a.ehTurma || a.ehParticular)));
+          });
+        return {
+          agendaTitulo: Tr("Today · ", "Agenda de hoje · ") + DIAS_C[hd.getDay()]
+            + " " + hd.getDate() + " " + MES_C[hd.getMonth()],
+          agendaVazia: itens.length === 0,
+          agendaHoje: linhasHoje
+        };
+      })(),
+
+      // ── PRÓXIMAS AULAS (Modelo B) ──
+      // As aulas dela dos próximos sete dias, depois de hoje: o que vem
+      // a seguir sem ter de abrir a Agenda.
+      ...(() => {
+        const EN = this.idioma() === "en";
+        const DIAS_C = EN ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+          : ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+        const lista = aulas.filter(a => a.data > hojeAgora).slice(0, 6).map((a, i) => {
+          const d = new Date(a.data + "T12:00:00");
+          return {
+            quando: DIAS_C[d.getDay()] + " " + CRM.ddmm(a.data) + (a.hora && a.hora !== "—" ? " · " + a.hora : ""),
+            texto: this.aulaPorExtenso(a.label, a.data) || a.titulo || a.label || a.nivel,
+            borda: i === 0 ? "0" : "1px solid var(--color-button-secondary)"
+          };
+        });
+        return {
+          proximasRotulo: Tr("next classes", "próximas aulas"),
+          proximas: lista,
+          proximasVazia: lista.length === 0,
+          proximasVaziaTexto: Tr("No class in the next seven days.", "Nenhuma aula nos próximos sete dias.")
         };
       })(),
 
@@ -3821,7 +3797,7 @@ class Component extends DCLogic {
       turmasDoMes: turmasProfOcup.map(u => ({
         nome: this.aulaPorExtenso(u.nivel + " · " + u.turma),
         vagas: u.ocupadas + "/" + u.capacidade + Tr(" students", " alunas"),
-        onClick: () => { window.location.href = "ISR%20-%20Turma%20v3.dc.html?id=" + u.id + "&sub=geral"; }
+        onClick: () => { window.location.href = "ISR%20-%20Turma%20v3.dc.html?id=" + u.id + "&sub=aula"; }
       })),
 
       // ── SUBSTITUIÇÕES ──
@@ -4559,8 +4535,8 @@ class Component extends DCLogic {
         const est = ch && ch.salvoEm
           ? (ch.emEdicao ? "edicao" : (CRM.chamadaValidada(ch) ? "ok" : "sem_topico"))
           : "";
-        // Desde o ponto (dez/2026), quem diz se a aula conta na folha é o
-        // ponto, não a chamada: aqui a caixa só informa.
+        // Desde dez/2026 a aula marcada na agenda conta sozinha na folha;
+        // a chamada não entra nessa conta: aqui a caixa só informa.
         const regraNova = !!(dataSel && CRM.REGRA_PONTO_DESDE
           && dataSel.slice(0, 7) >= CRM.REGRA_PONTO_DESDE);
         return {
@@ -4576,8 +4552,8 @@ class Component extends DCLogic {
           caixaFolhaTexto: regraNova
             ? (est === "sem_topico"
               ? Tr("No lesson topic yet — add it when you can. ", "Ainda sem o tópico da lição — escreva quando puder. ")
-              : "") + Tr("Payroll counts the class by the check-in (FEITO), not by this attendance.",
-                "A folha conta a aula pelo registro da aula (FEITO), não por esta chamada.")
+              : "") + Tr("Payroll counts the scheduled class, not this attendance.",
+                "A folha conta a aula marcada na agenda, não esta chamada.")
             : est === "ok"
             ? (ch.salvoEm ? Tr("saved on ", "salva em ") + CRM.ddmm(ch.salvoEm.slice(0, 10))
                + (ch.por ? Tr(" by ", " por ") + ch.por : "") : "")
@@ -4756,8 +4732,8 @@ class Component extends DCLogic {
         const topicoAgora = String(this.state.sessaoChave === chaveT
           && this.state.topicoChamada !== undefined
           ? this.state.topicoChamada : ((chAntes && chAntes.topico) || "")).trim();
-        // Desde o ponto (dez/2026) o tópico é lembrete: a folha conta a
-        // aula pelo ponto, e a chamada sem tópico salva normalmente.
+        // Desde dez/2026 o tópico é lembrete: a folha conta a aula pela
+        // agenda, e a chamada sem tópico salva normalmente.
         const regraNovaSalvar = !!(dataSel && CRM.REGRA_PONTO_DESDE
           && dataSel.slice(0, 7) >= CRM.REGRA_PONTO_DESDE);
         if (!regraNovaSalvar && !topicoAgora && !(chAntes && chAntes.noshow)) {
@@ -4791,7 +4767,7 @@ class Component extends DCLogic {
         const dadas = ((CRM.chamadasDaTurma ? CRM.chamadasDaTurma(u.label) : []) || []).length;
         const sx = ss.length ? ss[Math.min(dadas, ss.length - 1)] : null;
         return {
-          turmaHref: "ISR%20-%20Turma%20v3.dc.html?id=" + u.id + "&sub=geral",
+          turmaHref: "ISR%20-%20Turma%20v3.dc.html?id=" + u.id + "&sub=aula",
           faixa: this.faixaNivel(u.nivel),
           faixaBg: this.corDoNivel(u.nivel),
           nome: this.turmaCurta(u.turma) + " · " + this.nivelSemCodigo(u.nivel),
@@ -4807,6 +4783,36 @@ class Component extends DCLogic {
       }),
       turmasVazio: turmasProfOcup.length === 0
     };
+
+    // ── A FAZER (Modelo B) ──
+    // Uma lista só, na ordem em que o trabalho chega: as aulas que
+    // ficaram sem chamada, o
+    // pedido de uma colega e, por último, a fila pedagógica (alunas que
+    // pedem atenção). Cada linha leva para onde se resolve.
+    const irPara = (id) => () => {
+      const el = document.getElementById(id);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    const afazer = [];
+    if (V.temSemChamada) afazer.push({
+      t: Tr("Classes without attendance", "Aulas sem chamada") + " · " + nAulas,
+      s: V.semChamadaResumo || "",
+      onClick: () => this.setState({ verSemChamada: true })
+    });
+    (V.subColegas || []).forEach(sc => afazer.push({
+      t: Tr("Cover request", "Pedido de substituição"),
+      s: sc.quem + " · " + sc.quando,
+      onClick: irPara("isr-substituicoes")
+    }));
+    (V.fila || []).forEach(fi => afazer.push({
+      t: fi.nome, s: [fi.motivo, fi.acao].filter(Boolean).join(" · "),
+      onClick: () => { if (fi.href && fi.href !== "#") window.location.href = fi.href; }
+    }));
+    V.afazer = afazer;
+    V.afazerVazio = afazer.length === 0;
+    V.afazerTitulo = Tr("To do · ", "A fazer · ") + afazer.length;
+    V.afazerVazioTexto = Tr("Nothing pending.", "Nenhuma pendência.");
+    return V;
   }
 }
 </script>

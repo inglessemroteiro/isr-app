@@ -85,7 +85,7 @@ const P = require("./preparar.js");
   T("e nada é gravado", !torta.ficou, torta);
 
   console.log("\n— o campo está na tela da turma —");
-  await p.goto(P.endereco("ISR - Turma v3.dc.html") + "?id=" + dados.turmaId + "&sub=plano");
+  await p.goto(P.endereco("ISR - Turma v3.dc.html") + "?id=" + dados.turmaId + "&sub=plano&sessao=" + dados.n);
   await p.waitForTimeout(3000);
   const naTela = await p.evaluate(() => ({
     campos: document.querySelectorAll("main input[type=date]").length,

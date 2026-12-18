@@ -4276,7 +4276,7 @@
       var dAlvo = today(); dAlvo.setDate(1);
       dAlvo.setMonth(dAlvo.getMonth() - (cfgFolha.mesesDepois || 0));
       var kAlvo = dAlvo.getFullYear() + "-" + ("0" + (dAlvo.getMonth() + 1)).slice(-2);
-      var fpMes = folhaPagamento(kAlvo);
+      var fpMes = folhaDoMes(kAlvo);
       var fpPend = fpMes.linhas.concat(fpMes.fixos || [])
         .filter(function (x) { return !pagamentoFeito(x.nome, fpMes.mes); });
       if (fpPend.length) {
@@ -7304,8 +7304,9 @@
     // nenhuma outra chave, e ficava de fora de uma cópia que se chama
     // "contém tudo"
     "isr_gravacoes_v1",
-    // o ponto das aulas mexe em pagamento: cópia de tudo leva junto
-    "isr_pontos_v1",
+    // o ponto das aulas mexe em pagamento: cópia de tudo leva junto;
+    // a aprovação e os ajustes da folha também
+    "isr_pontos_v1", "isr_folha_estado_v1",
     // o erro reportado é o histórico de o que deu errado e quando: é
     // ele que diz se um defeito voltou
     "isr_reportes_v1",
@@ -7724,6 +7725,9 @@
       clubeChamadas: clubeChamadasAll(), clubeForum: forumAll(),
       // o ponto das aulas: é ele que diz à folha o que foi dado
       pontos: pontosAll(),
+      // a aprovação e os ajustes do extrato da folha: quem aprovou num
+      // aparelho tem de ver aprovado no outro
+      folhaEstado: folhaEstadoAll(),
       // o que a aluna pede de clube novo é decisão de grade: tem de
       // chegar na escola, não ficar no aparelho dela
       clubeSugestoes: sugestoesRaw(),
@@ -7775,6 +7779,7 @@
     grava(RESGATES_KEY, d.resgates); grava(RECOMPENSAS_OFF_KEY, d.recompensasFora);
     grava(CLUBE_CHAMADAS_KEY, d.clubeChamadas); grava(FORUM_KEY, d.clubeForum);
     grava(PONTOS_KEY, d.pontos);
+    grava(FOLHA_ESTADO_KEY, d.folhaEstado);
     grava(SUGESTOES_KEY, d.clubeSugestoes);
     grava(SYLLABUS_KEY, d.syllabus); grava(PLANOS_KEY, d.planos);
     grava(PROGRAMAS_EST_KEY, d.programasEstudo);
@@ -7843,6 +7848,8 @@
       recompensasFora: local.recompensasFora,
       clubeChamadas: mesclarMapa(local.clubeChamadas, remoto.clubeChamadas),
       pontos: mesclarMapa(local.pontos, remoto.pontos),
+      // um registro por pessoa e mês, com carimbo: vence o mais novo
+      folhaEstado: mesclarMapa(local.folhaEstado, remoto.folhaEstado),
       // o fórum é um mapa de tópicos com _v por tópico: a resposta que
       // a aluna escreveu no celular e a que a professora escreveu no
       // computador são o mesmo tópico, e vale a mais recente
@@ -10302,7 +10309,11 @@
   var PAGAMENTO_KEY = "isr_pagamento_v1";
   var PAGAMENTO_PADRAO = {
     moeda: "R$",
-    fixo: 200,             // reunião semanal + as aulas extras incluídas
+    // A folha paga por aula dada: R$ 85 por aula, igual para todas, e um
+    // fixo por professora. Foi a regra que a escola decidiu em dezembro
+    // de 2026 — é a mesma conta que a operação já mandava no WhatsApp.
+    valorAula: 85,         // por aula dada, de turma, particular ou substituição
+    fixo: 300,             // fixo do mês de quem deu aula
     pctBase: 25,           // % da receita da turma
     pctMeta: 30,           // % quando as metas do ciclo estão em dia
     pisoAula: 85,          // piso por aula dada na turma
@@ -10380,6 +10391,10 @@
     try {
       var g = JSON.parse(localStorage.getItem(PAGAMENTO_KEY));
       if (g) Object.keys(g).forEach(function (k) { if (k in base) base[k] = g[k]; });
+      // Regra salva antes do valor por aula guardou o fixo antigo de
+      // R$ 200 junto com o resto (o salvar grava a configuração inteira).
+      // A escola decidiu R$ 300: o 200 que veio de carona não manda.
+      if (g && !("valorAula" in g) && Number(g.fixo) === 200) base.fixo = PAGAMENTO_PADRAO.fixo;
     } catch (e) {}
     return base;
   }
@@ -10451,61 +10466,97 @@
     return { aulas: out.length, lista: out };
   }
 
-  // ── O PONTO DA AULA ───────────────────────────────────────────
+  // ── A AULA MARCADA CONTA SOZINHA ──────────────────────────────
   //
-  // A folha contava a CHAMADA: aula sem chamada salva, ou com a
-  // chamada reaberta, ou sem tópico, não entrava. A chamada virou uma
-  // trava — e o que a escola quer é outra coisa: toda aula dada
-  // conta. O que falta saber é só se ela foi dada.
+  // A folha contava a CHAMADA, e depois passou a contar um registro
+  // que a professora fazia quando a aula acabava. As duas coisas viraram
+  // trava. A regra da escola (dez/2026, decisão da Gabi) é mais simples:
+  // AULA MARCADA NA AGENDA É AULA DADA. Ninguém precisa tocar em nada
+  // para a aula entrar na folha.
   //
-  // Por isso o ponto. Na agenda do dia, quando chega a hora, a aula
-  // ganha "FEITO", e um toque registra o dia e a hora. Se a aula não
-  // foi normal, a professora diz o que houve:
+  // Só o que foge do normal é anotado, pela professora ou pela operação,
+  // quando houve algum erro na agenda:
   //
-  //   FEITO                 aula dada                     conta
-  //   FALTA                 a aluna não veio              conta
-  //   CANCELADA PELA ESCOLA a escola cancelou             conta
-  //   CANCELADA             a aluna cancelou sem aviso    conta
-  //   REMARCADA             vai para outra data           não conta aqui;
-  //                                                       conta na data nova
-  //   SUBSTITUIÇÃO          outra professora deu a aula   conta para a substituta
+  //   CANCELADA       a aula não aconteceu            não conta
+  //   REMARCADA       vai para outra data             não conta aqui;
+  //                                                   conta na data nova
+  //   SUBSTITUIÇÃO    outra pessoa deu a aula         conta para quem deu
   //
-  // E a aula sem ponto NENHUM conta sozinha, como na escala: ninguém
-  // perde pagamento por esquecer de tocar num botão. Na folha ela
-  // aparece como "sem ponto", para a gestão olhar antes de fechar.
+  // A chamada (presença, tópico, lição de casa) NÃO entra nesta conta de
+  // jeito nenhum: salvar ou não salvar a chamada não muda a folha.
   //
-  // A chamada continua existindo — presença, tópico, lição de casa —,
-  // mas é anotação da aula, e não decide mais se a aula foi paga.
+  // As anotações moram no mesmo armazenamento de antes (isr_pontos_v1),
+  // para a sincronização seguir igual. Registros antigos continuam
+  // valendo: "feito" e "falta" eram aula dada (o mesmo que não anotar
+  // nada); "cancelada_escola" vale como CANCELADA.
   //
   // Vale a partir de dezembro de 2026. Os meses anteriores continuam
   // contados como foram contados quando a folha deles foi fechada:
   // mudar a régua para trás mudaria pagamento já feito.
   var REGRA_PONTO_DESDE = "2026-12";
   var PONTOS_KEY = "isr_pontos_v1";
-  var PONTO_SITUACOES = {
-    feito: { label: "FEITO", texto: "aula dada", conta: true },
-    falta: { label: "FALTA", texto: "a aluna não veio", conta: true },
-    cancelada_escola: { label: "CANCELADA PELA ESCOLA", texto: "a escola cancelou", conta: true },
-    cancelada: { label: "CANCELADA", texto: "a aluna cancelou sem aviso", conta: true },
-    remarcada: { label: "REMARCADA", texto: "vai para outra data", conta: false },
-    substituicao: { label: "SUBSTITUIÇÃO", texto: "outra professora deu a aula", conta: true }
+  // o que se anota numa aula (as três exceções)
+  var EXCECOES_DA_AULA = {
+    cancelada: { label: "Cancelada", acao: "Cancelar aula", conta: false },
+    remarcada: { label: "Remarcada", acao: "Remarcar para outro dia", conta: false },
+    substituicao: { label: "Dada por", acao: "Outra professora deu a aula", conta: true },
+    // a aluna desmarcou sem aviso: a professora estava lá e recebe
+    cancelada_aluna: { label: "Aluna cancelou em cima da hora", acao: "Aluna cancelou em cima da hora", conta: true }
   };
+  // o que se lê do armazenamento: as exceções e os registros antigos
+  var PONTO_SITUACOES = {
+    feito: { label: "Dada", conta: true, antigo: true },
+    falta: { label: "Dada", conta: true, antigo: true },
+    cancelada_escola: { label: "Cancelada", conta: false, antigo: true },
+    cancelada: EXCECOES_DA_AULA.cancelada,
+    remarcada: EXCECOES_DA_AULA.remarcada,
+    substituicao: EXCECOES_DA_AULA.substituicao,
+    cancelada_aluna: EXCECOES_DA_AULA.cancelada_aluna
+  };
+  // A situação de um registro já na régua de hoje. No registro antigo
+  // (anterior às exceções, sem v:2), "cancelada" era a aluna que
+  // desmarcou sem aviso, e essa aula era paga; "cancelada_escola" era a
+  // aula que não aconteceu.
+  function situacaoDoPonto(p) {
+    if (!p || !p.status) return "";
+    if (p.status === "cancelada_escola") return "cancelada";
+    if (p.status === "cancelada" && p.v !== 2) return "cancelada_aluna";
+    return p.status;
+  }
+  function pontoConta(p) {
+    return !!(PONTO_SITUACOES[situacaoDoPonto(p)] || {}).conta;
+  }
   function pontosAll() {
     try { return JSON.parse(localStorage.getItem(PONTOS_KEY)) || {}; } catch (e) { return {}; }
   }
   function pontosSaveLocal(m) {
     try { localStorage.setItem(PONTOS_KEY, JSON.stringify(m || {})); } catch (e) {}
   }
-  // o ponto desfeito fica como registro vazio, com carimbo: apagar a
-  // chave faria o puxe seguinte trazer de volta o ponto do servidor
+  // o registro desfeito fica vazio, com carimbo: apagar a chave faria
+  // o puxe seguinte trazer de volta o registro do servidor
   function getPonto(turmaLabel, dataIso) {
     var p = pontosAll()[turmaLabel + "|" + dataIso] || null;
     return p && p.status ? p : null;
   }
+  // A exceção anotada numa aula, já traduzida para as três de hoje, com
+  // o texto curto que as telas mostram ("Cancelada", "Remarcada para
+  // 22/12", "Dada por Ana"). Registro antigo de aula dada não é exceção.
+  function excecaoDaAula(turmaLabel, dataIso) {
+    var p = getPonto(turmaLabel, dataIso);
+    if (!p) return null;
+    var tipo = situacaoDoPonto(p);
+    if (!EXCECOES_DA_AULA[tipo]) return null;
+    var texto = tipo === "cancelada" ? "Cancelada"
+      : tipo === "cancelada_aluna" ? "Aluna cancelou em cima da hora"
+      : tipo === "remarcada" ? "Remarcada" + (p.novaData ? " para " + ddmm(p.novaData) : "")
+      : "Dada por " + (p.substituta || "outra professora");
+    return Object.assign({}, p, { tipo: tipo, texto: texto });
+  }
   function baterPonto(turmaLabel, dataIso, status, extra) {
     extra = extra || {};
     if (!turmaLabel || !dataIso) return { ok: false, erro: "Aula sem turma ou sem data." };
-    if (status && !PONTO_SITUACOES[status]) return { ok: false, erro: "Situação desconhecida." };
+    // só se anotam as exceções: aula dada não precisa de registro
+    if (status && !EXCECOES_DA_AULA[status]) return { ok: false, erro: "Situação desconhecida." };
     if (status === "remarcada") {
       var nova = String(extra.novaData || "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(nova)) return { ok: false, erro: "Escolha a data nova da aula." };
@@ -10517,7 +10568,7 @@
     var m = pontosAll();
     var k = turmaLabel + "|" + dataIso;
     var reg = { turma: turmaLabel, data: dataIso, status: status || "",
-      em: new Date().toISOString(), por: extra.por || "" };
+      em: new Date().toISOString(), por: extra.por || "", v: 2 };
     if (status === "remarcada") reg.novaData = String(extra.novaData).trim();
     if (status === "substituicao") reg.substituta = String(extra.substituta).trim();
     // quem mexeu e quando: o ponto mexe em pagamento, e a correção não
@@ -10582,14 +10633,8 @@
     var datas = {};
     // as aulas que a agenda diz que existem
     datasDeAulaDaTurma(u, ini, fim).forEach(function (d) { datas[d] = "agenda"; });
-    // as que têm registro mesmo fora da agenda: chamada salva ou ponto
-    var chs = chamadasAll();
-    Object.keys(chs).forEach(function (k) {
-      var ch = chs[k];
-      if (ch && ch.turma === turmaLabel && ch.data >= ini && ch.data <= fim && ch.salvoEm) {
-        if (!datas[ch.data]) datas[ch.data] = "registro";
-      }
-    });
+    // e as que têm registro mesmo fora da agenda (de antes desta regra).
+    // A chamada (presença das alunas) não entra aqui de jeito nenhum.
     var pts = pontosAll();
     Object.keys(pts).forEach(function (k) {
       var p = pts[k];
@@ -10600,25 +10645,23 @@
     var temAlunas = alunasDaTurma(turmaLabel).length > 0;
     return Object.keys(datas).sort().map(function (d) {
       var pt = getPonto(turmaLabel, d);
-      var ch = chs[turmaLabel + "|" + d] || null;
-      var registrada = !!pt || !!(ch && ch.salvoEm);
-      var situacao = pt ? pt.status : "";
-      // Aula sem registro nenhum conta sozinha — mas só onde ela
-      // poderia ter acontecido: turma com aluna, e a partir do dia em
-      // que esta professora assumiu a turma.
-      var automatica = !registrada;
-      var conta = pt ? PONTO_SITUACOES[pt.status].conta : true;
-      if (automatica && (!u || !temAlunas || (u.teacherDesde && d < u.teacherDesde))) conta = false;
-      var substituta = (pt && pt.status === "substituicao") ? pt.substituta
+      var ex = excecaoDaAula(turmaLabel, d);
+      // A aula marcada conta sozinha — mas só onde ela poderia ter
+      // acontecido: turma com aluna, e a partir do dia em que esta
+      // professora assumiu a turma.
+      var conta = pt ? pontoConta(pt) : true;
+      if (!pt && (!u || !temAlunas || (u.teacherDesde && d < u.teacherDesde))) conta = false;
+      var substituta = (ex && ex.tipo === "substituicao") ? ex.substituta
         : substitutaDaAula(turmaLabel, d);
-      return { data: d, situacao: situacao, semPonto: !pt, automatica: automatica,
+      return { data: d, situacao: ex ? ex.tipo : "", excecao: ex ? ex.texto : "",
         conta: conta, substituta: substituta || "",
-        comTarefa: !!(ch && ch.tarefas && Object.keys(ch.tarefas).length),
-        novaData: (pt && pt.novaData) || "" };
+        novaData: (ex && ex.novaData) || "" };
     });
   }
+  // A tarefa mora na chamada, e a chamada não entra na conta do
+  // pagamento. Por isso pctTarefa sai vazio aqui.
   function aulasDadasPeloPonto(turmaLabel, mesKey, semSubstituta) {
-    var n = 0, comTarefa = 0, cobertas = 0, semPonto = 0;
+    var n = 0, cobertas = 0;
     aulasDaTurmaNoMes(turmaLabel, mesKey).forEach(function (a) {
       if (!a.conta) return;
       if (a.substituta) {
@@ -10626,15 +10669,12 @@
         if (semSubstituta) return;
       }
       n++;
-      if (a.semPonto) semPonto++;
-      if (a.comTarefa) comTarefa++;
     });
-    return { aulas: n, comTarefa: comTarefa, cobertas: cobertas, semPonto: semPonto,
-      pctTarefa: n ? Math.round((comTarefa / n) * 100) : null };
+    return { aulas: n, cobertas: cobertas, pctTarefa: null };
   }
   // As aulas que esta pessoa deu no lugar de outra: as substituições
-  // atribuídas pela escola e as que a professora da turma marcou no
-  // ponto. A mesma aula nas duas listas conta uma vez.
+  // atribuídas pela escola e as anotadas na aula ("Outra professora deu
+  // a aula"). A mesma aula nas duas listas conta uma vez.
   function aulasCobertasPeloPonto(nome, mesKey) {
     var n = String(nome || "");
     var hoje = iso(today());
@@ -10643,7 +10683,7 @@
       var k = turma + "|" + data;
       if (vistas[k] || data > hoje || mesDe(data) !== mesKey) return;
       var pt = getPonto(turma, data);
-      if (pt && pt.status === "remarcada") return;
+      if (pt && !pontoConta(pt)) return;   // cancelada, remarcada
       if (pt && pt.status === "substituicao" && pt.substituta !== n) return;
       vistas[k] = true;
       out.push({ turma: turma, data: data, noLugarDe: noLugarDe || "" });
@@ -10655,28 +10695,99 @@
     Object.keys(pts).forEach(function (k) {
       var p = pts[k];
       if (p && p.status === "substituicao" && p.substituta === n) {
-        var u = turmaDoRotulo(p.turma);
-        add(p.turma, p.data, (u && u.teacher) || "");
+        add(p.turma, p.data, titularDaAula(p.turma));
       }
     });
     return { aulas: out.length, lista: out };
   }
-  // O ponto das aulas de uma professora, para a tela da folha: quantas
-  // ficaram sem ponto no mês, turma a turma.
-  function pontoDoMes(nome, mesKey) {
-    var mes = mesKey || mesAtualKey();
-    if (mes < REGRA_PONTO_DESDE) return { vale: false, turmas: [], semPonto: 0 };
-    var turmas = turmasLista().filter(function (u) { return u.teacher === nome; })
-      .map(function (u) {
-        var label = u.nivel + " · " + u.turma;
-        var aulas = aulasDaTurmaNoMes(label, mes).filter(function (a) { return a.conta; });
-        return { label: label, aulas: aulas.length,
-          semPonto: aulas.filter(function (a) { return a.semPonto; }).length,
-          datasSemPonto: aulas.filter(function (a) { return a.semPonto; })
-            .map(function (a) { return a.data; }) };
+  // De quem é a aula de um rótulo: a professora da turma, ou a da aluna
+  // particular ("Particular · Nome").
+  function titularDaAula(label) {
+    var u = turmaDoRotulo(label);
+    if (u) return u.teacher || "";
+    if (String(label || "").indexOf("Particular · ") === 0) {
+      var nomeA = String(label).slice("Particular · ".length);
+      var p = loadPessoas().filter(function (x) { return x.nome === nomeA; })[0];
+      return p ? professoraDaParticular(p) : "";
+    }
+    return "";
+  }
+
+  // ── AS AULAS PARTICULARES PELA AGENDA ─────────────────────────
+  //
+  // A aula particular também conta pela agenda, e não pela chamada (que
+  // gravava "Aula particular dada" na ficha). O horário vem da própria
+  // ficha da aluna:
+  //   1. a série de aulas marcadas (particular.agenda), que é o combinado
+  //      de verdade, com a data de cada aula; a aula da série cancelada
+  //      no Perfil fica de fora;
+  //   2. sem série, o horário fixo escrito na ficha (particular.horario,
+  //      "TUE 7pm", "terça 19h"): uma aula por semana nesse dia, a partir
+  //      do início do pacote, sem feriados;
+  //   3. sem nenhum dos dois, a aluna aparece como "sem horário no
+  //      cadastro" e conta zero aulas — a folha não adivinha.
+  // As exceções anotadas (cancelada, remarcada, outra professora) valem
+  // como nas turmas. Só conta o que já aconteceu (até hoje).
+  var DIA_DO_HORARIO = { MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, SUN: 0,
+    SEG: 1, TER: 2, QUA: 3, QUI: 4, SEX: 5, SAB: 6, "SÁB": 6, DOM: 0,
+    SEGUNDA: 1, "TERÇA": 2, TERCA: 2, QUARTA: 3, QUINTA: 4, SEXTA: 5, "SÁBADO": 6, SABADO: 6, DOMINGO: 0 };
+  function diaFixoDaParticular(p) {
+    var h = String((p.particular && p.particular.horario) || "").toUpperCase();
+    var m = h.match(/(SEGUNDA|TERÇA|TERCA|QUARTA|QUINTA|SEXTA|SÁBADO|SABADO|DOMINGO|MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SÁB|SAB|DOM)/);
+    return m ? DIA_DO_HORARIO[m[1]] : null;
+  }
+  function aulasDaParticularNoMes(p, mesKey) {
+    var label = "Particular · " + p.nome;
+    var ini = mesKey + "-01", fim = ultimoDiaDoMes(mesKey);
+    var hoje = iso(today());
+    if (fim > hoje) fim = hoje;
+    var part = p.particular || {};
+    var serie = part.agenda || [];
+    var datas = {}, semHorario = false;
+    if (serie.length) {
+      serie.forEach(function (a) {
+        if (a && a.estado !== "cancelada" && a.data >= ini && a.data <= fim) datas[a.data] = true;
       });
-    return { vale: true, turmas: turmas,
-      semPonto: turmas.reduce(function (s, t) { return s + t.semPonto; }, 0) };
+    } else {
+      var alvo = diaFixoDaParticular(p);
+      if (alvo === null || alvo === undefined) semHorario = true;
+      else if (fim >= ini) {
+        var desde = part.inicio || p.desde || "";
+        for (var d = parseISO(ini), dFim = parseISO(fim); d && dFim && d <= dFim; d.setDate(d.getDate() + 1)) {
+          var di = iso(d);
+          if (d.getDay() === alvo && !ehFeriado(di) && (!desde || di >= desde)) datas[di] = true;
+        }
+      }
+    }
+    // remarcadas PARA este mês
+    var pts = pontosAll();
+    Object.keys(pts).forEach(function (k) {
+      var r = pts[k];
+      if (r && r.turma === label && r.status === "remarcada" && r.novaData
+        && r.novaData >= ini && r.novaData <= fim) datas[r.novaData] = true;
+    });
+    var aulas = fim < ini ? [] : Object.keys(datas).sort().map(function (dt) {
+      var pt = getPonto(label, dt);
+      var ex = excecaoDaAula(label, dt);
+      return { turma: label, data: dt, situacao: ex ? ex.tipo : "", excecao: ex ? ex.texto : "",
+        conta: pt ? pontoConta(pt) : true,
+        substituta: (ex && ex.tipo === "substituicao") ? (ex.substituta || "") : "" };
+    });
+    return { label: label, aulas: aulas, semHorario: semHorario };
+  }
+  // As particulares de uma professora (ou de todas, sem nome) no mês.
+  function particularesDaAgendaNoMes(professora, mesKey) {
+    var out = [];
+    loadPessoas().forEach(function (p) {
+      if (!p.particular && !ehAlunaParticular(p)) return;
+      var dona = professoraDaParticular(p);
+      if (professora && dona !== professora) return;
+      var r = aulasDaParticularNoMes(p, mesKey);
+      // quem saiu da escola só aparece se teve aula marcada no mês
+      if (!ehAlunaParticular(p) && !r.aulas.length) return;
+      out.push(Object.assign({ id: p.id, nome: p.nome, professora: dona }, r));
+    });
+    return out;
   }
 
   // Frequência da turma no ciclo corrente (últimos CICLO_MESES meses).
@@ -10732,6 +10843,15 @@
   }
   function particularesNoMes(professora, mesKey) {
     var n = 0, alunas = [];
+    // desde dez/2026 a particular conta pela agenda, não pela chamada
+    if (mesKey >= REGRA_PONTO_DESDE) {
+      particularesDaAgendaNoMes(professora, mesKey).forEach(function (r) {
+        var k = r.aulas.filter(function (a) { return a.conta && !a.substituta; }).length;
+        n += k;
+        if (k && alunas.indexOf(r.nome) < 0) alunas.push(r.nome);
+      });
+      return { aulas: n, alunas: alunas };
+    }
     loadPessoas().forEach(function (p) {
       if (professora && professoraDaParticular(p) !== professora) return;
       (p.historico || []).forEach(function (h) {
@@ -10775,9 +10895,11 @@
     loadPessoas().forEach(function (p) {
       if (!ehAlunaParticular(p)) return;
       if (professoraDaParticular(p)) return;
-      var dadas = (p.historico || []).filter(function (h) {
-        return ehAulaParticular(h) && mesDe(diaDaAulaParticular(h)) === mes;
-      }).length;
+      var dadas = mes >= REGRA_PONTO_DESDE
+        ? aulasDaParticularNoMes(p, mes).aulas.filter(function (a) { return a.conta; }).length
+        : (p.historico || []).filter(function (h) {
+          return ehAulaParticular(h) && mesDe(diaDaAulaParticular(h)) === mes;
+        }).length;
       out.push({ id: p.id, nome: p.nome, aulas: dadas });
     });
     return out;
@@ -10836,8 +10958,6 @@
           abaixoDoMinimo: alunas.length < MINIMO_TURMA,
           faltamAlunas: Math.max(0, MINIMO_TURMA - alunas.length),
           aulas: dadas.aulas, pctTarefa: dadas.pctTarefa,
-          // aulas que contaram sozinhas, sem a professora bater o ponto
-          semPonto: dadas.semPonto || 0,
           frequencia: freq.pct, freqOk: freqOk, tarefaOk: tarefaOk, metaOk: metaOk,
           pct: pct, porFatia: porFatia, porPiso: porPiso,
           pisoAplicado: porPiso > porFatia, valor: valor };
@@ -11284,6 +11404,379 @@
       totalPago: totalPago, totalAberto: (total + totalFixos) - totalPago,
       pctDaReceita: receitaGerada ? Math.round((total / receitaGerada) * 1000) / 10 : null,
       moeda: configPagamento().moeda };
+  }
+
+  // ── O EXTRATO DA FOLHA ────────────────────────────────────────
+  //
+  // A folha paga por aula dada (valorAula, R$ 85 para todas) mais um
+  // fixo (R$ 300) e, para quem tem outra função na escola, o valor
+  // mensal dessa função, do cadastro da Equipe ("Comercial",
+  // "Operação"). O período é o mês civil, do dia 1 ao último dia, e a
+  // folha é paga no dia 15 do mês seguinte.
+  //
+  // A aula é contada pela AGENDA: toda aula marcada até hoje conta, de
+  // turma e particular, sem ninguém precisar registrar nada. Só as
+  // exceções anotadas mudam a conta: CANCELADA sai; REMARCADA conta na
+  // data nova; quando outra professora deu a aula, ela conta para quem
+  // deu. A chamada (presença das alunas) não entra nesta conta de jeito
+  // nenhum. Cada data do extrato pode ser tocada para anotar a exceção.
+  //
+  // O extrato reproduz a mensagem que a operação manda no WhatsApp:
+  // nome, fixo, aulas agrupadas por turma ou aluna com as datas,
+  // substituições, total de aulas, a conta e o total.
+  var FOLHA_ESTADO_KEY = "isr_folha_estado_v1";
+  var PAPEL_NA_FOLHA = { comercial: "Comercial", operacao: "Operação", gestora: "Gestão",
+    prestadora: "Prestadora de serviço", equipe: "Equipe" };
+  var AJUSTE_TIPOS = {
+    bonus: { label: "Bônus", sinal: 1, texto: "bônus" },
+    outro: { label: "Outro valor", sinal: 1, texto: "" },
+    desconto: { label: "Desconto", sinal: -1, texto: "desconto" }
+  };
+
+  function folhaEstadoAll() {
+    try { return JSON.parse(localStorage.getItem(FOLHA_ESTADO_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function chaveFolha(nome, mesKey) { return mesKey + "|" + nome; }
+  function folhaEstadoDe(nome, mesKey) {
+    var r = folhaEstadoAll()[chaveFolha(nome, mesKey)] || {};
+    return { status: r.status || "rascunho", ajustes: r.ajustes || [], decisoes: r.decisoes || {},
+      hist: r.hist || [], aprovadoTotal: r.aprovadoTotal, aprovadaPor: r.aprovadaPor || "",
+      aprovadaEm: r.aprovadaEm || "" };
+  }
+  // toda mudança passa por aqui: carimba (o sync mescla registro a
+  // registro) e deixa no histórico quem mexeu e quando
+  function gravarFolhaEstado(nome, mesKey, mudar, acao) {
+    var m = folhaEstadoAll();
+    var k = chaveFolha(nome, mesKey);
+    var r = m[k] || { nome: nome, mes: mesKey, status: "rascunho", ajustes: [], decisoes: {}, hist: [] };
+    r.ajustes = r.ajustes || []; r.decisoes = r.decisoes || {}; r.hist = r.hist || [];
+    var quem = (gestaoUser() || {}).nome || "";
+    mudar(r, quem);
+    if (acao) r.hist = r.hist.concat([{ acao: acao, por: quem, em: new Date().toISOString() }]).slice(-40);
+    carimbar(r);
+    m[k] = r;
+    try { localStorage.setItem(FOLHA_ESTADO_KEY, JSON.stringify(m)); } catch (e) {}
+    agendarSync();
+    return r;
+  }
+
+  // As aulas de uma turma no mês, pela agenda (dia da semana do rótulo,
+  // feriados, janela do ciclo, remarcadas para este mês), com as
+  // exceções anotadas.
+  function aulasDaTurmaPeloPonto(u, mesKey) {
+    var label = u.nivel + " · " + u.turma;
+    return aulasDaTurmaNoMes(label, mesKey).map(function (a) {
+      return Object.assign({ turma: label }, a);
+    });
+  }
+
+  function rotuloDaTurma(label) {
+    var u = turmaDoRotulo(label);
+    return u ? (u.nivel + " " + u.turma) : String(label || "").replace(" · ", " ");
+  }
+  function numeroCurto(v) {
+    return Math.round(v) === v ? String(v) : v.toFixed(2).replace(".", ",");
+  }
+
+  function extratoDaFolha(nome, mesKey) {
+    var mes = mesKey || mesAtualKey();
+    var cfg = configPagamento();
+    var moeda = cfg.moeda || "R$";
+    var est = folhaEstadoDe(nome, mes);
+    var dec = est.decisoes;
+    var membro = equipeLista().filter(function (m) { return m.nome === nome; })[0] || null;
+    var papeis = (membro && membro.papeis) || [];
+    var ehProfessora = papeis.indexOf("professora") >= 0
+      || turmasLista().some(function (u) { return u.teacher === nome; });
+
+    // decisões de tirar/incluir de antes desta regra continuam valendo;
+    // a tela nova anota a exceção na própria aula
+    var grupos = [], excluidas = [], incluidas = [], todas = [], excecoes = [];
+    var decide = function (aula, rotulo, tipo) {
+      var k = aula.turma + "|" + aula.data;
+      var d = dec[k] || null;
+      var item = { chave: k, turma: aula.turma, rotulo: rotulo, data: aula.data, tipo: tipo,
+        decisao: d ? d.acao : "", motivo: d ? (d.motivo || "") : "" };
+      todas.push(item);
+      if (d && d.acao === "excluir") { excluidas.push(item); return false; }
+      if (d && d.acao === "incluir" && !aula.conta) incluidas.push(item);
+      return true;
+    };
+    // a aula da própria pessoa que saiu da conta por uma exceção
+    var anotaExcecao = function (a, rotulo, tipo) {
+      if (!a.excecao) return;
+      excecoes.push({ chave: a.turma + "|" + a.data, turma: a.turma, rotulo: rotulo, data: a.data,
+        tipo: tipo, situacao: a.situacao, texto: a.excecao });
+    };
+
+    // turmas
+    if (ehProfessora) turmasLista().filter(function (u) { return u.teacher === nome; }).forEach(function (u) {
+      var label = u.nivel + " · " + u.turma;
+      var rotulo = u.nivel + " " + u.turma;
+      var datas = [];
+      aulasDaTurmaPeloPonto(u, mes).forEach(function (a) {
+        anotaExcecao(a, rotulo, "turma");
+        if (a.substituta) return;                 // a aula é de quem deu
+        var d = dec[a.turma + "|" + a.data];
+        if (!a.conta && !(d && d.acao === "incluir")) return;
+        if (decide(a, rotulo, "turma")) datas.push(a.data);
+      });
+      if (datas.length) grupos.push({ tipo: "turma", rotulo: rotulo, turma: label, datas: datas, n: datas.length });
+    });
+
+    // particulares: pela agenda da aluna (série marcada ou horário fixo
+    // da ficha). Sem horário no cadastro, conta zero e o extrato avisa.
+    if (ehProfessora) {
+      particularesDaAgendaNoMes(nome, mes).sort(function (a, b) {
+        return a.nome.localeCompare(b.nome, "pt-BR");
+      }).forEach(function (r) {
+        if (r.semHorario) {
+          grupos.push({ tipo: "particular", rotulo: r.nome, turma: r.label, datas: [], n: 0,
+            semHorario: true, pessoaId: r.id });
+          return;
+        }
+        var datas = [];
+        r.aulas.forEach(function (a) {
+          anotaExcecao(a, r.nome, "particular");
+          if (a.substituta || !a.conta) return;
+          if (decide(a, r.nome, "particular")) datas.push(a.data);
+        });
+        if (datas.length) grupos.push({ tipo: "particular", rotulo: r.nome, turma: r.label,
+          datas: datas, n: datas.length, pessoaId: r.id });
+      });
+    }
+
+    // substituições: as aulas que deu no lugar de outra pessoa
+    var subs = [];
+    if (ehProfessora) {
+      var porQuem = {};
+      aulasCobertasPeloPonto(nome, mes).lista.forEach(function (s) {
+        var rotulo = rotuloDaTurma(s.turma);
+        if (!decide({ turma: s.turma, data: s.data, conta: true }, rotulo, "substituicao")) return;
+        var k = (s.noLugarDe || "") + "|" + s.turma;
+        if (!porQuem[k]) {
+          porQuem[k] = { noLugarDe: s.noLugarDe || "", turma: s.turma, rotulo: rotulo, datas: [] };
+          subs.push(porQuem[k]);
+        }
+        porQuem[k].datas.push(s.data);
+      });
+      subs.forEach(function (s) { s.datas.sort(); s.n = s.datas.length; });
+    }
+
+    var nAulas = grupos.reduce(function (s, g) { return s + g.n; }, 0);
+    var nSubs = subs.reduce(function (s, x) { return s + x.n; }, 0);
+    var nTotal = nAulas + nSubs;
+    var valorAula = Number(cfg.valorAula) || 0;
+    var valorAulas = nTotal * valorAula;
+    var fixo = nTotal > 0 ? (Number(cfg.fixo) || 0) : 0;
+
+    // o valor mensal da outra função, do cadastro da Equipe
+    var outros = [];
+    if (membro && membro.valorTipo === "mensal" && membro.valor > 0 && vigenteNoMes(membro, mes)) {
+      var papel = papeis.filter(function (p) { return p !== "professora"; })[0] || papeis[0] || "equipe";
+      outros.push({ papel: papel, label: PAPEL_NA_FOLHA[papel] || "Valor mensal",
+        moeda: membro.moeda || "R$", bruto: membro.valor,
+        valor: emMoedaDaFolha(membro.valor, membro.moeda || "R$", cfg) });
+    }
+
+    var ajustes = est.ajustes.map(function (a) {
+      var t = AJUSTE_TIPOS[a.tipo] || AJUSTE_TIPOS.outro;
+      return { id: a.id, tipo: a.tipo, label: t.label, valor: Number(a.valor) || 0,
+        assinado: t.sinal * (Number(a.valor) || 0), motivo: a.motivo || "", por: a.por || "", em: a.em || "" };
+    });
+
+    var total = valorAulas + fixo
+      + outros.reduce(function (s, o) { return s + o.valor; }, 0)
+      + ajustes.reduce(function (s, a) { return s + a.assinado; }, 0);
+    total = Math.round(total * 100) / 100;
+
+    var pago = pagamentoFeito(nome, mes);
+    var status = pago ? "paga" : (est.status === "aprovada" ? "aprovada" : "rascunho");
+    // a comissão do comercial sai no Caixa como linha própria; aqui ela
+    // só é lembrada, para não sumir da tela da folha
+    var com = (comercialDaEquipe() === nome) ? comissaoAPagar(mes).total : 0;
+
+    var x = { nome: nome, mes: mes, moeda: moeda, papeis: papeis, professora: ehProfessora,
+      grupos: grupos, substituicoes: subs, nAulas: nAulas, nSubs: nSubs, nTotal: nTotal,
+      valorAula: valorAula, valorAulas: valorAulas, fixo: fixo, outros: outros, ajustes: ajustes,
+      excluidas: excluidas, incluidas: incluidas, aulas: todas, excecoes: excecoes,
+      particularesSemHorario: grupos.filter(function (g) { return g.semHorario; }).length,
+      total: total, status: status, pago: pago, comissao: com,
+      aprovadaPor: est.aprovadaPor, aprovadaEm: est.aprovadaEm,
+      mudouDepois: status === "aprovada" && typeof est.aprovadoTotal === "number"
+        && Math.round(est.aprovadoTotal * 100) !== Math.round(total * 100),
+      aprovadoTotal: est.aprovadoTotal, hist: est.hist,
+      vencimento: vencimentoDaFolha(mes),
+      podeAprovar: status === "rascunho" };
+    x.texto = textoDoExtrato(x);
+    return x;
+  }
+
+  // O texto que vai para o WhatsApp, no formato que a operação usa.
+  function textoDoExtrato(x) {
+    var $ = function (v) { return fmtMoney(x.moeda, v); };
+    var dd = function (l) { return l.map(ddmm).join(", "); };
+    var t = ["*" + x.nome + "*"];
+    if (x.fixo) t.push("Fixo " + $(x.fixo));
+    if (!x.nTotal) x.outros.forEach(function (o) { t.push(o.label + " " + $(o.valor)); });
+    if (x.nTotal) {
+      t.push("", "Aulas:");
+      x.grupos.forEach(function (g) {
+        t.push(g.rotulo + " - " + (g.semHorario ? "sem horário no cadastro" : dd(g.datas)));
+      });
+      x.substituicoes.forEach(function (s) {
+        t.push("Substituição" + (s.noLugarDe ? " de " + s.noLugarDe : "") + " - " + s.rotulo
+          + " (" + dd(s.datas) + ")");
+      });
+      t.push("", x.nTotal + (x.nTotal === 1 ? " aula no total" : " aulas no total"));
+    }
+    var partes = [];
+    if (x.nTotal) partes.push(x.nTotal + " x " + numeroCurto(x.valorAula) + " = " + $(x.valorAulas));
+    if (x.nTotal) x.outros.forEach(function (o) { partes.push($(o.valor) + " " + o.label.toLowerCase()); });
+    x.ajustes.forEach(function (a) {
+      var oQue = a.tipo === "outro" ? (a.motivo || "outro valor") : (AJUSTE_TIPOS[a.tipo] || {}).texto;
+      partes.push((a.assinado < 0 ? "- " : "") + $(Math.abs(a.assinado)) + (oQue ? " " + oQue : ""));
+    });
+    if (x.fixo) partes.push($(x.fixo) + " fixo");
+    var conta = "";
+    partes.forEach(function (p, i) {
+      if (i === 0) conta = p;
+      else conta += (p.indexOf("- ") === 0 ? " " : " + ") + p;
+    });
+    t.push("");
+    if (x.nTotal || partes.length) t.push(conta);
+    t.push("*Total de " + $(x.total) + "*");
+    return t.join("\n");
+  }
+
+  // Quem entra na folha do mês: quem deu aula e quem tem valor mensal
+  // no cadastro. Quem dá aula sem estar na Equipe continua fora (o
+  // aviso de cadastro mostra), como antes.
+  function folhaDoMes(mesKey) {
+    var mes = mesKey || mesAtualKey();
+    var cadastradas = {};
+    equipeLista().forEach(function (m) { cadastradas[m.nome] = true; });
+    var nomes = [];
+    equipeLista().forEach(function (m) {
+      var prof = (m.papeis || []).indexOf("professora") >= 0;
+      var mensal = m.valorTipo === "mensal" && m.valor > 0;
+      if ((prof || mensal) && nomes.indexOf(m.nome) < 0) nomes.push(m.nome);
+    });
+    turmasLista().forEach(function (u) {
+      if (u.teacher && cadastradas[u.teacher] && nomes.indexOf(u.teacher) < 0) nomes.push(u.teacher);
+    });
+    var pessoas = nomes.map(function (n) { return extratoDaFolha(n, mes); })
+      .filter(function (x) { return x.total > 0 || x.pago || x.ajustes.length || x.particularesSemHorario; })
+      .sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
+    var cfgMoeda = configPagamento().moeda || "R$";
+    var valorPago = function (x) {
+      if (!x.pago) return 0;
+      return (x.pago.valor > 0 && (!x.pago.moeda || x.pago.moeda === cfgMoeda)) ? x.pago.valor : x.total;
+    };
+    var total = pessoas.reduce(function (s, x) { return s + x.total; }, 0);
+    var totalPago = pessoas.reduce(function (s, x) { return s + valorPago(x); }, 0);
+    var aberto = pessoas.filter(function (x) { return !x.pago; })
+      .reduce(function (s, x) { return s + x.total; }, 0);
+    var nDe = function (st) { return pessoas.filter(function (x) { return x.status === st; }).length; };
+    return { mes: mes, pessoas: pessoas, total: total, totalPago: totalPago, totalAberto: aberto,
+      nRascunho: nDe("rascunho"), nAprovadas: nDe("aprovada"), nPagas: nDe("paga"),
+      vencimento: vencimentoDaFolha(mes),
+      inicio: mes + "-01", fim: ultimoDiaDoMes(mes),
+      semCadastro: professorasSemCadastro(), particularesSemProfessora: particularesSemProfessora(mes),
+      // a forma antiga, para a conferência do Caixa e o aviso da Central
+      linhas: pessoas, fixos: [], totalComFixos: total, nPagaveis: pessoas.length,
+      moeda: cfgMoeda };
+  }
+
+  // ── O QUE MUDA O EXTRATO ──
+  function aprovarFolha(nome, mesKey) {
+    var x = extratoDaFolha(nome, mesKey);
+    if (x.status !== "rascunho") return { ok: false, erro: "O extrato não está em rascunho." };
+    gravarFolhaEstado(nome, x.mes, function (r, quem) {
+      r.status = "aprovada"; r.aprovadoTotal = x.total;
+      r.aprovadaPor = quem; r.aprovadaEm = new Date().toISOString();
+    }, "aprovada");
+    return { ok: true };
+  }
+  function reabrirFolha(nome, mesKey) {
+    var mes = mesKey || mesAtualKey();
+    if (pagamentoFeito(nome, mes)) return { ok: false, erro: "O extrato já foi pago. Desfaça o pagamento antes." };
+    gravarFolhaEstado(nome, mes, function (r) {
+      r.status = "rascunho"; delete r.aprovadoTotal; r.aprovadaPor = ""; r.aprovadaEm = "";
+    }, "reaberta");
+    return { ok: true };
+  }
+  // A folha marcada como paga continua no armazenamento de sempre
+  // (isr_folha_paga_v1): é ele que o Caixa lê.
+  function pagarFolha(nome, mesKey, dados) {
+    var x = extratoDaFolha(nome, mesKey);
+    if (x.status !== "aprovada") return { ok: false, erro: "Aprove o extrato antes de marcar como paga." };
+    var d = dados || {};
+    var valor = parseMoney(d.valor) || x.total;
+    var em = String(d.em || "").trim() || iso(today());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(em)) return { ok: false, erro: "Escolha a data do pagamento." };
+    marcarPagamentoFeito(nome, x.mes, { valor: valor, moeda: d.moeda || x.moeda,
+      conta: d.conta || "", em: em, obs: d.obs || "" });
+    gravarFolhaEstado(nome, x.mes, function () {}, "paga");
+    return { ok: true };
+  }
+  function desfazerPagamentoFolha(nome, mesKey) {
+    var mes = mesKey || mesAtualKey();
+    desmarcarPagamento(nome, mes);
+    gravarFolhaEstado(nome, mes, function () {}, "pagamento desfeito");
+    return { ok: true };
+  }
+  function ajustarFolha(nome, mesKey, ajuste) {
+    var a = ajuste || {};
+    if (!AJUSTE_TIPOS[a.tipo]) return { ok: false, erro: "Escolha o tipo do ajuste." };
+    var valor = parseMoney(a.valor);
+    if (!(valor > 0)) return { ok: false, erro: "Escreva o valor." };
+    var motivo = String(a.motivo || "").trim();
+    if (!motivo) return { ok: false, erro: "Escreva o motivo." };
+    var mes = mesKey || mesAtualKey();
+    if (extratoDaFolha(nome, mes).status !== "rascunho") return { ok: false, erro: "Reabra o extrato para ajustar." };
+    gravarFolhaEstado(nome, mes, function (r, quem) {
+      r.ajustes.push({ id: "aj" + Date.now() + Math.random().toString(36).slice(2, 6),
+        tipo: a.tipo, valor: valor, motivo: motivo.slice(0, 200), por: quem, em: new Date().toISOString() });
+    }, "ajuste: " + AJUSTE_TIPOS[a.tipo].label.toLowerCase());
+    return { ok: true };
+  }
+  function removerAjusteFolha(nome, mesKey, id) {
+    var mes = mesKey || mesAtualKey();
+    if (extratoDaFolha(nome, mes).status !== "rascunho") return { ok: false, erro: "Reabra o extrato para ajustar." };
+    gravarFolhaEstado(nome, mes, function (r) {
+      r.ajustes = r.ajustes.filter(function (a) { return a.id !== id; });
+    }, "ajuste removido");
+    return { ok: true };
+  }
+  // acao: "incluir" ou "excluir" uma aula; vazio desfaz a decisão
+  function decidirAulaFolha(nome, mesKey, chave, acao, motivo) {
+    var mes = mesKey || mesAtualKey();
+    if (extratoDaFolha(nome, mes).status !== "rascunho") return { ok: false, erro: "Reabra o extrato para ajustar." };
+    if (acao && acao !== "incluir" && acao !== "excluir") return { ok: false, erro: "Decisão desconhecida." };
+    var m = String(motivo || "").trim();
+    if (acao && !m) return { ok: false, erro: "Escreva o motivo." };
+    gravarFolhaEstado(nome, mes, function (r, quem) {
+      if (!acao) delete r.decisoes[chave];
+      else r.decisoes[chave] = { acao: acao, motivo: m.slice(0, 200), por: quem, em: new Date().toISOString() };
+    }, (acao ? (acao === "incluir" ? "aula incluída" : "aula tirada") : "decisão desfeita") + " · " + chave);
+    return { ok: true };
+  }
+  // Anotar, pela folha, a exceção de uma aula do extrato (a operação e a
+  // gestão fazem isso tocando na data). tipo vazio desfaz. É a mesma
+  // anotação que a professora faz no painel — a folha só deixa rastro.
+  function excecaoNaFolha(nome, mesKey, chave, tipo, extra) {
+    var mes = mesKey || mesAtualKey();
+    if (extratoDaFolha(nome, mes).status !== "rascunho") return { ok: false, erro: "Reabra o extrato para mudar uma aula." };
+    var i = String(chave || "").lastIndexOf("|");
+    if (i < 0) return { ok: false, erro: "Aula não encontrada." };
+    var turma = chave.slice(0, i), data = chave.slice(i + 1);
+    var quem = (gestaoUser() || {}).nome || "";
+    var r = baterPonto(turma, data, tipo || "", Object.assign({}, extra || {}, { por: quem }));
+    if (!r.ok) return r;
+    gravarFolhaEstado(nome, mes, function () {},
+      (tipo ? (EXCECOES_DA_AULA[tipo] || {}).acao.toLowerCase() : "exceção desfeita") + " · " + chave);
+    return { ok: true };
   }
 
   // ── AGENDA DO COMERCIAL ───────────────────────────────────────
@@ -18652,7 +19145,7 @@
     PESSOAS_KEY, "isr_fila_adiados", MARCAS_KEY, "isr_turmas_v1", "isr_eventos_v1",
     "isr_chamadas_v1", "isr_pontos_v1", "isr_tarefas_v1", "isr_moedas_v1", "isr_lancamentos_v1",
     "isr_toques_v1", "isr_pulsos_v1", "isr_programas_v1", "isr_avisos_v1",
-    "isr_custos_v1", "isr_resgates_v1", "isr_folha_paga_v1", "isr_acessos_v1",
+    "isr_custos_v1", "isr_resgates_v1", "isr_folha_paga_v1", "isr_folha_estado_v1", "isr_acessos_v1",
     "isr_extrato_reg_v1", "isr_orcamento_v1",
     // a gravação é da aula que aconteceu: é conteúdo, e sai junto com a
     // chamada quando se limpa o exemplo
@@ -19263,7 +19756,7 @@
     var k = key || mesAtualKey();
     var cfg = configPagamento();
     var moeda = cfg.moeda || "R$";
-    var f = folhaPagamento(k);
+    var f = folhaDoMes(k);
     var out = [];
 
     // A folha é calculada numa moeda só, mas não é paga numa moeda só:
@@ -19290,7 +19783,8 @@
       // Se a folha dessa pessoa já foi vista saindo no extrato, é o extrato
       // que manda: o cadastro diz quanto era para pagar, o banco diz quanto
       // foi pago. Enquanto ninguém viu no extrato, o cadastro é estimativa.
-      var pg = pagamentoFeito(nome, k);
+      // a comissão é outra saída: o pagamento da folha da pessoa não é ela
+      var pg = origem === "comissao" ? null : pagamentoFeito(nome, k);
       var doBanco = !!(pg && pg.valor > 0 && (pg.conta || pg.idExterno));
       if (doBanco) { v = pg.valor; if (pg.moeda) m = pg.moeda; }
       return { nome: nome + sufixo, categoria: "equipe", moeda: m,
@@ -19307,10 +19801,19 @@
         fixo: true, calculado: true, origem: origem };
     };
 
-    f.linhas.forEach(function (l) { out.push(linha(l.nome, " · aulas do mês", l.total, "folha")); });
-    (f.fixos || []).forEach(function (x) {
-      out.push(linha(x.nome, " · valor mensal", x.total, "folha_fixo", undefined,
-        (x.moeda || moeda) === moedaDe(x.nome) ? x.bruto : undefined));
+    // Uma linha por pessoa, pelo extrato: aulas, fixo, valor mensal da
+    // outra função e ajustes juntos. Duas linhas para a mesma pessoa (aulas
+    // e valor mensal) faziam o pagamento visto no extrato substituir as
+    // duas pelo mesmo valor, e a saída contava em dobro.
+    f.pessoas.forEach(function (x) {
+      var soMensal = !x.nTotal && !x.ajustes.length && x.outros.length === 1;
+      var o = x.outros[0];
+      if (soMensal) {
+        out.push(linha(x.nome, " · valor mensal", x.total, "folha_fixo", undefined,
+          (o.moeda || moeda) === moedaDe(x.nome) ? o.bruto : undefined));
+      } else {
+        out.push(linha(x.nome, " · folha do mês", x.total, "folha"));
+      }
     });
 
     // Comissão segue a parcela: só sai o que a aluna já pagou.
@@ -20615,7 +21118,7 @@
     var cfg = configPagamento();
     var moeda = cfg.moeda || "R$";
     var fin = financeiroMes(k);
-    var folha = folhaPagamento(k);
+    var folha = folhaDoMes(k);
     var checks = [];
     var cent = function (v) { return Math.round(v * 100); };
     // "info" é estado do trabalho, não erro de dado: aparece na lista com
@@ -21460,6 +21963,11 @@
     desmarcarPagamento: desmarcarPagamento, vencimentoDaFolha: vencimentoDaFolha,
     emMoedaDaFolha: emMoedaDaFolha,
     pagamentoProfessora: pagamentoProfessora, folhaPagamento: folhaPagamento,
+    extratoDaFolha: extratoDaFolha, folhaDoMes: folhaDoMes,
+    aprovarFolha: aprovarFolha, reabrirFolha: reabrirFolha,
+    pagarFolha: pagarFolha, desfazerPagamentoFolha: desfazerPagamentoFolha,
+    ajustarFolha: ajustarFolha, removerAjusteFolha: removerAjusteFolha,
+    decidirAulaFolha: decidirAulaFolha,
     aulasDadasNoMes: aulasDadasNoMes, aulasCobertasNoMes: aulasCobertasNoMes, frequenciaDaTurma: frequenciaDaTurma,
     particularesNoMes: particularesNoMes, extrasNoMes: extrasNoMes,
     particularesSemProfessora: particularesSemProfessora,
@@ -21502,9 +22010,15 @@
     cadernoDaAluna: cadernoDaAluna, notaDaAula: notaDaAula, salvarNotaDaAula: salvarNotaDaAula,
     convidarAluna: convidarAluna,
     contaDaAluna: contaDaAluna, recomecarConta: recomecarConta, conviteDaAluna: conviteDaAluna,
+    // a exceção de uma aula (cancelada, remarcada, outra professora deu)
+    marcarExcecaoDaAula: baterPonto, desfazerExcecaoDaAula: desfazerPonto,
+    excecaoDaAula: excecaoDaAula, EXCECOES_DA_AULA: EXCECOES_DA_AULA,
+    excecaoNaFolha: excecaoNaFolha,
+    aulasDaParticularNoMes: aulasDaParticularNoMes, particularesDaAgendaNoMes: particularesDaAgendaNoMes,
+    // nomes antigos, para quem ainda lê o registro
     baterPonto: baterPonto, desfazerPonto: desfazerPonto, getPonto: getPonto,
     PONTO_SITUACOES: PONTO_SITUACOES, aulasDaTurmaNoMes: aulasDaTurmaNoMes,
-    pontoDoMes: pontoDoMes, REGRA_PONTO_DESDE: REGRA_PONTO_DESDE,
+    REGRA_PONTO_DESDE: REGRA_PONTO_DESDE,
     senhaProvisoria: senhaProvisoria,
     convidarAlunas: convidarAlunas, situacaoDeAcesso: situacaoDeAcesso,
     quemNaoEntrou: quemNaoEntrou,

@@ -40,7 +40,7 @@ const P = require("./preparar.js");
   T("há uma turma com sessão hoje para abrir", !!alvo.comHoje, alvo);
   if (!alvo.comHoje) { await b.close(); return fim(); }
 
-  await p.goto(P.endereco("ISR - Turma v3.dc.html") + "?id=" + alvo.comHoje.id + "&sub=plano");
+  await p.goto(P.endereco("ISR - Turma v3.dc.html") + "?id=" + alvo.comHoje.id + "&sub=plano&sessao=" + alvo.comHoje.n);
   await p.waitForTimeout(3000);
 
   const botoes = () => p.evaluate(() => [...document.querySelectorAll("main button")]
