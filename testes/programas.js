@@ -52,8 +52,10 @@ const P = require("./preparar.js");
 
   let t = await ler();
   const temBusca = () => p.evaluate(() => [...document.querySelectorAll("main input")]
-    .some(x => /Buscar por nome ou n/.test(x.getAttribute("placeholder") || "")));
-  T("a tela diz o que é um programa", /roda em quantos ciclos/.test(t), t.slice(0, 200));
+    .some(x => /Buscar por nome/.test(x.getAttribute("placeholder") || "")));
+  // a caixa azul longa virou uma linha embaixo do título: o programa
+  // é o projeto de um ciclo
+  T("a tela diz o que é um programa", /projeto de um ciclo/.test(t), t.slice(0, 200));
   T("e tem busca", await temBusca(), {});
 
   console.log("\n— criar, renomear e duplicar —");
