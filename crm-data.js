@@ -10499,7 +10499,9 @@
   var EXCECOES_DA_AULA = {
     cancelada: { label: "Cancelada", acao: "Cancelar aula", conta: false },
     remarcada: { label: "Remarcada", acao: "Remarcar para outro dia", conta: false },
-    substituicao: { label: "Dada por", acao: "Outra professora deu a aula", conta: true }
+    substituicao: { label: "Dada por", acao: "Outra professora deu a aula", conta: true },
+    // a aluna desmarcou sem aviso: a professora estava lá e recebe
+    cancelada_aluna: { label: "Aluna cancelou em cima da hora", acao: "Aluna cancelou em cima da hora", conta: true }
   };
   // o que se lê do armazenamento: as exceções e os registros antigos
   var PONTO_SITUACOES = {
@@ -10508,8 +10510,22 @@
     cancelada_escola: { label: "Cancelada", conta: false, antigo: true },
     cancelada: EXCECOES_DA_AULA.cancelada,
     remarcada: EXCECOES_DA_AULA.remarcada,
-    substituicao: EXCECOES_DA_AULA.substituicao
+    substituicao: EXCECOES_DA_AULA.substituicao,
+    cancelada_aluna: EXCECOES_DA_AULA.cancelada_aluna
   };
+  // A situação de um registro já na régua de hoje. No registro antigo
+  // (anterior às exceções, sem v:2), "cancelada" era a aluna que
+  // desmarcou sem aviso, e essa aula era paga; "cancelada_escola" era a
+  // aula que não aconteceu.
+  function situacaoDoPonto(p) {
+    if (!p || !p.status) return "";
+    if (p.status === "cancelada_escola") return "cancelada";
+    if (p.status === "cancelada" && p.v !== 2) return "cancelada_aluna";
+    return p.status;
+  }
+  function pontoConta(p) {
+    return !!(PONTO_SITUACOES[situacaoDoPonto(p)] || {}).conta;
+  }
   function pontosAll() {
     try { return JSON.parse(localStorage.getItem(PONTOS_KEY)) || {}; } catch (e) { return {}; }
   }
@@ -10528,9 +10544,10 @@
   function excecaoDaAula(turmaLabel, dataIso) {
     var p = getPonto(turmaLabel, dataIso);
     if (!p) return null;
-    var tipo = p.status === "cancelada_escola" ? "cancelada" : p.status;
+    var tipo = situacaoDoPonto(p);
     if (!EXCECOES_DA_AULA[tipo]) return null;
     var texto = tipo === "cancelada" ? "Cancelada"
+      : tipo === "cancelada_aluna" ? "Aluna cancelou em cima da hora"
       : tipo === "remarcada" ? "Remarcada" + (p.novaData ? " para " + ddmm(p.novaData) : "")
       : "Dada por " + (p.substituta || "outra professora");
     return Object.assign({}, p, { tipo: tipo, texto: texto });
@@ -10551,7 +10568,7 @@
     var m = pontosAll();
     var k = turmaLabel + "|" + dataIso;
     var reg = { turma: turmaLabel, data: dataIso, status: status || "",
-      em: new Date().toISOString(), por: extra.por || "" };
+      em: new Date().toISOString(), por: extra.por || "", v: 2 };
     if (status === "remarcada") reg.novaData = String(extra.novaData).trim();
     if (status === "substituicao") reg.substituta = String(extra.substituta).trim();
     // quem mexeu e quando: o ponto mexe em pagamento, e a correção não
@@ -10632,7 +10649,7 @@
       // A aula marcada conta sozinha — mas só onde ela poderia ter
       // acontecido: turma com aluna, e a partir do dia em que esta
       // professora assumiu a turma.
-      var conta = pt ? !!(PONTO_SITUACOES[pt.status] || {}).conta : true;
+      var conta = pt ? pontoConta(pt) : true;
       if (!pt && (!u || !temAlunas || (u.teacherDesde && d < u.teacherDesde))) conta = false;
       var substituta = (ex && ex.tipo === "substituicao") ? ex.substituta
         : substitutaDaAula(turmaLabel, d);
@@ -10666,7 +10683,7 @@
       var k = turma + "|" + data;
       if (vistas[k] || data > hoje || mesDe(data) !== mesKey) return;
       var pt = getPonto(turma, data);
-      if (pt && !(PONTO_SITUACOES[pt.status] || {}).conta) return;   // cancelada, remarcada
+      if (pt && !pontoConta(pt)) return;   // cancelada, remarcada
       if (pt && pt.status === "substituicao" && pt.substituta !== n) return;
       vistas[k] = true;
       out.push({ turma: turma, data: data, noLugarDe: noLugarDe || "" });
@@ -10753,7 +10770,7 @@
       var pt = getPonto(label, dt);
       var ex = excecaoDaAula(label, dt);
       return { turma: label, data: dt, situacao: ex ? ex.tipo : "", excecao: ex ? ex.texto : "",
-        conta: pt ? !!(PONTO_SITUACOES[pt.status] || {}).conta : true,
+        conta: pt ? pontoConta(pt) : true,
         substituta: (ex && ex.tipo === "substituicao") ? (ex.substituta || "") : "" };
     });
     return { label: label, aulas: aulas, semHorario: semHorario };

@@ -1812,7 +1812,8 @@ class Component extends DCLogic {
     const OPC = [
       ["cancelada", Tr("Cancel class", "Cancelar aula")],
       ["remarcada", Tr("Move to another day", "Remarcar para outro dia")],
-      ["substituicao", Tr("Another teacher taught it", "Outra professora deu a aula")]
+      ["substituicao", Tr("Another teacher taught it", "Outra professora deu a aula")],
+      ["cancelada_aluna", Tr("Student cancelled last minute", "Aluna cancelou em cima da hora")]
     ];
     return {
       temExcecaoAcao: true,
@@ -1821,7 +1822,7 @@ class Component extends DCLogic {
       onAbrirExcecao: () => this.setState({ excAberto: chave, excModo: "", excErro: "" }),
       temExcecao: !!ex,
       excecaoTexto: ex ? (this.idioma && this.idioma() === "en"
-        ? (ex.tipo === "cancelada" ? "Cancelled" : ex.tipo === "remarcada" ? "Moved to " + C.ddmm(ex.novaData || "")
+        ? (ex.tipo === "cancelada" ? "Cancelled" : ex.tipo === "cancelada_aluna" ? "Student cancelled last minute" : ex.tipo === "remarcada" ? "Moved to " + C.ddmm(ex.novaData || "")
           : "Taught by " + (ex.substituta || "")) : ex.texto) : "",
       desfazerLabel: Tr("Undo", "Desfazer"),
       onDesfazerExcecao: () => { C.desfazerExcecaoDaAula(label, data, quem); this.bump(); },
@@ -1831,7 +1832,7 @@ class Component extends DCLogic {
       opcoesExcecao: OPC.map(([id, lb]) => ({ id, label: lb, sel: modo === id ? "true" : "false",
         bg: modo === id ? "var(--color-button-secondary)" : "var(--color-neutral-0)",
         onClick: () => {
-          if (id === "cancelada") { marcar("cancelada"); return; }
+          if (id === "cancelada" || id === "cancelada_aluna") { marcar(id); return; }
           this.setState({ excAberto: chave, excModo: id, excErro: "" });
         } })),
       pedeData: modo === "remarcada",

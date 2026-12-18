@@ -167,7 +167,7 @@ const P = require("./preparar.js");
   await p.waitForTimeout(300);
   const ops = await p.locator('[data-teste="menu-excecao"] .fo-exc-op').allInnerTexts();
   T("a data abre as três exceções",
-    ops.join(" | ") === "Cancelar aula | Remarcar para outro dia | Outra professora deu a aula", ops);
+    ops.join(" | ") === "Cancelar aula | Remarcar para outro dia | Outra professora deu a aula | Aluna cancelou em cima da hora", ops);
   await p.locator('[data-teste="menu-excecao"] .fo-exc-op', { hasText: "Cancelar aula" }).click();
   await p.waitForTimeout(400);
   const fmtN = (s) => parseFloat(s.replace(/[^\d,]/g, "").replace(",", "."));

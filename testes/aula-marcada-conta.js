@@ -82,6 +82,15 @@ const P = require("./preparar.js");
     out.totalCancelada = C.extratoDaFolha("Carla", "2026-12").total;
     C.desfazerExcecaoDaAula(L, out.datas[1], "Carla");
     out.desfeita = n();
+    // Aluna cancelou em cima da hora: a aula fica marcada e continua paga
+    C.marcarExcecaoDaAula(L, out.datas[1], "cancelada_aluna", { por: "Carla" });
+    out.alunaCancelou = n();
+    out.alunaCancelouTexto = (C.excecaoDaAula(L, out.datas[1]) || {}).texto;
+    out.totalAlunaCancelou = C.extratoDaFolha("Carla", "2026-12").total;
+    C.desfazerExcecaoDaAula(L, out.datas[1], "Carla");
+    // registro antigo "cancelada" (sem v:2) era a aluna que desmarcou: paga
+    out.antigoCancelada = antigo("cancelada");
+    C.desfazerExcecaoDaAula(L, out.datas[1], "Gabi");
     // Remarcar: sem data é recusada; para o futuro sai do mês e aparece
     // na agenda no dia novo; para um dia que já passou conta nesse dia
     out.remSemData = C.marcarExcecaoDaAula(L, out.datas[2], "remarcada", {});
@@ -122,6 +131,10 @@ const P = require("./preparar.js");
   T("Cancelar aula tira da conta", r.cancelada === r.antes - 1 && r.canceladaTexto === "Cancelada", r.cancelada);
   T("e o extrato perde R$ 85", r.totalCarlaAntes - r.totalCancelada === 85, [r.totalCarlaAntes, r.totalCancelada]);
   T("Desfazer volta a aula", r.desfeita === r.antes, r.desfeita);
+  T("Aluna cancelou em cima da hora: marcada e continua paga",
+    r.alunaCancelou === r.antes && r.alunaCancelouTexto === "Aluna cancelou em cima da hora" && r.totalAlunaCancelou === r.totalCarlaAntes,
+    [r.alunaCancelou, r.alunaCancelouTexto, r.totalAlunaCancelou]);
+  T("registro antigo 'cancelada' (aluna sem aviso) continua pago", r.antigoCancelada === r.antes, r.antigoCancelada);
   T("remarcar sem data nova é recusado", r.remSemData.ok === false, r.remSemData);
   T("remarcada para o futuro sai do mês", r.remarcada === r.antes - 1, r.remarcada);
   T("o status diz Remarcada para 29/12", r.remarcadaTexto === "Remarcada para 29/12", r.remarcadaTexto);
@@ -221,7 +234,7 @@ const P = require("./preparar.js");
   await abrirBtn.first().click();
   await p.waitForTimeout(400);
   const ops = await p.locator(".isr-excecao-op").allInnerTexts();
-  T("o menu tem as três opções", ops.join(" | ") === "Cancelar aula | Remarcar para outro dia | Outra professora deu a aula", ops);
+  T("o menu tem as quatro opções", ops.join(" | ") === "Cancelar aula | Remarcar para outro dia | Outra professora deu a aula | Aluna cancelou em cima da hora", ops);
   await p.locator(".isr-excecao-op", { hasText: "Cancelar aula" }).first().click();
   await p.waitForTimeout(500);
   let ex = await p.evaluate((l) => window.ISRCRM.excecaoDaAula(l, "2026-12-15"), L);
