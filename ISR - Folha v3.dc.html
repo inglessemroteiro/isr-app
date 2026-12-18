@@ -65,7 +65,16 @@
 .fo-it-t{font-weight:500}
 .fo-it-d{color:var(--color-primary-800);font-size:13.5px;overflow-wrap:anywhere}
 .fo-it-v{flex:none;color:var(--color-primary-800);white-space:nowrap}
-.fo-it--fora .fo-it-t,.fo-it--fora .fo-it-d{color:var(--color-tertiary-500);text-decoration:line-through}
+.fo-it--fora .fo-it-t{color:var(--color-tertiary-500);text-decoration:line-through}.fo-it--fora .fo-it-d{color:var(--color-tertiary-500)}
+.fo-dias{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.fo-dia{background:transparent;color:var(--color-primary-800);font-size:13.5px;font-weight:400;padding:3px 7px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-button-secondary);min-height:30px}
+.fo-dia:hover,.fo-dia[aria-expanded="true"]{background:var(--color-bg-default,#faf7f3);box-shadow:inset 0 0 0 1px var(--color-tertiary-200)}
+.fo-exc{margin-top:8px;background:var(--color-bg-default,#faf7f3);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.fo-exc-t{font-size:13px;font-weight:600;color:var(--color-primary-800)}
+.fo-exc-ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fo-exc-op[aria-pressed="true"]{background:var(--color-button-secondary)}
+.fo-exc-campo{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-tertiary-500);max-width:260px}
+.fo-exc-campo .isr-campo{padding:8px 10px;font-size:14px}
 .fo-conta{background:var(--color-bg-default,#faf7f3);border-radius:16px;padding:6px 16px 10px}
 .fo-conta .fo-it:first-child{border-top:0}
 .fo-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0 2px;border-top:1px solid var(--color-tertiary-100);font-size:16px;font-weight:600}
@@ -181,20 +190,6 @@
         <span class="isr-selo fo-tag {{ ex.tagCls }}" data-teste="status">{{ ex.tag }}</span>
       </div>
 
-      <sc-if value="{{ ex.temSemPonto }}">
-        <div class="fo-alerta" data-teste="sem-ponto">
-          <div class="fo-alerta-t">{{ ex.semPontoTitulo }}</div>
-          <div class="fo-alerta-d">Aula da agenda sem ponto da professora. Ela entra na conta enquanto ninguém decide, mas o extrato só é aprovado depois de cada uma ser incluída ou tirada.</div>
-          <sc-for list="{{ ex.semPonto }}" as="sp" hint-placeholder-count="3">
-            <div class="fo-sp">
-              <span class="fo-sp-tx">{{ sp.texto }}</span>
-              <button class="isr-botao isr-botao--pilula fo-mini" onclick="{{ sp.onIncluir }}">Incluir</button>
-              <button class="isr-botao isr-botao--pilula fo-mini" onclick="{{ sp.onTirar }}">Tirar</button>
-            </div>
-          </sc-for>
-        </div>
-      </sc-if>
-
       <sc-if value="{{ ex.mudouDepois }}">
         <div class="fo-alerta"><div class="fo-alerta-d">{{ ex.mudouTexto }}</div></div>
       </sc-if>
@@ -202,9 +197,44 @@
       <sc-if value="{{ ex.temAulas }}">
         <div>
           <div class="fo-sec-t">Aulas</div>
+          <sc-if value="{{ ex.podeMexer }}">
+            <div class="fo-nota" style="margin: 0 0 2px;">Toda aula marcada conta. Toque numa data para cancelar, remarcar ou dizer que outra professora deu a aula.</div>
+          </sc-if>
           <sc-for list="{{ ex.grupos }}" as="gr" hint-placeholder-count="4">
-            <div class="fo-it">
-              <div class="fo-it-tx"><div class="fo-it-t">{{ gr.rotulo }}</div><div class="fo-it-d">{{ gr.datas }}</div></div>
+            <div class="fo-it" data-grupo="{{ gr.turma }}">
+              <div class="fo-it-tx">
+                <div class="fo-it-t">{{ gr.rotulo }}</div>
+                <sc-if value="{{ gr.semHorario }}">
+                  <div class="fo-it-d" data-teste="sem-horario">sem horário no cadastro · <a class="lk" href="{{ gr.fichaHref }}" style="color: var(--color-primary-500);">abrir a ficha</a></div>
+                </sc-if>
+                <sc-if value="{{ gr.soTexto }}"><div class="fo-it-d">{{ gr.datasTexto }}</div></sc-if>
+                <sc-if value="{{ gr.clicavel }}">
+                  <div class="fo-dias">
+                    <sc-for list="{{ gr.dias }}" as="di" hint-placeholder-count="4">
+                      <button class="isr-botao fo-dia" data-chave="{{ di.chave }}" aria-expanded="{{ di.aberto }}" onclick="{{ di.onClick }}">{{ di.dd }}</button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ gr.temMenu }}">
+                  <div class="fo-exc" data-teste="menu-excecao">
+                    <div class="fo-exc-t">{{ gr.menuTitulo }}</div>
+                    <div class="fo-exc-ops">
+                      <sc-for list="{{ gr.opcoes }}" as="op" hint-placeholder-count="3">
+                        <button class="isr-botao isr-botao--pilula fo-mini fo-exc-op" data-tipo="{{ op.id }}" aria-pressed="{{ op.sel }}" onclick="{{ op.onClick }}">{{ op.label }}</button>
+                      </sc-for>
+                      <button class="isr-botao fo-bt fo-bt--txt" onclick="{{ gr.onFechar }}" style="min-height: 32px;">Fechar</button>
+                    </div>
+                    <sc-if value="{{ gr.pedeData }}">
+                      <label class="fo-exc-campo">Nova data<input class="isr-campo" type="date" onchange="{{ gr.onNovaData }}" aria-label="Nova data da aula" /></label>
+                    </sc-if>
+                    <sc-if value="{{ gr.pedeSubstituta }}">
+                      <label class="fo-exc-campo">Quem deu a aula<select class="isr-campo" onchange="{{ gr.onSubstituta }}" aria-label="Quem deu a aula">
+                        <sc-for list="{{ gr.substitutas }}" as="sb" hint-placeholder-count="3"><option value="{{ sb.id }}">{{ sb.label }}</option></sc-for>
+                      </select></label>
+                    </sc-if>
+                  </div>
+                </sc-if>
+              </div>
               <div class="fo-it-v">{{ gr.n }}</div>
             </div>
           </sc-for>
@@ -227,8 +257,11 @@
         <div>
           <div class="fo-sec-t">Fora da conta</div>
           <sc-for list="{{ ex.fora }}" as="fr" hint-placeholder-count="2">
-            <div class="fo-it fo-it--fora">
+            <div class="fo-it fo-it--fora" data-teste="fora">
               <div class="fo-it-tx"><div class="fo-it-t">{{ fr.titulo }}</div><div class="fo-it-d">{{ fr.motivo }}</div></div>
+              <sc-if value="{{ fr.podeDesfazer }}">
+                <button class="isr-botao fo-bt fo-bt--txt fo-desfazer" onclick="{{ fr.onDesfazer }}" style="min-height: 32px;">Desfazer</button>
+              </sc-if>
             </div>
           </sc-for>
         </div>
@@ -351,18 +384,6 @@
         </div>
       </sc-if>
 
-      <div>
-        <div class="fo-sec-t">Aulas do mês</div>
-        <p class="fo-nota" style="margin: 2px 0 8px;">Para tirar ou incluir uma aula, escreva o motivo e toque na aula.</p>
-        <input class="isr-campo" value="{{ aulaMotivo }}" oninput="{{ onAulaMotivo }}" placeholder="Motivo para tirar ou incluir" aria-label="Motivo para tirar ou incluir a aula" style="padding: 10px 12px; font-size: 14px; width: 100%;" />
-        <sc-if value="{{ aulaErro }}"><div class="fo-erro" style="margin-top: 6px;">{{ aulaErro }}</div></sc-if>
-        <sc-for list="{{ gavAulas }}" as="ga" hint-placeholder-count="6">
-          <div class="fo-it">
-            <div class="fo-it-tx"><div class="fo-it-t">{{ ga.titulo }}</div><div class="fo-it-d">{{ ga.estado }}</div></div>
-            <button class="isr-botao fo-bt fo-bt--txt" onclick="{{ ga.onAcao }}" style="min-height: 32px;">{{ ga.acao }}</button>
-          </div>
-        </sc-for>
-      </div>
     </aside>
   </sc-if>
 
@@ -375,7 +396,7 @@ class Component extends DCLogic {
   state = { mes: "", sel: null, aberto: false, tick: 0, erro: "", copiado: "",
     pagando: false, pgValor: "", pgMoeda: "", pgConta: "", pgData: "",
     gaveta: false, ajTipo: "bonus", ajValor: "", ajMotivo: "", ajErro: "",
-    aulaMotivo: "", aulaErro: "", regras: {}, regrasSalvas: false };
+    excChave: "", excModo: "", regras: {}, regrasSalvas: false };
 
   bump() { this.setState(s => ({ tick: s.tick + 1 })); }
 
@@ -408,7 +429,7 @@ class Component extends DCLogic {
   renderVals() {
     const CRM = window.ISRCRM;
     const vazio = { contagens: [], pessoas: [], pendCadastro: [], regras: [], ajTipos: [], ajustes: [],
-      gavAulas: [], pgMoedas: [], pgContas: [], ex: { semPonto: [], grupos: [], subs: [], fora: [], conta: [], hist: [] } };
+      pgMoedas: [], pgContas: [], ex: { grupos: [], subs: [], fora: [], conta: [], hist: [] } };
     if (!CRM || !CRM.folhaDoMes) return vazio;
 
     const cfg = CRM.configPagamento();
@@ -422,8 +443,8 @@ class Component extends DCLogic {
       return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); };
     const dd = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
 
-    // o ponto começou em dezembro de 2026: antes disso não há o que
-    // contar por ele, e a folha desses meses já foi fechada e paga
+    // a folha pela agenda começou em dezembro de 2026: os meses antes
+    // disso já foram fechados e pagos
     const minimo = CRM.REGRA_PONTO_DESDE || "2026-12";
     const maximo = CRM.mesAtualKey();
     let mes = this.state.mes || maximo;
@@ -470,8 +491,9 @@ class Component extends DCLogic {
         total: $(p.total),
         tag: tagDe(p),
         tagCls: "fo-tag--" + p.status,
-        temAviso: p.semPonto.length > 0,
-        aviso: p.semPonto.length + (p.semPonto.length === 1 ? " aula sem ponto" : " aulas sem ponto"),
+        temAviso: p.particularesSemHorario > 0,
+        aviso: p.particularesSemHorario + (p.particularesSemHorario === 1
+          ? " particular sem horário" : " particulares sem horário"),
         atual: sel && sel.nome === p.nome ? "true" : "false",
         onAbrir: () => abrir(p.nome)
       })),
@@ -502,7 +524,13 @@ class Component extends DCLogic {
         valor: (a.assinado < 0 ? "− " : "") + $(Math.abs(a.assinado)) }));
       if (x.fixo) conta.push({ titulo: "Fixo", det: "", valor: $(x.fixo) });
 
-      const fora = x.excluidas.map(a => ({ titulo: a.rotulo + " · " + dd(a.data), motivo: "Tirada: " + a.motivo }));
+      const rascunho = x.status === "rascunho";
+      const fora = x.excecoes.map(e => ({ titulo: e.rotulo + " · " + dd(e.data), motivo: e.texto,
+        podeDesfazer: rascunho,
+        onDesfazer: () => avancar(CRM.excecaoNaFolha(x.nome, mes, e.chave, "")) }))
+        .concat(x.excluidas.map(a => ({ titulo: a.rotulo + " · " + dd(a.data), motivo: "Tirada: " + a.motivo,
+          podeDesfazer: rascunho,
+          onDesfazer: () => avancar(CRM.decidirAulaFolha(x.nome, mes, a.chave, "", "")) })));
       const histTxt = h => {
         const em = h.em ? dd(h.em.slice(0, 10)) + " " + h.em.slice(11, 16) : "";
         return h.acao.charAt(0).toUpperCase() + h.acao.slice(1) + (h.por ? " por " + h.por : "") + (em ? " · " + em : "");
@@ -521,19 +549,48 @@ class Component extends DCLogic {
       vals.ex = {
         nome: x.nome, linhaCab,
         tag: tagDe(x), tagCls: "fo-tag--" + x.status,
-        temSemPonto: x.semPonto.length > 0,
-        semPontoTitulo: x.semPonto.length + (x.semPonto.length === 1 ? " aula sem ponto" : " aulas sem ponto"),
-        semPonto: x.semPonto.map(a => ({
-          texto: a.rotulo + " · " + dd(a.data),
-          onIncluir: () => avancar(CRM.decidirAulaFolha(x.nome, mes, a.chave, "incluir", "sem ponto · conferida pela gestão")),
-          onTirar: () => avancar(CRM.decidirAulaFolha(x.nome, mes, a.chave, "excluir", "sem ponto · aula não dada"))
-        })),
         mudouDepois: x.mudouDepois,
         mudouTexto: x.mudouDepois ? "O total mudou depois da aprovação: era " + $(x.aprovadoTotal)
           + " e agora é " + $(x.total) + ". Reabra para conferir." : "",
         temAulas: x.grupos.length > 0,
-        grupos: x.grupos.map(g => ({ rotulo: g.rotulo + (g.tipo === "particular" ? " · particular" : ""),
-          datas: g.semDatas ? "datas sem ponto" : g.datas.map(dd).join(", "), n: String(g.n) })),
+        podeMexer: rascunho && x.grupos.some(g => g.datas.length),
+        grupos: x.grupos.map(g => {
+          // a data tocada abre, embaixo do grupo, as três exceções
+          const aberta = g.datas.filter(d => this.state.excChave === g.turma + "|" + d)[0] || "";
+          const modo = aberta ? (this.state.excModo || "") : "";
+          const chave = g.turma + "|" + aberta;
+          const marcar = (tipo, extra) => {
+            const r = CRM.excecaoNaFolha(x.nome, mes, chave, tipo, extra);
+            this.setState(r.ok ? { excChave: "", excModo: "", erro: "" } : { erro: r.erro });
+            this.bump();
+          };
+          return {
+            rotulo: g.rotulo + (g.tipo === "particular" ? " · particular" : ""),
+            turma: g.turma, n: String(g.n),
+            semHorario: !!g.semHorario,
+            fichaHref: "ISR%20-%20Perfil%20v3.dc.html?id=" + encodeURIComponent(g.pessoaId || ""),
+            soTexto: !g.semHorario && !rascunho,
+            datasTexto: g.datas.map(dd).join(", "),
+            clicavel: !g.semHorario && rascunho,
+            dias: g.datas.map(d => ({ dd: dd(d), chave: g.turma + "|" + d,
+              aberto: d === aberta ? "true" : "false",
+              onClick: () => this.setState({ excChave: d === aberta ? "" : g.turma + "|" + d, excModo: "", erro: "" }) })),
+            temMenu: !!aberta,
+            menuTitulo: aberta ? "Aula de " + dd(aberta) : "",
+            opcoes: [["cancelada", "Cancelar aula"], ["remarcada", "Remarcar para outro dia"],
+              ["substituicao", "Outra professora deu a aula"]].map(([id, label]) => ({ id, label,
+              sel: modo === id ? "true" : "false",
+              onClick: () => { if (id === "cancelada") marcar("cancelada");
+                else this.setState({ excModo: id, erro: "" }); } })),
+            onFechar: () => this.setState({ excChave: "", excModo: "" }),
+            pedeData: modo === "remarcada",
+            onNovaData: e => marcar("remarcada", { novaData: e && e.target ? e.target.value : "" }),
+            pedeSubstituta: modo === "substituicao",
+            substitutas: [{ id: "", label: "Escolha" }].concat((CRM.equipeDocente ? CRM.equipeDocente() : [])
+              .filter(n => n !== x.nome).map(n => ({ id: n, label: n }))),
+            onSubstituta: e => { const v = e && e.target ? e.target.value : ""; if (v) marcar("substituicao", { substituta: v }); }
+          };
+        }),
         temSubs: x.substituicoes.length > 0,
         subs: x.substituicoes.map(s => ({ titulo: (s.noLugarDe ? "No lugar de " + s.noLugarDe + " · " : "") + s.rotulo,
           datas: s.datas.map(dd).join(", "), n: String(s.n) })),
@@ -546,7 +603,7 @@ class Component extends DCLogic {
         erro: this.state.erro,
         onAprovar: () => avancar(CRM.aprovarFolha(x.nome, mes)),
         onReabrir: () => avancar(CRM.reabrirFolha(x.nome, mes)),
-        onAjustar: () => this.setState({ gaveta: true, ajErro: "", aulaErro: "", erro: "" }),
+        onAjustar: () => this.setState({ gaveta: true, ajErro: "", erro: "" }),
         onAbrirPagar: () => {
           const m = (CRM.equipeLista().filter(e => e.nome === x.nome)[0] || {}).moeda || moeda;
           const contas = (CRM.contasLista ? CRM.contasLista() : []).filter(c => c.moeda === m);
@@ -610,26 +667,6 @@ class Component extends DCLogic {
         motivo: a.motivo + (a.por ? " · " + a.por : ""),
         onRemover: () => { CRM.removerAjusteFolha(x.nome, mes, a.id); this.bump(); }
       }));
-      vals.aulaMotivo = this.state.aulaMotivo;
-      vals.aulaErro = this.state.aulaErro;
-      vals.onAulaMotivo = e => this.setState({ aulaMotivo: e.target.value });
-      const decidir = (chave, acao) => {
-        const r = CRM.decidirAulaFolha(x.nome, mes, chave, acao, this.state.aulaMotivo);
-        this.setState(r.ok ? { aulaErro: "", aulaMotivo: "" } : { aulaErro: r.erro });
-        this.bump();
-      };
-      const TIPO = { turma: "", particular: " · particular", substituicao: " · substituição" };
-      vals.gavAulas = x.aulas.slice().sort((a, b) => a.data < b.data ? -1 : 1).map(a => {
-        const fora = a.decisao === "excluir";
-        return {
-          titulo: dd(a.data) + " · " + a.rotulo + TIPO[a.tipo],
-          estado: fora ? "Fora da conta · " + a.motivo
-            : a.decisao === "incluir" ? "Incluída · " + a.motivo
-            : a.semPonto ? "Sem ponto · conta até alguém decidir" : "Conta",
-          acao: fora ? "Incluir" : "Tirar",
-          onAcao: () => decidir(a.chave, fora ? "" : "excluir")
-        };
-      });
     }
 
     // ── regras ──

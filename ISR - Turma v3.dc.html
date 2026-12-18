@@ -114,8 +114,8 @@
 
         <!-- AULA DE HOJE · a primeira aba da porta -->
         <!-- A sessão da aula (a de hoje, ou a próxima), com Slides, o
-             plano e a lição de casa a um toque; embaixo, o registro da
-             aula e a chamada do dia, quando a aula é hoje. -->
+             plano e a lição de casa a um toque; embaixo, a chamada do
+             dia, quando a aula é hoje. -->
         <sc-if value="{{ tAula }}">
           <div style="display: flex; flex-direction: column; gap: 20px;">
             <section class="isr-cartao" style="padding: 22px 24px; display: flex; flex-direction: column; gap: 14px;">
@@ -148,52 +148,50 @@
                   </div>
                 </sc-if>
               </sc-if>
-            </section>
-
-            <sc-for list="{{ aRegistro }}" as="rg" hint-placeholder-count="1">
-              <!-- REGISTRO DA AULA (o ponto) · o mesmo cartão do painel -->
-              <section class="isr-ponto-linha" style="border: 2px solid var(--color-button-primary); background: var(--color-neutral-0); border-radius: 20px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px;">
-                <div style="display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap;">
-                  <span style="display: flex; gap: 8px; align-items: center; font-size: 16px; font-weight: 600; color: var(--color-primary-900);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{{ rg.titulo }}</span>
-                  <span style="font-size: 13px; font-weight: 600; color: var(--color-tertiary-500);">{{ rg.turma }}</span>
-                </div>
-                <sc-if value="{{ rg.espera }}">
-                  <span style="font-size: 15px; color: var(--color-primary-800);">{{ rg.esperaTexto }}</span>
-                </sc-if>
-                <sc-if value="{{ rg.feito }}">
-                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <span class="isr-ponto-selo isr-selo" style="padding: 5px 11px; font-size: 12px; background: {{ rg.seloBg }}; color: {{ rg.seloFg }}">✓ {{ rg.selo }}</span>
-                    <span style="font-size: 13px; color: var(--color-tertiary-500);">{{ rg.marcado }}</span>
-                    <span onclick="{{ rg.onDesfazer }}" role="button" style="font-size: 13px; font-weight: 600; color: var(--color-primary-500); cursor: pointer">{{ rg.desfazer }}</span>
-                  </div>
-                </sc-if>
-                <sc-if value="{{ rg.pode }}">
-                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <button class="isr-botao isr-botao--pilula isr-botao--escuro isr-ponto-feito" onclick="{{ rg.onFeito }}" style="font-size: 14px; padding: 11px 20px">FEITO</button>
-                    <select class="isr-campo isr-ponto-situacao" aria-label="{{ rg.outraLabel }}" onchange="{{ rg.onSituacao }}" style="padding: 10px 12px; font-size: 14px; min-height: 42px">
-                      <sc-for list="{{ rg.situacoes }}" as="si" hint-placeholder-count="4">
-                        <option value="{{ si.id }}" selected="{{ si.sel }}">{{ si.label }}</option>
-                      </sc-for>
-                    </select>
-                    <sc-if value="{{ rg.pedeData }}">
-                      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-primary-800);">{{ rg.novaDataLabel }}
-                        <input class="isr-campo isr-ponto-data" type="date" onchange="{{ rg.onNovaData }}" style="padding: 9px 10px; font-size: 14px" />
-                      </label>
-                    </sc-if>
-                    <sc-if value="{{ rg.pedeSub }}">
-                      <select class="isr-campo isr-ponto-substituta" aria-label="{{ rg.quemLabel }}" onchange="{{ rg.onSubstituta }}" style="padding: 10px 12px; font-size: 14px">
-                        <sc-for list="{{ rg.substitutas }}" as="sb" hint-placeholder-count="3">
-                          <option value="{{ sb.id }}">{{ sb.label }}</option>
-                        </sc-for>
-                      </select>
-                    </sc-if>
-                  </div>
-                  <sc-if value="{{ rg.temErro }}">
-                    <p style="margin: 0; font-size: 13px; font-weight: 600; color: var(--color-error-dark);">{{ rg.erro }}</p>
+              <!-- A aula marcada conta sozinha. Se algo saiu do previsto,
+                   anota-se aqui, discreto, no fim do cartão da aula. -->
+              <sc-for list="{{ aExcecao }}" as="ag" hint-placeholder-count="1">
+                <div style="border-top: 1px solid var(--color-button-secondary); padding-top: 10px;">
+                  <span style="display: block; font-size: 12px; font-weight: 500; color: var(--color-tertiary-500); margin-bottom: 2px;">{{ ag.dataLabel }}</span>
+                  <sc-if value="{{ ag.temExcecaoAcao }}">
+                    <div class="isr-excecao" style="display: flex; flex-direction: column; gap: 8px;">
+                      <sc-if value="{{ ag.mostraAbrir }}">
+                        <button class="isr-botao isr-botao--texto isr-excecao-abrir" onclick="{{ ag.onAbrirExcecao }}" style="align-self: flex-start; font-size: 13px; font-weight: 500; color: var(--color-tertiary-500); padding: 2px 0; background: transparent;">{{ ag.abrirLabel }}</button>
+                      </sc-if>
+                      <sc-if value="{{ ag.temExcecao }}">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                          <span class="isr-selo isr-excecao-selo" style="padding: 4px 10px; font-size: 12px; font-weight: 500; background: var(--color-button-secondary); color: var(--color-primary-800);">{{ ag.excecaoTexto }}</span>
+                          <button class="isr-botao isr-botao--texto isr-excecao-desfazer" onclick="{{ ag.onDesfazerExcecao }}" style="font-size: 13px; font-weight: 500; color: var(--color-primary-500); padding: 2px 0; background: transparent;">{{ ag.desfazerLabel }}</button>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ ag.excecaoAberta }}">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                          <sc-for list="{{ ag.opcoesExcecao }}" as="op" hint-placeholder-count="3">
+                            <button class="isr-botao isr-botao--pilula isr-excecao-op" data-tipo="{{ op.id }}" aria-pressed="{{ op.sel }}" onclick="{{ op.onClick }}" style="font-size: 13px; font-weight: 500; padding: 7px 12px; background: {{ op.bg }}; color: var(--color-primary-900); box-shadow: inset 0 0 0 1px var(--color-tertiary-200);">{{ op.label }}</button>
+                          </sc-for>
+                          <button class="isr-botao isr-botao--texto" onclick="{{ ag.onFecharExcecao }}" style="font-size: 13px; font-weight: 500; color: var(--color-tertiary-500); padding: 2px 4px; background: transparent;">{{ ag.fecharLabel }}</button>
+                        </div>
+                        <sc-if value="{{ ag.pedeData }}">
+                          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-primary-800); flex-wrap: wrap;">{{ ag.novaDataLabel }}
+                            <input class="isr-campo isr-excecao-data" type="date" onchange="{{ ag.onNovaData }}" style="padding: 8px 10px; font-size: 14px" />
+                          </label>
+                        </sc-if>
+                        <sc-if value="{{ ag.pedeSubstituta }}">
+                          <select class="isr-campo isr-excecao-substituta" aria-label="{{ ag.quemLabel }}" onchange="{{ ag.onSubstituta }}" style="padding: 8px 10px; font-size: 14px; width: 100%; max-width: 320px;">
+                            <sc-for list="{{ ag.substitutas }}" as="sb" hint-placeholder-count="3">
+                              <option value="{{ sb.id }}">{{ sb.label }}</option>
+                            </sc-for>
+                          </select>
+                        </sc-if>
+                        <sc-if value="{{ ag.temExcecaoErro }}">
+                          <p style="margin: 0; font-size: 13px; font-weight: 600; color: var(--color-error-dark);">{{ ag.excecaoErro }}</p>
+                        </sc-if>
+                      </sc-if>
+                    </div>
                   </sc-if>
-                </sc-if>
-              </section>
-            </sc-for>
+                </div>
+              </sc-for>
+            </section>
 
             <sc-if value="{{ aTemChamada }}">
               <section class="isr-cartao" style="padding: 20px 22px; display: flex; flex-direction: column;">
@@ -678,7 +676,7 @@
         <!-- CHAMADAS · a grade do ciclo: alunas nas linhas, aulas nas
              colunas. A célula é a presença; a data no topo abre, embaixo
              da grade, o cartão daquela aula: trocar o dia e abrir a chamada
-             da aula (o ponto), como no protótipo. -->
+             da aula, como no protótipo. -->
         <sc-if value="{{ tChamadas }}">
           <div style="display: flex; flex-direction: column; gap: 16px;">
           <div class="isr-cartao isr-grade-chamada" style="padding: 18px 20px; overflow-x: auto">
@@ -1500,7 +1498,7 @@ class Component extends DCLogic {
     return C && C.iso ? C.iso(new Date()) : new Date().toISOString().slice(0, 10);
   }
   // A hora da aula da turma num dia, pela agenda: é a mesma conta que
-  // o painel usa para o FEITO e para a agenda de hoje.
+  // o painel usa para a agenda de hoje.
   horaDaAula(u, data) {
     const C = window.ISRCRM;
     if (!C || !C.agendaItens || !data) return "";
@@ -1515,73 +1513,66 @@ class Component extends DCLogic {
     return (C.agendaItens(1, data) || []).some(x => x && x.data === data && x.tipo === "aula"
       && String(x.titulo || "").indexOf(u.nivel) >= 0 && String(x.titulo || "").indexOf(u.turma) >= 0);
   }
-  // O REGISTRO DA AULA (o ponto): FEITO num toque, ou uma das três
-  // situações que valem para a aula inteira. É o mesmo registro do
-  // painel — getPonto / baterPonto / desfazerPonto —, então marcar
-  // aqui ou lá dá no mesmo.
-  registroDaAula(u, data, hora) {
+  // ── EXCEÇÃO DA AULA ──
+  // A aula marcada conta sozinha na folha. Quando algo saiu do previsto,
+  // a professora (ou a operação) anota aqui, discreto, embaixo da aula:
+  // cancelada, remarcada ou dada por outra professora. A chamada não
+  // tem nada a ver com isto.
+  excecaoVals(label, data, dono, pode) {
     const C = window.ISRCRM;
     const Tr = (en, pt) => this.T(en, pt);
-    const label = u.nivel + " · " + u.turma;
+    if (!pode || !C || !C.excecaoDaAula || !label || !data) {
+      return { temExcecaoAcao: false, mostraAbrir: false, temExcecao: false, excecaoAberta: false,
+        opcoesExcecao: [], substitutas: [], pedeData: false, pedeSubstituta: false, temExcecaoErro: false };
+    }
     const chave = label + "|" + data;
-    const pt = C.getPonto ? C.getPonto(label, data) : null;
-    const hoje = this.hojeIso();
-    const agora = new Date();
-    const hm = String(hora || "").match(/(\d{1,2})(?:[:h](\d{2}))?/);
-    const chegou = data < hoje || (data === hoje && (!hm || (agora.getHours() * 60 + agora.getMinutes())
-      >= (parseInt(hm[1], 10) * 60 + parseInt(hm[2] || "0", 10))));
-    const aberto = this.state.pontoAberto === chave;
-    const modo = aberto ? (this.state.pontoModo || "") : "";
+    const ex = C.excecaoDaAula(label, data);
+    const aberto = !ex && this.state.excAberto === chave;
+    const modo = aberto ? (this.state.excModo || "") : "";
     const quem = ((C.gestaoUser && C.gestaoUser()) || {}).nome || "";
-    const bater = (status, extra) => {
-      const r = C.baterPonto(label, data, status, Object.assign({ por: quem }, extra || {}));
-      this.setState({ pontoAberto: r.ok ? null : chave, pontoModo: r.ok ? "" : modo,
-        pontoErro: r.ok ? "" : r.erro });
+    const marcar = (tipo, extra) => {
+      const r = C.marcarExcecaoDaAula(label, data, tipo, Object.assign({ por: quem }, extra || {}));
+      this.setState({ excAberto: r.ok ? null : chave, excModo: r.ok ? "" : modo, excErro: r.ok ? "" : r.erro });
       this.bump();
     };
-    const SIT = C.PONTO_SITUACOES || {};
-    const selo = pt ? ((SIT[pt.status] || {}).label || pt.status)
-      + (pt.status === "remarcada" && pt.novaData ? " · " + C.ddmm(pt.novaData)
-        : pt.status === "substituicao" && pt.substituta ? " · " + pt.substituta : "") : "";
+    const OPC = [
+      ["cancelada", Tr("Cancel class", "Cancelar aula")],
+      ["remarcada", Tr("Move to another day", "Remarcar para outro dia")],
+      ["substituicao", Tr("Another teacher taught it", "Outra professora deu a aula")]
+    ];
     return {
-      titulo: Tr("Class record · ", "Registro da aula · ")
-        + (data === hoje ? Tr("today", "hoje") : C.ddmm(data)) + (hora ? " " + hora : ""),
-      turma: this.nomeCurtoDaTurma(u),
-      espera: !chegou && !pt,
-      esperaTexto: Tr("FEITO unlocks at ", "O FEITO libera às ") + (hora || "") + ".",
-      feito: !!pt, selo: selo,
-      seloBg: pt && pt.status === "feito" ? "var(--color-secondary-100)" : "var(--color-primary-50)",
-      seloFg: pt && pt.status === "feito" ? "var(--color-success-dark)" : "var(--color-primary-800)",
-      marcado: pt && pt.por ? Tr("by ", "por ") + pt.por : "",
-      desfazer: Tr("undo", "desfazer"),
-      onDesfazer: () => { C.desfazerPonto(label, data, quem); this.bump(); },
-      pode: chegou && !pt,
-      onFeito: () => bater("feito"),
-      outraLabel: Tr("Other situation", "Outra situação"),
-      situacoes: [{ id: "", label: Tr("Other situation", "Outra situação"), sel: !modo }].concat(
-        ["cancelada_escola", "remarcada", "substituicao"].map(id => ({
-          id, label: (SIT[id] || {}).label || id, sel: modo === id }))),
-      onSituacao: (e) => {
-        const id = e && e.target ? e.target.value : "";
-        if (!id) { this.setState({ pontoAberto: null, pontoModo: "", pontoErro: "" }); return; }
-        if (id === "remarcada" || id === "substituicao") {
-          this.setState({ pontoAberto: chave, pontoModo: id, pontoErro: "" });
-          return;
-        }
-        bater(id);
-      },
-      pedeData: modo === "remarcada", pedeSub: modo === "substituicao",
+      temExcecaoAcao: true,
+      mostraAbrir: !ex && !aberto,
+      abrirLabel: Tr("Cancel, reschedule or cover", "Cancelar, remarcar ou substituir"),
+      onAbrirExcecao: () => this.setState({ excAberto: chave, excModo: "", excErro: "" }),
+      temExcecao: !!ex,
+      excecaoTexto: ex ? (this.idioma && this.idioma() === "en"
+        ? (ex.tipo === "cancelada" ? "Cancelled" : ex.tipo === "remarcada" ? "Moved to " + C.ddmm(ex.novaData || "")
+          : "Taught by " + (ex.substituta || "")) : ex.texto) : "",
+      desfazerLabel: Tr("Undo", "Desfazer"),
+      onDesfazerExcecao: () => { C.desfazerExcecaoDaAula(label, data, quem); this.bump(); },
+      excecaoAberta: aberto,
+      fecharLabel: Tr("Close", "Fechar"),
+      onFecharExcecao: () => this.setState({ excAberto: null, excModo: "", excErro: "" }),
+      opcoesExcecao: OPC.map(([id, lb]) => ({ id, label: lb, sel: modo === id ? "true" : "false",
+        bg: modo === id ? "var(--color-button-secondary)" : "var(--color-neutral-0)",
+        onClick: () => {
+          if (id === "cancelada") { marcar("cancelada"); return; }
+          this.setState({ excAberto: chave, excModo: id, excErro: "" });
+        } })),
+      pedeData: modo === "remarcada",
       novaDataLabel: Tr("New date:", "Nova data:"),
-      onNovaData: (e) => bater("remarcada", { novaData: e && e.target ? e.target.value : "" }),
+      onNovaData: (e) => marcar("remarcada", { novaData: e && e.target ? e.target.value : "" }),
+      pedeSubstituta: modo === "substituicao",
       quemLabel: Tr("Who taught the class", "Quem deu a aula"),
       substitutas: [{ id: "", label: Tr("Who taught?", "Quem deu a aula?") }].concat(
-        (C.equipeDocente ? C.equipeDocente() : []).filter(n => n !== u.teacher).map(n => ({ id: n, label: n }))),
+        (C.equipeDocente ? C.equipeDocente() : []).filter(n => n !== dono).map(n => ({ id: n, label: n }))),
       onSubstituta: (e) => {
         const v = e && e.target ? e.target.value : "";
-        if (v) bater("substituicao", { substituta: v });
+        if (v) marcar("substituicao", { substituta: v });
       },
-      temErro: aberto && !!this.state.pontoErro,
-      erro: aberto ? (this.state.pontoErro || "") : ""
+      temExcecaoErro: aberto && !!this.state.excErro,
+      excecaoErro: aberto ? (this.state.excErro || "") : ""
     };
   }
 
@@ -1821,8 +1812,8 @@ class Component extends DCLogic {
           const ch = CRM.getChamada(u.label, c.data);
           const real = (ch && ch.dataReal) || c.data;
           const sel = editando === c.data;
-          // a grade é só da chamada: o ponto (registro da aula) não
-          // entra aqui, nem para ler nem para gravar
+          // a grade é só da chamada: a exceção da aula (cancelada,
+          // remarcada) não entra aqui, nem para ler nem para gravar
           return {
             ddmm: CRM.ddmm(real),
             sub: c.data > hojeG ? ""
@@ -2133,8 +2124,8 @@ class Component extends DCLogic {
       })(),
 
       // ── AULA DE HOJE (Modelo B) ──
-      // A sessão de hoje, ou a próxima; o registro da aula e a chamada
-      // do dia quando a aula é hoje.
+      // A sessão de hoje, ou a próxima; a chamada do dia quando a aula
+      // é hoje.
       ...(() => {
         const hojeA = this.hojeIso();
         const DIAS = en ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -2147,7 +2138,12 @@ class Component extends DCLogic {
         const slidesA = (plA && plA.slides) || "";
         const aulaHoje = !!daHoje || this.temAulaNoDia(u, hojeA);
         const horaHoje = aulaHoje ? this.horaDaAula(u, hojeA) : "";
-        const reg = aulaHoje ? this.registroDaAula(u, hojeA, horaHoje) : null;
+        // a aula a que a anotação se refere: a de hoje, ou a próxima
+        const dataExc = aulaHoje ? hojeA : (prox ? prox.data : "");
+        const exc = dataExc ? Object.assign({
+          dataLabel: dataExc === hojeA ? Tr("Today's class", "Aula de hoje")
+            : Tr("Class on ", "Aula de ") + CRM.ddmm(dataExc)
+        }, this.excecaoVals(u.label, dataExc, u.teacher, true)) : null;
         const quandoA = !prox ? "" : (prox.data === hojeA
           ? Tr("today", "hoje") + (horaHoje ? " · " + horaHoje : "")
           : (() => { const d = new Date(prox.data + "T12:00:00"); const h = this.horaDaAula(u, prox.data);
@@ -2193,9 +2189,9 @@ class Component extends DCLogic {
           aOnLicao: () => this.setState({ aLicao: !this.state.aLicao }),
           aLicao: (sA && sA.homework) || Tr("No homework in this session.", "Sem homework nesta sessão."),
           aEditarLicao: Tr("Edit it in the lesson plan →", "Editar no plano da aula →"),
-          aRegistro: reg ? [reg] : [],
-          // a chamada do dia não depende do registro da aula (ponto):
-          // são duas ações separadas, cada uma no seu cartão
+          aExcecao: exc ? [exc] : [],
+          // a chamada do dia não tem nada a ver com a folha nem com a
+          // exceção da aula: são duas coisas separadas
           aTemChamada: aulaHoje && alunasH.length > 0,
           aChamadaTitulo: Tr("Attendance · today", "Chamada · hoje"),
           aTodasLabel: Tr("all present", "todas presentes"),

@@ -34,18 +34,20 @@ Se o React ainda não estiver baixado:
 - `folha-extrato.js` — a folha por extrato: R$ 85 por aula, fixo de
   R$ 300 e o valor mensal da outra função (Comercial), mais os ajustes;
   o texto do WhatsApp no formato da operação; aprovar → reabrir →
-  aprovar → marcar como paga; aula sem ponto trava a aprovação; a
-  chamada não mexe na folha; no celular nada passa de 390 px.
-- `ponto-da-aula.js` — o ponto da aula: de dezembro de 2026 em diante
-  toda aula dada conta na folha, sem depender da chamada; FEITO, FALTA,
-  CANCELADA PELA ESCOLA e CANCELADA contam, REMARCADA conta na data
-  nova (que aparece na agenda), SUBSTITUIÇÃO conta para quem deu a
-  aula; aula sem ponto conta automaticamente e a folha avisa; meses
-  anteriores seguem a régua antiga; o ponto sobe na sincronização e
-  entra na cópia; no Painel, a aula de hoje ganha FEITO quando chega a
-  hora, com desfazer e a lista "Outra situação" (só CANCELADA PELA
-  ESCOLA, REMARCADA e SUBSTITUIÇÃO: falta e cancelamento são da aluna,
-  vão na chamada); o herói não tem mais "Começar aula".
+  aprovar → marcar como paga; nada trava a aprovação; cada data do
+  extrato abre "Cancelar aula", "Remarcar para outro dia" e "Outra
+  professora deu a aula", com Desfazer; a chamada não mexe na folha; no
+  celular nada passa de 390 px.
+- `aula-marcada-conta.js` — de dezembro de 2026 em diante toda aula
+  marcada na agenda conta na folha, sem ninguém registrar nada e sem
+  depender da chamada; só as exceções mudam a conta (cancelada sai,
+  remarcada conta na data nova, outra professora deu → paga quem deu);
+  registros antigos continuam legíveis; a aula particular conta pelo
+  horário da ficha (série marcada ou horário fixo), e sem horário
+  aparece como "sem horário no cadastro" e conta zero; salvar chamada
+  não muda nenhum extrato; no Painel e na Turma, o discreto "Cancelar,
+  remarcar ou substituir" com Cancelada / Remarcada para dd/mm / Dada
+  por <nome> e Desfazer; nenhuma tela fala em ponto; 390 px cabe.
 - `grade-e-substituicao.js` — a aba Chamadas da turma é uma grade
   (alunas × aulas do ciclo) em que P, A, F e J se marcam direto, e a
   data se troca também para trás; no Painel, os pedidos de

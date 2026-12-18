@@ -10466,44 +10466,49 @@
     return { aulas: out.length, lista: out };
   }
 
-  // ── O PONTO DA AULA ───────────────────────────────────────────
+  // ── A AULA MARCADA CONTA SOZINHA ──────────────────────────────
   //
-  // A folha contava a CHAMADA: aula sem chamada salva, ou com a
-  // chamada reaberta, ou sem tópico, não entrava. A chamada virou uma
-  // trava — e o que a escola quer é outra coisa: toda aula dada
-  // conta. O que falta saber é só se ela foi dada.
+  // A folha contava a CHAMADA, e depois passou a contar um registro
+  // que a professora fazia quando a aula acabava. As duas coisas viraram
+  // trava. A regra da escola (dez/2026, decisão da Gabi) é mais simples:
+  // AULA MARCADA NA AGENDA É AULA DADA. Ninguém precisa tocar em nada
+  // para a aula entrar na folha.
   //
-  // Por isso o ponto. Na agenda do dia, quando chega a hora, a aula
-  // ganha "FEITO", e um toque registra o dia e a hora. Se a aula não
-  // foi normal, a professora diz o que houve:
+  // Só o que foge do normal é anotado, pela professora ou pela operação,
+  // quando houve algum erro na agenda:
   //
-  //   FEITO                 aula dada                     conta
-  //   FALTA                 a aluna não veio              conta
-  //   CANCELADA PELA ESCOLA a escola cancelou             conta
-  //   CANCELADA             a aluna cancelou sem aviso    conta
-  //   REMARCADA             vai para outra data           não conta aqui;
-  //                                                       conta na data nova
-  //   SUBSTITUIÇÃO          outra professora deu a aula   conta para a substituta
+  //   CANCELADA       a aula não aconteceu            não conta
+  //   REMARCADA       vai para outra data             não conta aqui;
+  //                                                   conta na data nova
+  //   SUBSTITUIÇÃO    outra pessoa deu a aula         conta para quem deu
   //
-  // E a aula sem ponto NENHUM conta sozinha, como na escala: ninguém
-  // perde pagamento por esquecer de tocar num botão. Na folha ela
-  // aparece como "sem ponto", para a gestão olhar antes de fechar.
+  // A chamada (presença, tópico, lição de casa) NÃO entra nesta conta de
+  // jeito nenhum: salvar ou não salvar a chamada não muda a folha.
   //
-  // A chamada continua existindo — presença, tópico, lição de casa —,
-  // mas é anotação da aula, e não decide mais se a aula foi paga.
+  // As anotações moram no mesmo armazenamento de antes (isr_pontos_v1),
+  // para a sincronização seguir igual. Registros antigos continuam
+  // valendo: "feito" e "falta" eram aula dada (o mesmo que não anotar
+  // nada); "cancelada_escola" vale como CANCELADA.
   //
   // Vale a partir de dezembro de 2026. Os meses anteriores continuam
   // contados como foram contados quando a folha deles foi fechada:
   // mudar a régua para trás mudaria pagamento já feito.
   var REGRA_PONTO_DESDE = "2026-12";
   var PONTOS_KEY = "isr_pontos_v1";
+  // o que se anota numa aula (as três exceções)
+  var EXCECOES_DA_AULA = {
+    cancelada: { label: "Cancelada", acao: "Cancelar aula", conta: false },
+    remarcada: { label: "Remarcada", acao: "Remarcar para outro dia", conta: false },
+    substituicao: { label: "Dada por", acao: "Outra professora deu a aula", conta: true }
+  };
+  // o que se lê do armazenamento: as exceções e os registros antigos
   var PONTO_SITUACOES = {
-    feito: { label: "FEITO", texto: "aula dada", conta: true },
-    falta: { label: "FALTA", texto: "a aluna não veio", conta: true },
-    cancelada_escola: { label: "CANCELADA PELA ESCOLA", texto: "a escola cancelou", conta: true },
-    cancelada: { label: "CANCELADA", texto: "a aluna cancelou sem aviso", conta: true },
-    remarcada: { label: "REMARCADA", texto: "vai para outra data", conta: false },
-    substituicao: { label: "SUBSTITUIÇÃO", texto: "outra professora deu a aula", conta: true }
+    feito: { label: "Dada", conta: true, antigo: true },
+    falta: { label: "Dada", conta: true, antigo: true },
+    cancelada_escola: { label: "Cancelada", conta: false, antigo: true },
+    cancelada: EXCECOES_DA_AULA.cancelada,
+    remarcada: EXCECOES_DA_AULA.remarcada,
+    substituicao: EXCECOES_DA_AULA.substituicao
   };
   function pontosAll() {
     try { return JSON.parse(localStorage.getItem(PONTOS_KEY)) || {}; } catch (e) { return {}; }
@@ -10511,16 +10516,30 @@
   function pontosSaveLocal(m) {
     try { localStorage.setItem(PONTOS_KEY, JSON.stringify(m || {})); } catch (e) {}
   }
-  // o ponto desfeito fica como registro vazio, com carimbo: apagar a
-  // chave faria o puxe seguinte trazer de volta o ponto do servidor
+  // o registro desfeito fica vazio, com carimbo: apagar a chave faria
+  // o puxe seguinte trazer de volta o registro do servidor
   function getPonto(turmaLabel, dataIso) {
     var p = pontosAll()[turmaLabel + "|" + dataIso] || null;
     return p && p.status ? p : null;
   }
+  // A exceção anotada numa aula, já traduzida para as três de hoje, com
+  // o texto curto que as telas mostram ("Cancelada", "Remarcada para
+  // 22/12", "Dada por Ana"). Registro antigo de aula dada não é exceção.
+  function excecaoDaAula(turmaLabel, dataIso) {
+    var p = getPonto(turmaLabel, dataIso);
+    if (!p) return null;
+    var tipo = p.status === "cancelada_escola" ? "cancelada" : p.status;
+    if (!EXCECOES_DA_AULA[tipo]) return null;
+    var texto = tipo === "cancelada" ? "Cancelada"
+      : tipo === "remarcada" ? "Remarcada" + (p.novaData ? " para " + ddmm(p.novaData) : "")
+      : "Dada por " + (p.substituta || "outra professora");
+    return Object.assign({}, p, { tipo: tipo, texto: texto });
+  }
   function baterPonto(turmaLabel, dataIso, status, extra) {
     extra = extra || {};
     if (!turmaLabel || !dataIso) return { ok: false, erro: "Aula sem turma ou sem data." };
-    if (status && !PONTO_SITUACOES[status]) return { ok: false, erro: "Situação desconhecida." };
+    // só se anotam as exceções: aula dada não precisa de registro
+    if (status && !EXCECOES_DA_AULA[status]) return { ok: false, erro: "Situação desconhecida." };
     if (status === "remarcada") {
       var nova = String(extra.novaData || "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(nova)) return { ok: false, erro: "Escolha a data nova da aula." };
@@ -10597,9 +10616,8 @@
     var datas = {};
     // as aulas que a agenda diz que existem
     datasDeAulaDaTurma(u, ini, fim).forEach(function (d) { datas[d] = "agenda"; });
-    // as que têm ponto mesmo fora da agenda. A chamada (presença das
-    // alunas) não entra aqui: ela é anotação da aula, não registro de
-    // trabalho, e a folha conta só pelo ponto da professora.
+    // e as que têm registro mesmo fora da agenda (de antes desta regra).
+    // A chamada (presença das alunas) não entra aqui de jeito nenhum.
     var pts = pontosAll();
     Object.keys(pts).forEach(function (k) {
       var p = pts[k];
@@ -10610,26 +10628,23 @@
     var temAlunas = alunasDaTurma(turmaLabel).length > 0;
     return Object.keys(datas).sort().map(function (d) {
       var pt = getPonto(turmaLabel, d);
-      var registrada = !!pt;
-      var situacao = pt ? pt.status : "";
-      // Aula sem registro nenhum conta sozinha — mas só onde ela
-      // poderia ter acontecido: turma com aluna, e a partir do dia em
-      // que esta professora assumiu a turma.
-      var automatica = !registrada;
-      var conta = pt ? PONTO_SITUACOES[pt.status].conta : true;
-      if (automatica && (!u || !temAlunas || (u.teacherDesde && d < u.teacherDesde))) conta = false;
-      var substituta = (pt && pt.status === "substituicao") ? pt.substituta
+      var ex = excecaoDaAula(turmaLabel, d);
+      // A aula marcada conta sozinha — mas só onde ela poderia ter
+      // acontecido: turma com aluna, e a partir do dia em que esta
+      // professora assumiu a turma.
+      var conta = pt ? !!(PONTO_SITUACOES[pt.status] || {}).conta : true;
+      if (!pt && (!u || !temAlunas || (u.teacherDesde && d < u.teacherDesde))) conta = false;
+      var substituta = (ex && ex.tipo === "substituicao") ? ex.substituta
         : substitutaDaAula(turmaLabel, d);
-      return { data: d, situacao: situacao, semPonto: !pt, automatica: automatica,
+      return { data: d, situacao: ex ? ex.tipo : "", excecao: ex ? ex.texto : "",
         conta: conta, substituta: substituta || "",
-        novaData: (pt && pt.novaData) || "" };
+        novaData: (ex && ex.novaData) || "" };
     });
   }
-  // Pelo ponto não se sabe se houve tarefa: a tarefa mora na chamada, e
-  // a chamada não entra na conta do pagamento. Por isso pctTarefa sai
-  // vazio aqui (a meta de tarefa da regra antiga fica sem medida).
+  // A tarefa mora na chamada, e a chamada não entra na conta do
+  // pagamento. Por isso pctTarefa sai vazio aqui.
   function aulasDadasPeloPonto(turmaLabel, mesKey, semSubstituta) {
-    var n = 0, cobertas = 0, semPonto = 0;
+    var n = 0, cobertas = 0;
     aulasDaTurmaNoMes(turmaLabel, mesKey).forEach(function (a) {
       if (!a.conta) return;
       if (a.substituta) {
@@ -10637,13 +10652,12 @@
         if (semSubstituta) return;
       }
       n++;
-      if (a.semPonto) semPonto++;
     });
-    return { aulas: n, cobertas: cobertas, semPonto: semPonto, pctTarefa: null };
+    return { aulas: n, cobertas: cobertas, pctTarefa: null };
   }
   // As aulas que esta pessoa deu no lugar de outra: as substituições
-  // atribuídas pela escola e as que a professora da turma marcou no
-  // ponto. A mesma aula nas duas listas conta uma vez.
+  // atribuídas pela escola e as anotadas na aula ("Outra professora deu
+  // a aula"). A mesma aula nas duas listas conta uma vez.
   function aulasCobertasPeloPonto(nome, mesKey) {
     var n = String(nome || "");
     var hoje = iso(today());
@@ -10652,7 +10666,7 @@
       var k = turma + "|" + data;
       if (vistas[k] || data > hoje || mesDe(data) !== mesKey) return;
       var pt = getPonto(turma, data);
-      if (pt && pt.status === "remarcada") return;
+      if (pt && !(PONTO_SITUACOES[pt.status] || {}).conta) return;   // cancelada, remarcada
       if (pt && pt.status === "substituicao" && pt.substituta !== n) return;
       vistas[k] = true;
       out.push({ turma: turma, data: data, noLugarDe: noLugarDe || "" });
@@ -10664,28 +10678,99 @@
     Object.keys(pts).forEach(function (k) {
       var p = pts[k];
       if (p && p.status === "substituicao" && p.substituta === n) {
-        var u = turmaDoRotulo(p.turma);
-        add(p.turma, p.data, (u && u.teacher) || "");
+        add(p.turma, p.data, titularDaAula(p.turma));
       }
     });
     return { aulas: out.length, lista: out };
   }
-  // O ponto das aulas de uma professora, para a tela da folha: quantas
-  // ficaram sem ponto no mês, turma a turma.
-  function pontoDoMes(nome, mesKey) {
-    var mes = mesKey || mesAtualKey();
-    if (mes < REGRA_PONTO_DESDE) return { vale: false, turmas: [], semPonto: 0 };
-    var turmas = turmasLista().filter(function (u) { return u.teacher === nome; })
-      .map(function (u) {
-        var label = u.nivel + " · " + u.turma;
-        var aulas = aulasDaTurmaNoMes(label, mes).filter(function (a) { return a.conta; });
-        return { label: label, aulas: aulas.length,
-          semPonto: aulas.filter(function (a) { return a.semPonto; }).length,
-          datasSemPonto: aulas.filter(function (a) { return a.semPonto; })
-            .map(function (a) { return a.data; }) };
+  // De quem é a aula de um rótulo: a professora da turma, ou a da aluna
+  // particular ("Particular · Nome").
+  function titularDaAula(label) {
+    var u = turmaDoRotulo(label);
+    if (u) return u.teacher || "";
+    if (String(label || "").indexOf("Particular · ") === 0) {
+      var nomeA = String(label).slice("Particular · ".length);
+      var p = loadPessoas().filter(function (x) { return x.nome === nomeA; })[0];
+      return p ? professoraDaParticular(p) : "";
+    }
+    return "";
+  }
+
+  // ── AS AULAS PARTICULARES PELA AGENDA ─────────────────────────
+  //
+  // A aula particular também conta pela agenda, e não pela chamada (que
+  // gravava "Aula particular dada" na ficha). O horário vem da própria
+  // ficha da aluna:
+  //   1. a série de aulas marcadas (particular.agenda), que é o combinado
+  //      de verdade, com a data de cada aula; a aula da série cancelada
+  //      no Perfil fica de fora;
+  //   2. sem série, o horário fixo escrito na ficha (particular.horario,
+  //      "TUE 7pm", "terça 19h"): uma aula por semana nesse dia, a partir
+  //      do início do pacote, sem feriados;
+  //   3. sem nenhum dos dois, a aluna aparece como "sem horário no
+  //      cadastro" e conta zero aulas — a folha não adivinha.
+  // As exceções anotadas (cancelada, remarcada, outra professora) valem
+  // como nas turmas. Só conta o que já aconteceu (até hoje).
+  var DIA_DO_HORARIO = { MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, SUN: 0,
+    SEG: 1, TER: 2, QUA: 3, QUI: 4, SEX: 5, SAB: 6, "SÁB": 6, DOM: 0,
+    SEGUNDA: 1, "TERÇA": 2, TERCA: 2, QUARTA: 3, QUINTA: 4, SEXTA: 5, "SÁBADO": 6, SABADO: 6, DOMINGO: 0 };
+  function diaFixoDaParticular(p) {
+    var h = String((p.particular && p.particular.horario) || "").toUpperCase();
+    var m = h.match(/(SEGUNDA|TERÇA|TERCA|QUARTA|QUINTA|SEXTA|SÁBADO|SABADO|DOMINGO|MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SÁB|SAB|DOM)/);
+    return m ? DIA_DO_HORARIO[m[1]] : null;
+  }
+  function aulasDaParticularNoMes(p, mesKey) {
+    var label = "Particular · " + p.nome;
+    var ini = mesKey + "-01", fim = ultimoDiaDoMes(mesKey);
+    var hoje = iso(today());
+    if (fim > hoje) fim = hoje;
+    var part = p.particular || {};
+    var serie = part.agenda || [];
+    var datas = {}, semHorario = false;
+    if (serie.length) {
+      serie.forEach(function (a) {
+        if (a && a.estado !== "cancelada" && a.data >= ini && a.data <= fim) datas[a.data] = true;
       });
-    return { vale: true, turmas: turmas,
-      semPonto: turmas.reduce(function (s, t) { return s + t.semPonto; }, 0) };
+    } else {
+      var alvo = diaFixoDaParticular(p);
+      if (alvo === null || alvo === undefined) semHorario = true;
+      else if (fim >= ini) {
+        var desde = part.inicio || p.desde || "";
+        for (var d = parseISO(ini), dFim = parseISO(fim); d && dFim && d <= dFim; d.setDate(d.getDate() + 1)) {
+          var di = iso(d);
+          if (d.getDay() === alvo && !ehFeriado(di) && (!desde || di >= desde)) datas[di] = true;
+        }
+      }
+    }
+    // remarcadas PARA este mês
+    var pts = pontosAll();
+    Object.keys(pts).forEach(function (k) {
+      var r = pts[k];
+      if (r && r.turma === label && r.status === "remarcada" && r.novaData
+        && r.novaData >= ini && r.novaData <= fim) datas[r.novaData] = true;
+    });
+    var aulas = fim < ini ? [] : Object.keys(datas).sort().map(function (dt) {
+      var pt = getPonto(label, dt);
+      var ex = excecaoDaAula(label, dt);
+      return { turma: label, data: dt, situacao: ex ? ex.tipo : "", excecao: ex ? ex.texto : "",
+        conta: pt ? !!(PONTO_SITUACOES[pt.status] || {}).conta : true,
+        substituta: (ex && ex.tipo === "substituicao") ? (ex.substituta || "") : "" };
+    });
+    return { label: label, aulas: aulas, semHorario: semHorario };
+  }
+  // As particulares de uma professora (ou de todas, sem nome) no mês.
+  function particularesDaAgendaNoMes(professora, mesKey) {
+    var out = [];
+    loadPessoas().forEach(function (p) {
+      if (!p.particular && !ehAlunaParticular(p)) return;
+      var dona = professoraDaParticular(p);
+      if (professora && dona !== professora) return;
+      var r = aulasDaParticularNoMes(p, mesKey);
+      // quem saiu da escola só aparece se teve aula marcada no mês
+      if (!ehAlunaParticular(p) && !r.aulas.length) return;
+      out.push(Object.assign({ id: p.id, nome: p.nome, professora: dona }, r));
+    });
+    return out;
   }
 
   // Frequência da turma no ciclo corrente (últimos CICLO_MESES meses).
@@ -10741,6 +10826,15 @@
   }
   function particularesNoMes(professora, mesKey) {
     var n = 0, alunas = [];
+    // desde dez/2026 a particular conta pela agenda, não pela chamada
+    if (mesKey >= REGRA_PONTO_DESDE) {
+      particularesDaAgendaNoMes(professora, mesKey).forEach(function (r) {
+        var k = r.aulas.filter(function (a) { return a.conta && !a.substituta; }).length;
+        n += k;
+        if (k && alunas.indexOf(r.nome) < 0) alunas.push(r.nome);
+      });
+      return { aulas: n, alunas: alunas };
+    }
     loadPessoas().forEach(function (p) {
       if (professora && professoraDaParticular(p) !== professora) return;
       (p.historico || []).forEach(function (h) {
@@ -10784,9 +10878,11 @@
     loadPessoas().forEach(function (p) {
       if (!ehAlunaParticular(p)) return;
       if (professoraDaParticular(p)) return;
-      var dadas = (p.historico || []).filter(function (h) {
-        return ehAulaParticular(h) && mesDe(diaDaAulaParticular(h)) === mes;
-      }).length;
+      var dadas = mes >= REGRA_PONTO_DESDE
+        ? aulasDaParticularNoMes(p, mes).aulas.filter(function (a) { return a.conta; }).length
+        : (p.historico || []).filter(function (h) {
+          return ehAulaParticular(h) && mesDe(diaDaAulaParticular(h)) === mes;
+        }).length;
       out.push({ id: p.id, nome: p.nome, aulas: dadas });
     });
     return out;
@@ -10845,8 +10941,6 @@
           abaixoDoMinimo: alunas.length < MINIMO_TURMA,
           faltamAlunas: Math.max(0, MINIMO_TURMA - alunas.length),
           aulas: dadas.aulas, pctTarefa: dadas.pctTarefa,
-          // aulas que contaram sozinhas, sem a professora bater o ponto
-          semPonto: dadas.semPonto || 0,
           frequencia: freq.pct, freqOk: freqOk, tarefaOk: tarefaOk, metaOk: metaOk,
           pct: pct, porFatia: porFatia, porPiso: porPiso,
           pisoAplicado: porPiso > porFatia, valor: valor };
@@ -11303,14 +11397,12 @@
   // "Operação"). O período é o mês civil, do dia 1 ao último dia, e a
   // folha é paga no dia 15 do mês seguinte.
   //
-  // A aula é contada SÓ pelo ponto da professora: FEITO, FALTA,
-  // CANCELADA PELA ESCOLA e CANCELADA contam; REMARCADA conta na data
-  // nova; SUBSTITUIÇÃO conta para quem deu a aula. A chamada (presença
-  // das alunas) não entra nesta conta de jeito nenhum: ela é anotação
-  // da aula, não registro de trabalho. Aula da agenda sem ponto
-  // continua contando sozinha, como na régua do ponto, mas aparece no
-  // topo do extrato como "sem ponto" e trava a aprovação até alguém
-  // decidir se ela entra ou sai.
+  // A aula é contada pela AGENDA: toda aula marcada até hoje conta, de
+  // turma e particular, sem ninguém precisar registrar nada. Só as
+  // exceções anotadas mudam a conta: CANCELADA sai; REMARCADA conta na
+  // data nova; quando outra professora deu a aula, ela conta para quem
+  // deu. A chamada (presença das alunas) não entra nesta conta de jeito
+  // nenhum. Cada data do extrato pode ser tocada para anotar a exceção.
   //
   // O extrato reproduz a mensagem que a operação manda no WhatsApp:
   // nome, fixo, aulas agrupadas por turma ou aluna com as datas,
@@ -11351,30 +11443,13 @@
     return r;
   }
 
-  // As aulas de uma turma no mês contadas pelo ponto. As datas vêm da
-  // agenda (dia da semana do rótulo, feriados, janela do ciclo) e do
-  // próprio ponto (remarcadas para este mês); a situação vem só do ponto.
+  // As aulas de uma turma no mês, pela agenda (dia da semana do rótulo,
+  // feriados, janela do ciclo, remarcadas para este mês), com as
+  // exceções anotadas.
   function aulasDaTurmaPeloPonto(u, mesKey) {
     var label = u.nivel + " · " + u.turma;
-    var ini = mesKey + "-01", fim = ultimoDiaDoMes(mesKey);
-    var hoje = iso(today());
-    if (fim > hoje) fim = hoje;
-    if (fim < ini) return [];
-    var datas = {};
-    datasDeAulaDaTurma(u, ini, fim).forEach(function (d) { datas[d] = true; });
-    var pts = pontosAll();
-    Object.keys(pts).forEach(function (k) {
-      var p = pts[k];
-      if (p && p.status && p.turma === label && p.data >= ini && p.data <= fim) datas[p.data] = true;
-    });
-    var temAlunas = alunasDaTurma(label).length > 0;
-    return Object.keys(datas).sort().map(function (d) {
-      var pt = getPonto(label, d);
-      var conta = pt ? !!(PONTO_SITUACOES[pt.status] || {}).conta
-        : (temAlunas && !(u.teacherDesde && d < u.teacherDesde));
-      var sub = pt ? (pt.status === "substituicao" ? pt.substituta : "") : substitutaDaAula(label, d);
-      return { turma: label, data: d, situacao: pt ? pt.status : "", semPonto: !pt,
-        conta: conta, substituta: sub || "" };
+    return aulasDaTurmaNoMes(label, mesKey).map(function (a) {
+      return Object.assign({ turma: label }, a);
     });
   }
 
@@ -11397,17 +11472,24 @@
     var ehProfessora = papeis.indexOf("professora") >= 0
       || turmasLista().some(function (u) { return u.teacher === nome; });
 
-    var grupos = [], semPonto = [], excluidas = [], incluidas = [], todas = [];
+    // decisões de tirar/incluir de antes desta regra continuam valendo;
+    // a tela nova anota a exceção na própria aula
+    var grupos = [], excluidas = [], incluidas = [], todas = [], excecoes = [];
     var decide = function (aula, rotulo, tipo) {
       var k = aula.turma + "|" + aula.data;
       var d = dec[k] || null;
       var item = { chave: k, turma: aula.turma, rotulo: rotulo, data: aula.data, tipo: tipo,
-        semPonto: !!aula.semPonto, decisao: d ? d.acao : "", motivo: d ? (d.motivo || "") : "" };
+        decisao: d ? d.acao : "", motivo: d ? (d.motivo || "") : "" };
       todas.push(item);
       if (d && d.acao === "excluir") { excluidas.push(item); return false; }
-      if (aula.semPonto && !d) semPonto.push(item);
       if (d && d.acao === "incluir" && !aula.conta) incluidas.push(item);
       return true;
+    };
+    // a aula da própria pessoa que saiu da conta por uma exceção
+    var anotaExcecao = function (a, rotulo, tipo) {
+      if (!a.excecao) return;
+      excecoes.push({ chave: a.turma + "|" + a.data, turma: a.turma, rotulo: rotulo, data: a.data,
+        tipo: tipo, situacao: a.situacao, texto: a.excecao });
     };
 
     // turmas
@@ -11416,6 +11498,7 @@
       var rotulo = u.nivel + " " + u.turma;
       var datas = [];
       aulasDaTurmaPeloPonto(u, mes).forEach(function (a) {
+        anotaExcecao(a, rotulo, "turma");
         if (a.substituta) return;                 // a aula é de quem deu
         var d = dec[a.turma + "|" + a.data];
         if (!a.conta && !(d && d.acao === "incluir")) return;
@@ -11424,32 +11507,25 @@
       if (datas.length) grupos.push({ tipo: "turma", rotulo: rotulo, turma: label, datas: datas, n: datas.length });
     });
 
-    // particulares: a conta vem do registro de aula particular da ficha
-    // (é o que a folha já pagava); as datas, só do ponto, quando ele
-    // existe. Sem ponto, o extrato diz "datas sem ponto".
+    // particulares: pela agenda da aluna (série marcada ou horário fixo
+    // da ficha). Sem horário no cadastro, conta zero e o extrato avisa.
     if (ehProfessora) {
-      var porAluna = {};
-      loadPessoas().forEach(function (p) {
-        if (professoraDaParticular(p) !== nome) return;
-        (p.historico || []).forEach(function (h) {
-          if (!ehAulaParticular(h) || mesDe(diaDaAulaParticular(h)) !== mes) return;
-          porAluna[p.nome] = (porAluna[p.nome] || 0) + 1;
-        });
-      });
-      var ptsP = pontosAll();
-      Object.keys(porAluna).sort().forEach(function (an) {
-        var label = "Particular · " + an;
+      particularesDaAgendaNoMes(nome, mes).sort(function (a, b) {
+        return a.nome.localeCompare(b.nome, "pt-BR");
+      }).forEach(function (r) {
+        if (r.semHorario) {
+          grupos.push({ tipo: "particular", rotulo: r.nome, turma: r.label, datas: [], n: 0,
+            semHorario: true, pessoaId: r.id });
+          return;
+        }
         var datas = [];
-        Object.keys(ptsP).forEach(function (k) {
-          var p = ptsP[k];
-          if (!p || !p.status || p.turma !== label || mesDe(p.data) !== mes) return;
-          if (!(PONTO_SITUACOES[p.status] || {}).conta || p.status === "substituicao") return;
-          if (decide({ turma: label, data: p.data, conta: true }, an, "particular")) datas.push(p.data);
+        r.aulas.forEach(function (a) {
+          anotaExcecao(a, r.nome, "particular");
+          if (a.substituta || !a.conta) return;
+          if (decide(a, r.nome, "particular")) datas.push(a.data);
         });
-        datas.sort();
-        if (datas.length) grupos.push({ tipo: "particular", rotulo: an, turma: label, datas: datas, n: datas.length });
-        else grupos.push({ tipo: "particular", rotulo: an, turma: label, datas: [], n: porAluna[an],
-          semDatas: true });
+        if (datas.length) grupos.push({ tipo: "particular", rotulo: r.nome, turma: r.label,
+          datas: datas, n: datas.length, pessoaId: r.id });
       });
     }
 
@@ -11506,15 +11582,15 @@
     var x = { nome: nome, mes: mes, moeda: moeda, papeis: papeis, professora: ehProfessora,
       grupos: grupos, substituicoes: subs, nAulas: nAulas, nSubs: nSubs, nTotal: nTotal,
       valorAula: valorAula, valorAulas: valorAulas, fixo: fixo, outros: outros, ajustes: ajustes,
-      semPonto: semPonto, excluidas: excluidas, incluidas: incluidas, aulas: todas,
-      particularesSemDatas: grupos.filter(function (g) { return g.semDatas; }).length,
+      excluidas: excluidas, incluidas: incluidas, aulas: todas, excecoes: excecoes,
+      particularesSemHorario: grupos.filter(function (g) { return g.semHorario; }).length,
       total: total, status: status, pago: pago, comissao: com,
       aprovadaPor: est.aprovadaPor, aprovadaEm: est.aprovadaEm,
       mudouDepois: status === "aprovada" && typeof est.aprovadoTotal === "number"
         && Math.round(est.aprovadoTotal * 100) !== Math.round(total * 100),
       aprovadoTotal: est.aprovadoTotal, hist: est.hist,
       vencimento: vencimentoDaFolha(mes),
-      podeAprovar: status === "rascunho" && semPonto.length === 0 };
+      podeAprovar: status === "rascunho" };
     x.texto = textoDoExtrato(x);
     return x;
   }
@@ -11529,8 +11605,7 @@
     if (x.nTotal) {
       t.push("", "Aulas:");
       x.grupos.forEach(function (g) {
-        t.push(g.rotulo + " - " + (g.semDatas
-          ? g.n + (g.n === 1 ? " aula" : " aulas") + " (datas sem ponto)" : dd(g.datas)));
+        t.push(g.rotulo + " - " + (g.semHorario ? "sem horário no cadastro" : dd(g.datas)));
       });
       x.substituicoes.forEach(function (s) {
         t.push("Substituição" + (s.noLugarDe ? " de " + s.noLugarDe : "") + " - " + s.rotulo
@@ -11574,7 +11649,7 @@
       if (u.teacher && cadastradas[u.teacher] && nomes.indexOf(u.teacher) < 0) nomes.push(u.teacher);
     });
     var pessoas = nomes.map(function (n) { return extratoDaFolha(n, mes); })
-      .filter(function (x) { return x.total > 0 || x.pago || x.ajustes.length || x.semPonto.length; })
+      .filter(function (x) { return x.total > 0 || x.pago || x.ajustes.length || x.particularesSemHorario; })
       .sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
     var cfgMoeda = configPagamento().moeda || "R$";
     var valorPago = function (x) {
@@ -11600,8 +11675,6 @@
   function aprovarFolha(nome, mesKey) {
     var x = extratoDaFolha(nome, mesKey);
     if (x.status !== "rascunho") return { ok: false, erro: "O extrato não está em rascunho." };
-    if (x.semPonto.length) return { ok: false, erro: x.semPonto.length
-      + (x.semPonto.length === 1 ? " aula sem ponto" : " aulas sem ponto") + ": decida antes de aprovar." };
     gravarFolhaEstado(nome, x.mes, function (r, quem) {
       r.status = "aprovada"; r.aprovadoTotal = x.total;
       r.aprovadaPor = quem; r.aprovadaEm = new Date().toISOString();
@@ -11670,6 +11743,22 @@
       if (!acao) delete r.decisoes[chave];
       else r.decisoes[chave] = { acao: acao, motivo: m.slice(0, 200), por: quem, em: new Date().toISOString() };
     }, (acao ? (acao === "incluir" ? "aula incluída" : "aula tirada") : "decisão desfeita") + " · " + chave);
+    return { ok: true };
+  }
+  // Anotar, pela folha, a exceção de uma aula do extrato (a operação e a
+  // gestão fazem isso tocando na data). tipo vazio desfaz. É a mesma
+  // anotação que a professora faz no painel — a folha só deixa rastro.
+  function excecaoNaFolha(nome, mesKey, chave, tipo, extra) {
+    var mes = mesKey || mesAtualKey();
+    if (extratoDaFolha(nome, mes).status !== "rascunho") return { ok: false, erro: "Reabra o extrato para mudar uma aula." };
+    var i = String(chave || "").lastIndexOf("|");
+    if (i < 0) return { ok: false, erro: "Aula não encontrada." };
+    var turma = chave.slice(0, i), data = chave.slice(i + 1);
+    var quem = (gestaoUser() || {}).nome || "";
+    var r = baterPonto(turma, data, tipo || "", Object.assign({}, extra || {}, { por: quem }));
+    if (!r.ok) return r;
+    gravarFolhaEstado(nome, mes, function () {},
+      (tipo ? (EXCECOES_DA_AULA[tipo] || {}).acao.toLowerCase() : "exceção desfeita") + " · " + chave);
     return { ok: true };
   }
 
@@ -21904,9 +21993,15 @@
     cadernoDaAluna: cadernoDaAluna, notaDaAula: notaDaAula, salvarNotaDaAula: salvarNotaDaAula,
     convidarAluna: convidarAluna,
     contaDaAluna: contaDaAluna, recomecarConta: recomecarConta, conviteDaAluna: conviteDaAluna,
+    // a exceção de uma aula (cancelada, remarcada, outra professora deu)
+    marcarExcecaoDaAula: baterPonto, desfazerExcecaoDaAula: desfazerPonto,
+    excecaoDaAula: excecaoDaAula, EXCECOES_DA_AULA: EXCECOES_DA_AULA,
+    excecaoNaFolha: excecaoNaFolha,
+    aulasDaParticularNoMes: aulasDaParticularNoMes, particularesDaAgendaNoMes: particularesDaAgendaNoMes,
+    // nomes antigos, para quem ainda lê o registro
     baterPonto: baterPonto, desfazerPonto: desfazerPonto, getPonto: getPonto,
     PONTO_SITUACOES: PONTO_SITUACOES, aulasDaTurmaNoMes: aulasDaTurmaNoMes,
-    pontoDoMes: pontoDoMes, REGRA_PONTO_DESDE: REGRA_PONTO_DESDE,
+    REGRA_PONTO_DESDE: REGRA_PONTO_DESDE,
     senhaProvisoria: senhaProvisoria,
     convidarAlunas: convidarAlunas, situacaoDeAcesso: situacaoDeAcesso,
     quemNaoEntrou: quemNaoEntrou,

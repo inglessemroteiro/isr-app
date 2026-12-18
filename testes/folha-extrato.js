@@ -1,5 +1,6 @@
 // A folha por extrato: R$ 85 por aula, fixo R$ 300 e o valor mensal da
-// outra função, contados SÓ pelo ponto da professora.
+// outra função. Toda aula marcada na agenda conta; só as exceções
+// anotadas (cancelada, remarcada, outra professora deu) mudam a conta.
 //
 // O que esta suíte guarda:
 //   — o total do extrato é aulas × 85 + fixo 300 + valor mensal da
@@ -7,9 +8,10 @@
 //   — o texto copiado para o WhatsApp tem o formato da operação;
 //   — aprovar → reabrir → aprovar → marcar como paga, e o reabrir fica
 //     no histórico com quem e quando;
-//   — aula sem ponto trava a aprovação até ser incluída ou tirada;
-//   — a chamada (presença das alunas) não mexe na folha: nem cria aula,
-//     nem tira o "sem ponto";
+//   — nada trava a aprovação: a aula marcada já conta;
+//   — cada data do extrato abre "Cancelar aula", "Remarcar para outro
+//     dia" e "Outra professora deu a aula", com Desfazer;
+//   — a chamada (presença das alunas) não mexe na folha;
 //   — no celular (390 px) nada passa da largura da tela.
 const { chromium } = require("playwright");
 const P = require("./preparar.js");
@@ -41,51 +43,50 @@ const P = require("./preparar.js");
     const out = {};
     const eq = C.equipeLista().filter((m) => m.nome === "Carla")[0];
     C.updateEquipe(eq.id, { valorTipo: "mensal", valor: 1200, moeda: "R$" });
-    // Carla bate o ponto de todas as aulas dela; a primeira é CANCELADA
-    // (conta) e uma é REMARCADA para o futuro (não conta)
+    // Carla não faz nada nas aulas dela: todas contam. Uma foi
+    // cancelada (sai) e uma remarcada para o futuro (sai do mês).
     let ex = C.extratoDaFolha("Carla", MES);
-    out.semPontoAntes = ex.semPonto.length;
-    ex.semPonto.forEach((a, i) => {
-      const turma = a.turma, data = a.data;
-      if (i === 1) C.baterPonto(turma, data, "remarcada", { novaData: "2026-12-30", por: "Carla" });
-      else C.baterPonto(turma, data, i === 0 ? "cancelada" : "feito", { por: "Carla" });
-    });
+    out.nAntes = ex.nAulas;
+    out.semAcao = ex.nAulas > 2;
+    C.marcarExcecaoDaAula(ex.aulas[0].turma, ex.aulas[0].data, "cancelada", { por: "Carla" });
+    C.marcarExcecaoDaAula(ex.aulas[1].turma, ex.aulas[1].data, "remarcada", { novaData: "2026-12-30", por: "Carla" });
     // Carla dá uma aula da Adrielly
     const uA = C.turmasLista().filter((u) => u.teacher === "Adrielly")[0];
     const LA = uA.nivel + " · " + uA.turma;
-    const dA = C.extratoDaFolha("Adrielly", MES).semPonto.filter((a) => a.turma === LA)[0].data;
-    C.baterPonto(LA, dA, "substituicao", { substituta: "Carla", por: "Adrielly" });
+    const dA = C.extratoDaFolha("Adrielly", MES).aulas.filter((a) => a.turma === LA)[0].data;
+    C.marcarExcecaoDaAula(LA, dA, "substituicao", { substituta: "Carla", por: "Adrielly" });
     out.adriellyPerdeu = C.extratoDaFolha("Adrielly", MES).aulas.every((a) => !(a.turma === LA && a.data === dA));
     // ajustes
     out.semMotivo = C.ajustarFolha("Carla", MES, { tipo: "bonus", valor: "50", motivo: "" });
     C.ajustarFolha("Carla", MES, { tipo: "bonus", valor: "301", motivo: "meta do mês" });
     C.ajustarFolha("Carla", MES, { tipo: "desconto", valor: "20", motivo: "material" });
     ex = C.extratoDaFolha("Carla", MES);
-    out.ex = { nAulas: ex.nAulas, nSubs: ex.nSubs, nTotal: ex.nTotal, total: ex.total, semPonto: ex.semPonto.length,
+    out.ex = { nAulas: ex.nAulas, nSubs: ex.nSubs, nTotal: ex.nTotal, total: ex.total,
       fixo: ex.fixo, outros: ex.outros, texto: ex.texto, rotuloA: uA.nivel + " " + uA.turma, dA };
     out.esperado = ex.nTotal * 85 + 1200 + 301 - 20 + 300;
     // a chamada não mexe na folha: uma chamada num sábado não vira
-    // aula, e chamada numa aula sem ponto não tira o "sem ponto"
+    // aula, e todas faltando numa aula não tira a aula
     const uR = C.turmasLista().filter((u) => u.teacher === "Ricky")[0];
     const LR = uR.nivel + " · " + uR.turma;
     const antesR = C.extratoDaFolha("Ricky", MES);
     C.salvarChamada(LR, "2026-12-12", {}, "Ricky", null, { topico: "teste" });
-    C.salvarChamada(LR, antesR.semPonto[0].data, {}, "Ricky", null, { topico: "teste" });
+    const faltas = {}; C.alunasDaTurma(LR).forEach((a) => { faltas[a.id] = "falta"; });
+    C.salvarChamada(LR, antesR.aulas[0].data, faltas, "Ricky", null, { topico: "teste" });
     const depoisR = C.extratoDaFolha("Ricky", MES);
-    out.chamada = { antes: [antesR.nTotal, antesR.semPonto.length], depois: [depoisR.nTotal, depoisR.semPonto.length] };
+    out.chamada = { antes: [antesR.nTotal, antesR.total], depois: [depoisR.nTotal, depoisR.total] };
     out.fonte = String(C.extratoDaFolha) + String(C.folhaDoMes);
     return out;
   }, MES);
   T("ajuste sem motivo é recusado", r.semMotivo.ok === false, r.semMotivo);
-  T("Carla bateu o ponto de tudo: nenhuma aula sem ponto", r.semPontoAntes > 2 && r.ex.semPonto === 0, r.ex);
-  T("REMARCADA para o futuro não conta; CANCELADA conta",
-    r.ex.nAulas === r.semPontoAntes - 1, [r.ex.nAulas, r.semPontoAntes]);
+  T("as aulas marcadas contam sem a Carla fazer nada", r.semAcao, r.nAntes);
+  T("cancelada e remarcada para o futuro saem da conta",
+    r.ex.nAulas === r.nAntes - 2, [r.ex.nAulas, r.nAntes]);
   T("a substituição entra na Carla e sai da Adrielly", r.ex.nSubs === 1 && r.adriellyPerdeu, r.ex);
   T("fixo de R$ 300", r.ex.fixo === 300, r.ex.fixo);
   T("o valor mensal do comercial vira a linha Comercial",
     r.ex.outros.length === 1 && r.ex.outros[0].label === "Comercial" && r.ex.outros[0].valor === 1200, r.ex.outros);
   T("total = aulas × 85 + comercial + bônus − desconto + fixo", r.ex.total === r.esperado, [r.ex.total, r.esperado]);
-  T("a chamada não cria aula nem tira o 'sem ponto'",
+  T("a chamada não cria nem tira aula",
     r.chamada.antes.join() === r.chamada.depois.join(), r.chamada);
   T("o extrato não lê a chamada", !/chamada/i.test(r.fonte.replace(/\/\/[^\n]*/g, "")), "");
 
@@ -153,24 +154,43 @@ const P = require("./preparar.js");
   const jaPagoTela = await p.locator('[data-teste="ja-pago"]').innerText();
   T("o número Já pago na tela", jaPagoTela === fmt(r.esperado), jaPagoTela);
 
-  // aula sem ponto trava a aprovação
+  // nada trava a aprovação; cada data abre as exceções
   await p.locator('[data-pessoa="Ricky"]').click();
   await p.waitForTimeout(300);
-  T("o aviso de aulas sem ponto aparece no topo", await p.locator('[data-teste="sem-ponto"]').count() === 1, "");
+  const tFolha = await p.evaluate(() => document.querySelector("main").innerText);
+  T("a folha não fala em ponto", !/ponto/i.test(tFolha), (tFolha.match(/.{0,30}ponto.{0,30}/i) || [""])[0]);
+  const totR = async () => p.locator('[data-teste="total-extrato"]').innerText();
+  const antesTot = await totR();
+  const dia = p.locator('[data-teste="extrato"] .fo-dia').first();
+  T("as datas do extrato são tocáveis", await p.locator('[data-teste="extrato"] .fo-dia').count() >= 2, "");
+  await dia.click();
+  await p.waitForTimeout(300);
+  const ops = await p.locator('[data-teste="menu-excecao"] .fo-exc-op').allInnerTexts();
+  T("a data abre as três exceções",
+    ops.join(" | ") === "Cancelar aula | Remarcar para outro dia | Outra professora deu a aula", ops);
+  await p.locator('[data-teste="menu-excecao"] .fo-exc-op', { hasText: "Cancelar aula" }).click();
+  await p.waitForTimeout(400);
+  const fmtN = (s) => parseFloat(s.replace(/[^\d,]/g, "").replace(",", "."));
+  T("Cancelar aula tira R$ 85 do extrato", fmtN(antesTot) - fmtN(await totR()) === 85, [antesTot, await totR()]);
+  T("e a aula aparece fora da conta como Cancelada",
+    /Cancelada/.test(await p.locator('[data-teste="fora"]').first().innerText()), "");
+  await p.locator('[data-teste="fora"] .fo-desfazer').first().click();
+  await p.waitForTimeout(400);
+  T("Desfazer devolve a aula", await totR() === antesTot, [antesTot, await totR()]);
+  await p.locator('[data-teste="extrato"] .fo-dia').first().click();
+  await p.waitForTimeout(300);
+  await p.locator('[data-teste="menu-excecao"] .fo-exc-op', { hasText: "Outra professora deu a aula" }).click();
+  await p.waitForTimeout(300);
+  await p.locator('[data-teste="menu-excecao"] select').selectOption("Adrielly");
+  await p.waitForTimeout(400);
+  T("Outra professora deu a aula mostra Dada por Adrielly",
+    /Dada por Adrielly/.test(await p.locator('[data-teste="fora"]').first().innerText()), "");
+  await p.locator('[data-teste="fora"] .fo-desfazer').first().click();
+  await p.waitForTimeout(300);
   await p.getByRole("button", { name: "Aprovar", exact: true }).click();
   await p.waitForTimeout(300);
-  T("com aula sem ponto, não aprova", await status() === "Rascunho"
-    && /sem ponto/.test(await p.locator('[role="alert"]').innerText()), await status());
-  // decide uma por uma
-  for (let i = 0; i < 20; i++) {
-    const inc = p.locator('[data-teste="sem-ponto"] button', { hasText: "Incluir" });
-    if (!(await inc.count())) break;
-    await inc.first().click();
-    await p.waitForTimeout(150);
-  }
-  await p.getByRole("button", { name: "Aprovar", exact: true }).click();
-  await p.waitForTimeout(300);
-  T("depois de decidir, aprova", await status() === "Aprovada", await status());
+  T("aprova direto, sem conferir aula por aula", await status() === "Aprovada", await status());
+  T("aprovada, as datas viram texto", await p.locator('[data-teste="extrato"] .fo-dia').count() === 0, "");
   await ctx.close();
 
   const fonte = require("fs").readFileSync(require("path").join(__dirname, "..", "crm-data.js"), "utf8");
@@ -188,6 +208,13 @@ const P = require("./preparar.js");
   T("o extrato abre por cima da lista",
     await p.locator('[data-teste="extrato"]').isVisible() && !(await p.locator('[data-pessoa="Carla"]').isVisible()), "");
   T("o extrato cabe na tela", await largura() <= 390, await largura());
+  await p.locator('[data-teste="extrato"] .fo-dia').first().click();
+  await p.waitForTimeout(300);
+  await p.locator('[data-teste="menu-excecao"] .fo-exc-op', { hasText: "Outra professora deu a aula" }).click();
+  await p.waitForTimeout(300);
+  T("o menu de exceção cabe na tela", await largura() <= 390, await largura());
+  await p.locator('[data-teste="menu-excecao"] button', { hasText: "Fechar" }).click();
+  await p.waitForTimeout(200);
   await p.getByRole("button", { name: "Ajustar" }).click();
   await p.waitForTimeout(300);
   T("a gaveta de ajustes cabe na tela", await largura() <= 390, await largura());

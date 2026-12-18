@@ -5,7 +5,8 @@
 // abas Alunas, Plano das aulas e Chamadas; o plano é uma lista de
 // sessões, e cada sessão abre como página com o caminho de volta. A
 // professora não mexe na matrícula: pede inclusão ou saída à escola.
-// Chamada e ponto ficam separados: um não lê nem grava o outro.
+// A chamada não mexe na folha: a aula marcada conta sozinha, e só a
+// exceção (cancelada, remarcada, outra professora) se anota na aula.
 const { chromium } = require("playwright");
 const P = require("./preparar.js");
 
@@ -59,7 +60,8 @@ const P = require("./preparar.js");
     abas.slice(0, 4).join(" · ") === "Aula de hoje · Alunas · Plano das aulas · Chamadas", abas);
   let t = await texto(p);
   T("a sessão do dia com plano e lição", /Session \d+/.test(t) && /Plano da aula/.test(t) && /Lição de casa/.test(t), t.slice(0, 400));
-  T("o registro da aula está na porta", /Registro da aula/.test(t), "");
+  T("a porta não tem mais o registro da aula", !/Registro da aula|FEITO|ponto/i.test(t), "");
+  T("e tem o discreto Cancelar, remarcar ou substituir", /Cancelar, remarcar ou substituir/.test(t), "");
   T("e a chamada de hoje também", /Chamada · hoje/.test(t), "");
   await p.getByText("todas presentes", { exact: true }).click();
   await p.waitForTimeout(400);
@@ -71,10 +73,10 @@ const P = require("./preparar.js");
   }, turma);
   T("todas presentes + salvar grava a chamada do dia",
     salva.length > 0 && salva.every((x) => x === "presente"), salva);
-  // Chamada e ponto são duas ações separadas (pedido da Gabi, dez/2026):
-  // salvar a chamada não bate o ponto, e a chamada não espera o FEITO.
-  const ponto = await p.evaluate((u) => window.ISRCRM.getPonto(u.L, u.hoje), turma);
-  T("salvar a chamada não mexe no registro da aula (ponto)", !ponto || !ponto.status, ponto);
+  // A chamada não está ligada à folha (pedido da Gabi, dez/2026):
+  // salvar a chamada não anota nada na aula.
+  const anotada = await p.evaluate((u) => window.ISRCRM.getPonto(u.L, u.hoje), turma);
+  T("salvar a chamada não anota nada na aula", !anotada || !anotada.status, anotada);
 
   console.log("\n— o plano é uma lista; a sessão abre como página —");
   await p.getByText("Plano das aulas", { exact: true }).first().click();
