@@ -141,7 +141,8 @@
     // A ordem é a que a escola desenhou: o painel primeiro, depois o
     // acompanhamento das alunas, as turmas, as gravações e os clubes.
     { id: "professor", sec: "pedagógico", icone: "✎", label: "Painel do professor", href: "ISR - Painel v3.dc.html", perfis: ["gestora", "professora", "extra", "shadow", "operacao"] },
-    { id: "acomp", sec: "pedagógico", icone: "○", label: "Acompanhamento", href: "ISR - Acompanhamento v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
+    // Acompanhamento virou uma aba de Alunas (lista · acompanhamento):
+    // duas portas para as mesmas alunas confundiam.
     { id: "turmas", sec: "pedagógico", icone: "▦", label: "Turmas & Projetos", href: "ISR - Turmas v3.dc.html", perfis: ["gestora", "comercial", "operacao"] },
     // O repositório do que a escola ensina. É da coordenação: a
     // professora escolhe o programa da turma dela, mas quem escreve as
@@ -182,6 +183,7 @@
   try { path = decodeURIComponent(window.location.pathname || ""); } catch (e) {}
   function ativo(item) {
     var base = item.href.split("?")[0].replace(".dc.html", "").replace(".html", "");
+    if (item.id === "alunas" && path.indexOf("ISR - Acompanhamento") >= 0) return true;
     return base.length > 3 && path.indexOf(base) >= 0;
   }
 
