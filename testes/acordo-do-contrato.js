@@ -169,7 +169,7 @@ const P = require("./preparar.js");
   await p.waitForTimeout(1200);
   const abriu = await p.evaluate(() => {
     const bt = [...document.querySelectorAll("button")]
-      .filter((x) => /Ajustar contrato/.test((x.textContent || "").trim()))[0];
+      .filter((x) => /^Ajustar( contrato)?$/.test((x.textContent || "").trim()))[0];
     if (bt) bt.click();
     return !!bt;
   });

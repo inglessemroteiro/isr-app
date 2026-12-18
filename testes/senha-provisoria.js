@@ -276,7 +276,7 @@ function montarRede(conta) {
   });
   await p.waitForTimeout(1200);
   const clicou = await p.evaluate(() => {
-    const e = [...document.querySelectorAll("span")].filter((x) => x.textContent.trim() === "Gerar senha provisória")[0];
+    const e = [...document.querySelectorAll("button, span")].filter((x) => x.textContent.trim() === "Gerar senha provisória")[0];
     if (e) { e.click(); return true; }
     return false;
   });
