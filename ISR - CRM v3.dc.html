@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/spacing.css">
 <link rel="stylesheet" href="_ds/ingles-sem-roteiro-design-system-a7985fe4-209b-4350-a2f2-0670d3c36040/tokens/web.css">
 <link rel="stylesheet" href="isr-componentes.css">
-<style>body{margin:0;background:var(--color-button-secondary);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}
+<style>body{margin:0;background:var(--color-fundo-app, #f8f5f0);font-family:Inter,'Helvetica Neue',Helvetica,sans-serif;color:var(--color-primary-900)}*{box-sizing:border-box}.lk{text-decoration:none}.lk:hover{text-decoration:underline;text-underline-offset:3px}
 /* ── CRM em quadro ─────────────────────────────────────────────
    Uma coluna por etapa, na cor da etapa. Fundo da coluna escuro e
    card branco com borda: o card tem de saltar da coluna. */
@@ -54,7 +54,7 @@
 .cq-passo{display:block;margin-top:8px;font-size:13px;font-weight:400;color:var(--color-primary-800);line-height:1.45}
 .cq-grip{display:none;position:absolute;top:10px;right:10px;color:var(--color-tertiary-200);font-size:14px;letter-spacing:-2px;line-height:1}
 .cq-vazio{font-size:13px;font-weight:400;color:var(--color-tertiary-400);padding:14px 6px;text-align:center}
-.cq-mais{display:block;width:100%;border-radius:10px;min-height:38px;background:transparent;color:var(--color-primary-500);font-size:13.5px;font-weight:500}
+.cq-mais{display:block;width:100%;border-radius:10px;min-height:38px;background:transparent;color:var(--color-primary-500);font-size:13.5px;font-weight:500;box-shadow:inset 0 0 0 1px var(--color-tertiary-100)}.cq-menos{box-shadow:none;color:var(--color-tertiary-500);font-size:12.5px;min-height:30px}
 .cq-fantasma{position:fixed;z-index:80;pointer-events:none;margin:0;transform:rotate(-2deg) scale(1.03);box-shadow:0 14px 30px rgba(0,0,0,.3);opacity:.97}
 .cq-sec-t{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--color-tertiary-500);margin:30px 4px 8px;max-width:760px}
 .cq-lista{background:var(--color-neutral-0);border-radius:18px;overflow:hidden;max-width:760px;box-shadow:inset 0 0 0 1px var(--cq-linha)}
@@ -164,12 +164,12 @@
                 <sc-for list="{{ c.tags }}" as="t" hint-placeholder-count="1"><span class="isr-selo cq-tag" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.txt }}</span></sc-for>
               </span>
               <span class="cq-nome">{{ c.nome }}</span>
-              <sc-if value="{{ c.sub }}"><span class="cq-linha">{{ c.sub }}</span></sc-if>
               <span class="cq-rod"><i class="cq-dot" style="background: {{ c.rodCor }};"></i><span style="color: {{ c.rodTxtCor }};">{{ c.rod }}</span></span>
             </button>
           </sc-for>
           <sc-if value="{{ col.vazia }}"><div class="cq-vazio">Nenhum lead · solte um card aqui</div></sc-if>
           <sc-if value="{{ col.temMais }}"><button class="isr-botao cq-mais" onclick="{{ col.onMais }}">{{ col.maisLabel }}</button></sc-if>
+          <sc-if value="{{ col.temMenos }}"><button class="isr-botao cq-mais cq-menos" onclick="{{ col.onMenos }}">Mostrar menos</button></sc-if>
         </div>
       </section>
     </sc-for>
@@ -753,7 +753,11 @@ class Component extends DCLogic {
     // ── colunas ──
     const todos = CRM.getLeads();
     const ordem = CRM.ORDEM_QUADRO || CRM.STAGES.map(s => s.id);
-    const LIMITE = { matriculado: 6, perdido: 6 };
+    // Poucos cards por coluna, para o quadro respirar: cinco nas abertas e
+    // nenhum nas fechadas (Matriculadas e Perdidos mostram só a contagem).
+    // "Mostrar mais" abre de dez em dez, nunca a coluna inteira de uma vez.
+    const LIMITE = { matriculado: 0, perdido: 0 };
+    const BASE = 5, PASSO = 10;
     const colunas = ordem.map(sid => {
       const st = CRM.stageById(sid) || { label: sid };
       const fechada = sid === "matriculado" || sid === "perdido";
@@ -763,7 +767,8 @@ class Component extends DCLogic {
         ? String(b.entrouEm || "").localeCompare(String(a.entrouEm || ""))
         : (dias(a.proximoFollowup) === null ? 9999 : dias(a.proximoFollowup)) - (dias(b.proximoFollowup) === null ? 9999 : dias(b.proximoFollowup))
           || String(b.entrouEm || "").localeCompare(String(a.entrouEm || "")));
-      const lim = this.state.colunaToda[sid] ? 9999 : (LIMITE[sid] || 25);
+      const extra = Number(this.state.colunaToda[sid]) || 0;
+      const lim = (sid in LIMITE ? LIMITE[sid] : BASE) + extra;
       const mostrados = lista.slice(0, lim);
       const cards = mostrados.map(l => {
         const pz = prazoDe(l);
@@ -782,9 +787,11 @@ class Component extends DCLogic {
       return {
         id: sid, label: st.label, curto: st.short || st.label, cor: COR[sid] || "var(--color-tertiary-300)", n: String(lista.length), cards,
         vazia: lista.length === 0,
-        temMais: resto > 0 || (!!this.state.colunaToda[sid] && lista.length > (LIMITE[sid] || 25)),
-        maisLabel: resto > 0 ? "Mostrar mais " + resto : "Mostrar menos",
-        onMais: () => this.setState(s => ({ colunaToda: Object.assign({}, s.colunaToda, { [sid]: !s.colunaToda[sid] }) }))
+        temMais: resto > 0,
+        maisLabel: (mostrados.length === 0 ? "Ver " : "Mostrar mais ") + Math.min(PASSO, resto) + (resto > PASSO ? " de " + resto : ""),
+        onMais: () => this.setState(s => ({ colunaToda: Object.assign({}, s.colunaToda, { [sid]: (Number(s.colunaToda[sid]) || 0) + PASSO }) })),
+        temMenos: extra > 0,
+        onMenos: () => this.setState(s => ({ colunaToda: Object.assign({}, s.colunaToda, { [sid]: 0 }) }))
       };
     });
 
