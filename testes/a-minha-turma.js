@@ -700,15 +700,13 @@ const P = require("./preparar.js");
 
   // a turma certa, já na aba do plano, e na sessão semeada
   await pt.goto(P.endereco("ISR - Turma v3.dc.html")
-    + "?id=" + semeouProf.turmaId + "&sub=plano");
+    + "?id=" + semeouProf.turmaId + "&sub=plano&sessao=" + semeouProf.n);
   await pt.waitForTimeout(3200);
   const noPlano = await pt.evaluate((s) => {
-    // a faixa abre na primeira sessão: a semeada pode ser outra
-    const alvo = [...document.querySelectorAll("*")]
-      .filter((x) => x.children.length === 0
-        && new RegExp("^S" + s.n + "\\b").test(x.textContent.trim()))[0];
-    if (alvo) alvo.click();
-    return { abriu: true, achouSessao: !!alvo };
+    // Modelo B: a lista das sessões trocou a faixa, e ?sessao=N abre
+    // a sessão semeada direto como página
+    const t = (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ");
+    return { abriu: true, achouSessao: new RegExp("sessão " + s.n + "\\b", "i").test(t) };
   }, semeouProf);
   await pt.waitForTimeout(1800);
   const entregaNaTela = await pt.evaluate(() => {
@@ -717,7 +715,7 @@ const P = require("./preparar.js");
       .filter((x) => /Escreva para ela/.test(x.placeholder || ""))[0];
     return { texto: t, temCampo: !!campo };
   });
-  T("a sessão semeada abre na faixa", noPlano.achouSessao, noPlano);
+  T("a sessão semeada abre como página", noPlano.achouSessao, noPlano);
   T("a professora vê a tarefa entregue",
     /Entreguei a minha receita/.test(entregaNaTela.texto),
     entregaNaTela.texto.slice(0, 900));
